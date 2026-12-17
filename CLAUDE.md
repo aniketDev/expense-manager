@@ -15,9 +15,13 @@ npm run lint            # ESLint via expo lint
 npm run lint:fix        # ESLint with auto-fix
 npm run format          # Prettier write (src/**)
 npm run format:check    # Prettier check only
+npm run typecheck       # tsc --noEmit
+npx expo-doctor         # Check dependency versions against the Expo SDK
 ```
 
-No test suite is configured yet. TypeScript is checked implicitly via `tsc` (strict mode, `expo/tsconfig.base`).
+Expo SDK 58. Install native packages with `npx expo install`, not `npm install`, so versions match the SDK. `ios/` and `android/` are generated and git-ignored; change native config in `app.json`.
+
+No test suite is configured yet.
 
 ## Architecture
 
@@ -27,14 +31,12 @@ All screens live under `src/app/`. Route groups control layout nesting:
 
 ```
 src/app/
-  _layout.tsx              # Root layout — wraps AuthProvider, ThemeProvider, RootNavigator
-  index.tsx                # Redirect stub
-  (auth)/                  # Unauthenticated screens (login, signup)
+  _layout.tsx              # Root layout: ThemeProvider, AuthProvider, route guards, splash screen
+  (auth)/                  # Signed-out screens: login, signup
   (tabs)/
-    _layout.tsx            # NativeTabs shell (uses expo-router/unstable-native-tabs, NOT standard Tabs)
-    (home)/                # Home tab stack
-      index.tsx            # Dashboard
-  create-group.tsx         # Modal (presentation: 'modal')
+    _layout.tsx            # NativeTabs shell (expo-router/native-tabs, NOT standard Tabs)
+    (home)/index.tsx       # Dashboard
+  create-group.tsx         # Modal
   group/[id]/
     index.tsx              # Group detail
     add-expense.tsx        # Modal
@@ -42,34 +44,28 @@ src/app/
     members.tsx
 ```
 
+Only files that are screens or layouts belong in `src/app/`. Shared UI goes in `src/components/`. Import navigation themes from `expo-router/react-navigation`, never `@react-navigation/*`.
+
 ### Authentication
 
-Auth state is managed by **two separate layers** that serve different purposes:
+`AuthProvider` (`src/providers/auth-provider.tsx`) holds the live Supabase `Session` and an `isInitialized` flag; read them with `useAuthContext()`. This is the single source of truth.
 
-1. **`AuthProvider` + `AuthContext`** (`src/providers/auth-provider.tsx`, `src/hooks/use-auth-context.tsx`) — React Context that holds the live Supabase `Session` object and `isInitialized` flag. This is the single source of truth.
-2. **`authSlice`** (`src/store/slices/authSlice.ts`) — Zustand slice that mirrors session state for components that prefer the store. Keep both in sync when updating auth logic.
+`RootNavigator` in `src/app/_layout.tsx` gates routes with `Stack.Protected`. Screens never redirect after sign-in or sign-out; the guards react to the session change. Register every new root-level screen inside the right `Stack.Protected` block.
 
-`RootNavigator` in `src/app/_layout.tsx` reads `useAuthContext()` and uses `Stack.Protected` + a `useEffect` to gate `(tabs)` behind authentication and redirect accordingly.
+### State
 
-### State (Zustand)
-
-Single store at `src/store/index.ts`, composed of slices:
-
-- `authSlice` — session state
-- `expenseSlice` — expenses list + loading flag
-
-Devtools are enabled in development via `@csark0812/zustand-expo-devtools`. Add new domain slices as separate files in `src/store/slices/` and compose them in `index.ts`.
+There is no global store. The group screens still use mock data held in each file.
 
 ### Theming
 
-- **Token source**: `src/constants/theme.ts` exports `Colors` (light/dark palettes), `Fonts`, `Spacing`, `BottomTabInset`, `MaxContentWidth`.
+- **Token source**: `src/constants/theme.ts` exports `Colors` (light/dark palettes) and the `Theme` type.
 - **Usage**: always consume via `useTheme()` from `src/hooks/use-theme.ts` — never hardcode hex values in components.
 - Color palette: Deep Indigo primary (`#070235`), Teal accent (`#006a61`), cool-toned neutrals.
 
 ### Backend (Supabase)
 
 - Client: `src/utils/supabase.ts` — typed with `Database` from `src/types/database.types.ts` (auto-generated, don't hand-edit).
-- Env vars required: `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_KEY` (in `.env`).
+- Env vars required: `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_KEY` (in `.env`, git-ignored; see `.env.example`).
 - Supabase project: `geiqnjxucmgkhqkrvpcn`, region `ap-south-1`.
 
 **Schema** (8 tables, all with RLS):
@@ -93,4 +89,4 @@ Monetary amounts use `numeric(12,2)`. Timestamps use `timestamptz`.
 
 ### Forms
 
-Use **React Hook Form + Zod** for all form screens. Schema validation goes in the same file as the screen or in a co-located `schema.ts`.
+Use **React Hook Form + Zod** for all form screens, with `FormInput` (`src/components/ui/FormInput.tsx`) for text fields. Schema validation goes in the same file as the screen or in a co-located `schema.ts`.

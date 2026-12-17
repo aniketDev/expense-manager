@@ -1,57 +1,65 @@
 import { ThemedText } from '@/components/themed-text';
+import { ProgressBar } from '@/components/ui/ProgressBar';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { useTheme } from '@/hooks/use-theme';
-import { MaterialIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import { useMemo } from 'react';
+import { formatCurrency } from '@/utils/format';
+import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import type { Colors } from '@/constants/theme';
-
-type Theme = typeof Colors.light | typeof Colors.dark;
+import type { Theme } from '@/constants/theme';
 
 const CATEGORIES = [
-  { name: 'Food & Dining', spent: 850.20, budget: 1000, color: '#FF6B6B', icon: 'restaurant' },
-  { name: 'Transportation', spent: 320.00, budget: 400, color: '#4DABF7', icon: 'directions-car' },
-  { name: 'Entertainment', spent: 450.00, budget: 300, color: '#FAB005', icon: 'movie' },
-  { name: 'Utilities', spent: 120.50, budget: 200, color: '#51CF66', icon: 'flash-on' },
-  { name: 'Other', spent: 109.30, budget: 100, color: '#BE4BDB', icon: 'more-horiz' },
+  {
+    name: 'Food & Dining',
+    spent: 850.2,
+    budget: 1000,
+    color: '#FF6B6B',
+    icon: 'restaurant' as const,
+  },
+  {
+    name: 'Transportation',
+    spent: 320.0,
+    budget: 400,
+    color: '#4DABF7',
+    icon: 'directions-car' as const,
+  },
+  { name: 'Entertainment', spent: 450.0, budget: 300, color: '#FAB005', icon: 'movie' as const },
+  { name: 'Utilities', spent: 120.5, budget: 200, color: '#51CF66', icon: 'flash-on' as const },
+  { name: 'Other', spent: 109.3, budget: 100, color: '#BE4BDB', icon: 'more-horiz' as const },
 ];
 
 export default function BudgetTracker() {
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
-  const router = useRouter();
+  const styles = createStyles(theme);
 
   const totalSpent = CATEGORIES.reduce((acc, cat) => acc + cat.spent, 0);
   const totalBudget = CATEGORIES.reduce((acc, cat) => acc + cat.budget, 0);
-  const overallProgress = Math.min((totalSpent / totalBudget) * 100, 100);
+  const overallProgress = (totalSpent / totalBudget) * 100;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.headerButton}>
-          <MaterialIcons name="arrow-back" size={24} color={theme.text} />
-        </TouchableOpacity>
-        <ThemedText style={styles.headerTitle}>Budget Tracker</ThemedText>
-        <TouchableOpacity style={styles.headerButton}>
-          <MaterialIcons name="edit" size={20} color={theme.text} />
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader title="Budget Tracker" rightIcon="edit" />
 
-      <ScrollView contentContainerStyle={styles.scrollContainer} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContainer}
+        showsVerticalScrollIndicator={false}
+      >
         {/* Monthly Summary */}
         <View style={styles.summaryCard}>
           <ThemedText style={styles.summaryLabel}>Total Monthly Spending</ThemedText>
           <View style={styles.summaryAmountRow}>
-            <ThemedText style={styles.summaryAmount}>₹{totalSpent.toLocaleString(undefined, { minimumFractionDigits: 2 })}</ThemedText>
-            <ThemedText style={styles.summaryBudget}>/ ₹{totalBudget.toLocaleString()}</ThemedText>
+            <ThemedText style={styles.summaryAmount}>{formatCurrency(totalSpent)}</ThemedText>
+            <ThemedText style={styles.summaryBudget}>/ {formatCurrency(totalBudget, 0)}</ThemedText>
           </View>
-          
+
           <View style={styles.chartContainer}>
-            <View style={styles.chartBg}>
-              <View style={[styles.chartFill, { width: `${overallProgress}%`, backgroundColor: overallProgress > 100 ? theme.error : theme.secondary }]} />
-            </View>
+            <ProgressBar
+              percent={overallProgress}
+              height={12}
+              color={overallProgress > 100 ? theme.error : theme.secondary}
+              trackColor={theme.surfaceContainerHighest}
+            />
             <View style={styles.chartLabels}>
               <ThemedText style={styles.chartStatus}>
                 {overallProgress > 100 ? 'Over Budget' : 'On Track'}
@@ -67,20 +75,22 @@ export default function BudgetTracker() {
         </View>
 
         <View style={styles.categoryList}>
-          {CATEGORIES.map((cat, index) => {
-            const catProgress = Math.min((cat.spent / cat.budget) * 100, 100);
+          {CATEGORIES.map((cat) => {
             const isOver = cat.spent > cat.budget;
-            
+
             return (
-              <View key={index} style={styles.categoryCard}>
+              <View key={cat.name} style={styles.categoryCard}>
                 <View style={styles.categoryHeader}>
                   <View style={[styles.categoryIconBox, { backgroundColor: cat.color + '20' }]}>
-                    <MaterialIcons name={cat.icon as any} size={20} color={cat.color} />
+                    <MaterialIcons name={cat.icon} size={20} color={cat.color} />
                   </View>
                   <View style={styles.categoryInfo}>
                     <ThemedText style={styles.categoryName}>{cat.name}</ThemedText>
                     <ThemedText style={styles.categoryAmount}>
-                      ₹{cat.spent.toFixed(2)} <ThemedText style={styles.categoryBudgetLabel}>of ₹{cat.budget}</ThemedText>
+                      {formatCurrency(cat.spent)}{' '}
+                      <ThemedText style={styles.categoryBudgetLabel}>
+                        of {formatCurrency(cat.budget, 0)}
+                      </ThemedText>
                     </ThemedText>
                   </View>
                   {isOver && (
@@ -89,12 +99,12 @@ export default function BudgetTracker() {
                     </View>
                   )}
                 </View>
-                
-                <View style={styles.categoryProgressRow}>
-                  <View style={styles.catProgressBg}>
-                    <View style={[styles.catProgressFill, { width: `${catProgress}%`, backgroundColor: cat.color }]} />
-                  </View>
-                </View>
+
+                <ProgressBar
+                  percent={(cat.spent / cat.budget) * 100}
+                  color={cat.color}
+                  trackColor={theme.surfaceContainerHighest}
+                />
               </View>
             );
           })}
@@ -115,26 +125,6 @@ const createStyles = (theme: Theme) =>
     safeArea: {
       flex: 1,
       backgroundColor: theme.background,
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-    },
-    headerButton: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      backgroundColor: theme.surfaceContainer,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    headerTitle: {
-      fontSize: 18,
-      fontWeight: '700',
-      color: theme.text,
     },
     scrollContainer: {
       padding: 20,
@@ -177,16 +167,6 @@ const createStyles = (theme: Theme) =>
     },
     chartContainer: {
       gap: 12,
-    },
-    chartBg: {
-      height: 12,
-      backgroundColor: theme.surfaceContainerHighest,
-      borderRadius: 6,
-      overflow: 'hidden',
-    },
-    chartFill: {
-      height: '100%',
-      borderRadius: 6,
     },
     chartLabels: {
       flexDirection: 'row',
@@ -249,6 +229,7 @@ const createStyles = (theme: Theme) =>
       color: theme.textSecondary,
     },
     categoryBudgetLabel: {
+      fontSize: 14,
       fontWeight: '400',
       color: theme.textMuted,
     },
@@ -262,19 +243,6 @@ const createStyles = (theme: Theme) =>
       fontSize: 10,
       fontWeight: '700',
       color: theme.error,
-    },
-    categoryProgressRow: {
-      height: 6,
-    },
-    catProgressBg: {
-      height: 6,
-      backgroundColor: theme.surfaceContainerHighest,
-      borderRadius: 3,
-      overflow: 'hidden',
-    },
-    catProgressFill: {
-      height: '100%',
-      borderRadius: 3,
     },
     adjustButton: {
       backgroundColor: theme.primary,

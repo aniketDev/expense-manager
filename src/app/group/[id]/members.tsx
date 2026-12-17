@@ -1,14 +1,12 @@
 import { ThemedText } from '@/components/themed-text';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { useTheme } from '@/hooks/use-theme';
-import { MaterialIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { MaterialIcons } from '@react-native-vector-icons/material-icons';
+import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import type { Colors } from '@/constants/theme';
-
-type Theme = typeof Colors.light | typeof Colors.dark;
+import type { Theme } from '@/constants/theme';
 
 const INITIAL_MEMBERS = [
   {
@@ -43,8 +41,7 @@ const INITIAL_MEMBERS = [
 
 export default function ManageMembers() {
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
-  const router = useRouter();
+  const styles = createStyles(theme);
 
   const [members, setMembers] = useState(INITIAL_MEMBERS);
   const [emailInput, setEmailInput] = useState('');
@@ -64,13 +61,7 @@ export default function ManageMembers() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.headerButton}>
-          <MaterialIcons name="arrow-back" size={24} color={theme.text} />
-        </TouchableOpacity>
-        <ThemedText style={styles.headerTitle}>Members</ThemedText>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title="Members" />
 
       <View style={styles.addContainer}>
         <View style={styles.inputRow}>
@@ -160,29 +151,6 @@ const createStyles = (theme: Theme) =>
     safeArea: {
       flex: 1,
       backgroundColor: theme.background,
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-    },
-    headerButton: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      backgroundColor: theme.surfaceContainer,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    headerSpacer: {
-      width: 40,
-    },
-    headerTitle: {
-      fontSize: 18,
-      fontWeight: '700',
-      color: theme.text,
     },
     addContainer: {
       paddingHorizontal: 20,

@@ -1,42 +1,42 @@
 import { ThemedText } from '@/components/themed-text';
+import { ProgressBar } from '@/components/ui/ProgressBar';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { useTheme } from '@/hooks/use-theme';
-import { MaterialIcons } from '@expo/vector-icons';
+import { formatCurrency } from '@/utils/format';
+import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { useMemo } from 'react';
 import { Image, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import type { Colors } from '@/constants/theme';
-
-type Theme = typeof Colors.light | typeof Colors.dark;
+import type { Theme } from '@/constants/theme';
 
 const MOCK_EXPENSES = [
   {
     id: '1',
     title: 'Grocery Shopping',
-    amount: 120.50,
+    amount: 120.5,
     payer: 'Alex Chen',
     category: 'Food',
     date: 'Today, 2:45 PM',
-    icon: 'shopping-cart',
+    icon: 'shopping-cart' as const,
   },
   {
     id: '2',
     title: 'Gas Refill',
-    amount: 45.00,
+    amount: 45.0,
     payer: 'You',
     category: 'Transport',
     date: 'Yesterday',
-    icon: 'local-gas-station',
+    icon: 'local-gas-station' as const,
   },
   {
     id: '3',
     title: 'Dinner at Olive Garden',
-    amount: 85.20,
+    amount: 85.2,
     payer: 'Marcus Johnson',
     category: 'Dining',
     date: 'May 3',
-    icon: 'restaurant',
+    icon: 'restaurant' as const,
   },
 ];
 
@@ -48,35 +48,29 @@ const MEMBERS = [
 ];
 
 export default function GroupDetail() {
-  const { id } = useLocalSearchParams();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const styles = createStyles(theme);
   const router = useRouter();
 
-  const totalSpent = 1850.00;
-  const budget = 2000.00;
-  const remaining = budget - totalSpent;
-  const progress = Math.min((totalSpent / budget) * 100, 100);
+  const totalSpent = 1850.0;
+  const budget = 2000.0;
+  const progress = (totalSpent / budget) * 100;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.headerButton}>
-          <MaterialIcons name="arrow-back" size={24} color={theme.text} />
-        </TouchableOpacity>
-        <ThemedText style={styles.headerTitle}>Home Expenses</ThemedText>
-        <TouchableOpacity style={styles.headerButton}>
-          <MaterialIcons name="settings" size={24} color={theme.text} />
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader title="Home Expenses" rightIcon="settings" />
 
-      <ScrollView contentContainerStyle={styles.scrollContainer} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContainer}
+        showsVerticalScrollIndicator={false}
+      >
         {/* Balance Card */}
         <View style={styles.heroCard}>
           <View style={styles.heroHeader}>
             <View>
               <ThemedText style={styles.heroLabel}>You are owed</ThemedText>
-              <ThemedText style={styles.heroAmount}>₹450.00</ThemedText>
+              <ThemedText style={styles.heroAmount}>{formatCurrency(450)}</ThemedText>
             </View>
             <View style={styles.heroIconContainer}>
               <MaterialIcons name="account-balance-wallet" size={32} color={theme.onPrimary} />
@@ -84,14 +78,18 @@ export default function GroupDetail() {
           </View>
 
           <View style={styles.actionRow}>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={[styles.actionButton, { backgroundColor: theme.onPrimary }]}
               onPress={() => router.push(`/group/${id}/add-expense`)}
             >
               <MaterialIcons name="add" size={20} color={theme.primary} />
-              <ThemedText style={[styles.actionButtonText, { color: theme.primary }]}>Add Expense</ThemedText>
+              <ThemedText style={[styles.actionButtonText, { color: theme.primary }]}>
+                Add Expense
+              </ThemedText>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.actionButton, { backgroundColor: 'rgba(255,255,255,0.2)' }]}>
+            <TouchableOpacity
+              style={[styles.actionButton, { backgroundColor: 'rgba(255,255,255,0.2)' }]}
+            >
               <MaterialIcons name="payments" size={20} color={theme.onPrimary} />
               <ThemedText style={styles.actionButtonText}>Settle Up</ThemedText>
             </TouchableOpacity>
@@ -99,8 +97,8 @@ export default function GroupDetail() {
         </View>
 
         {/* Quick Stats / Budget Preview */}
-        <TouchableOpacity 
-          style={styles.statsCard} 
+        <TouchableOpacity
+          style={styles.statsCard}
           onPress={() => router.push(`/group/${id}/budget`)}
           activeOpacity={0.7}
         >
@@ -110,14 +108,19 @@ export default function GroupDetail() {
             </View>
             <View style={styles.statsInfo}>
               <ThemedText style={styles.statsTitle}>Monthly Budget</ThemedText>
-              <ThemedText style={styles.statsSubtitle}>₹{totalSpent.toLocaleString()} of ₹{budget.toLocaleString()}</ThemedText>
+              <ThemedText style={styles.statsSubtitle}>
+                {formatCurrency(totalSpent, 0)} of {formatCurrency(budget, 0)}
+              </ThemedText>
             </View>
             <MaterialIcons name="chevron-right" size={24} color={theme.outline} />
           </View>
           <View style={styles.progressContainer}>
-            <View style={styles.progressBarBg}>
-              <View style={[styles.progressBarFill, { width: `${progress}%` }]} />
-            </View>
+            <ProgressBar
+              percent={progress}
+              height={8}
+              color={theme.secondary}
+              trackColor={theme.surfaceContainerHighest}
+            />
             <ThemedText style={styles.progressLabel}>{Math.round(progress)}% spent</ThemedText>
           </View>
         </TouchableOpacity>
@@ -129,16 +132,25 @@ export default function GroupDetail() {
             <ThemedText style={styles.seeAll}>Manage</ThemedText>
           </TouchableOpacity>
         </View>
-        
+
         <View style={styles.membersRow}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.membersScroll}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.membersScroll}
+          >
             {MEMBERS.map((member) => (
               <View key={member.id} style={styles.memberItem}>
                 <Image source={{ uri: member.avatar }} style={styles.memberAvatar} />
-                <ThemedText style={styles.memberName} numberOfLines={1}>{member.name.split(' ')[0]}</ThemedText>
+                <ThemedText style={styles.memberName} numberOfLines={1}>
+                  {member.name.split(' ')[0]}
+                </ThemedText>
               </View>
             ))}
-            <TouchableOpacity style={styles.addMemberButton} onPress={() => router.push(`/group/${id}/members`)}>
+            <TouchableOpacity
+              style={styles.addMemberButton}
+              onPress={() => router.push(`/group/${id}/members`)}
+            >
               <MaterialIcons name="person-add" size={24} color={theme.primary} />
             </TouchableOpacity>
           </ScrollView>
@@ -156,16 +168,19 @@ export default function GroupDetail() {
           {MOCK_EXPENSES.map((expense) => (
             <TouchableOpacity key={expense.id} style={styles.expenseCard}>
               <View style={styles.expenseIconContainer}>
-                <MaterialIcons name={expense.icon as any} size={24} color={theme.primary} />
+                <MaterialIcons name={expense.icon} size={24} color={theme.primary} />
               </View>
               <View style={styles.expenseInfo}>
                 <ThemedText style={styles.expenseTitle}>{expense.title}</ThemedText>
                 <ThemedText style={styles.expenseMeta}>
-                  Paid by <ThemedText style={styles.expensePayer}>{expense.payer}</ThemedText> • {expense.date}
+                  Paid by <ThemedText style={styles.expensePayer}>{expense.payer}</ThemedText> •{' '}
+                  {expense.date}
                 </ThemedText>
               </View>
               <View style={styles.expenseAmountContainer}>
-                <ThemedText style={styles.expenseAmount}>₹{expense.amount.toFixed(2)}</ThemedText>
+                <ThemedText style={styles.expenseAmount}>
+                  {formatCurrency(expense.amount)}
+                </ThemedText>
                 <ThemedText style={styles.expenseCategory}>{expense.category}</ThemedText>
               </View>
             </TouchableOpacity>
@@ -181,26 +196,6 @@ const createStyles = (theme: Theme) =>
     safeArea: {
       flex: 1,
       backgroundColor: theme.background,
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-    },
-    headerButton: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      backgroundColor: theme.surfaceContainer,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    headerTitle: {
-      fontSize: 18,
-      fontWeight: '700',
-      color: theme.text,
     },
     scrollContainer: {
       padding: 20,
@@ -297,17 +292,6 @@ const createStyles = (theme: Theme) =>
     progressContainer: {
       gap: 8,
     },
-    progressBarBg: {
-      height: 8,
-      backgroundColor: theme.surfaceContainerHighest,
-      borderRadius: 4,
-      overflow: 'hidden',
-    },
-    progressBarFill: {
-      height: '100%',
-      backgroundColor: theme.secondary,
-      borderRadius: 4,
-    },
     progressLabel: {
       fontSize: 12,
       fontWeight: '500',
@@ -399,6 +383,7 @@ const createStyles = (theme: Theme) =>
       color: theme.textMuted,
     },
     expensePayer: {
+      fontSize: 12,
       fontWeight: '600',
       color: theme.textSecondary,
     },

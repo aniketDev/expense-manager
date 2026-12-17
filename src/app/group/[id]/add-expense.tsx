@@ -1,26 +1,33 @@
 import { ThemedText } from '@/components/themed-text';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { useTheme } from '@/hooks/use-theme';
-import { MaterialIcons } from '@expo/vector-icons';
+import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
+import { useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import type { Colors } from '@/constants/theme';
-
-type Theme = typeof Colors.light | typeof Colors.dark;
+import type { Theme } from '@/constants/theme';
 
 const CATEGORIES = [
-  { id: '1', name: 'Food', icon: 'restaurant', color: '#FF6B6B' },
-  { id: '2', name: 'Transport', icon: 'directions-car', color: '#4DABF7' },
-  { id: '3', name: 'Home', icon: 'home', color: '#51CF66' },
-  { id: '4', name: 'Shopping', icon: 'shopping-cart', color: '#FAB005' },
-  { id: '5', name: 'Fun', icon: 'movie', color: '#BE4BDB' },
+  { id: '1', name: 'Food', icon: 'restaurant' as const, color: '#FF6B6B' },
+  { id: '2', name: 'Transport', icon: 'directions-car' as const, color: '#4DABF7' },
+  { id: '3', name: 'Home', icon: 'home' as const, color: '#51CF66' },
+  { id: '4', name: 'Shopping', icon: 'shopping-cart' as const, color: '#FAB005' },
+  { id: '5', name: 'Fun', icon: 'movie' as const, color: '#BE4BDB' },
 ];
 
 export default function AddExpense() {
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const styles = createStyles(theme);
   const router = useRouter();
 
   const [amount, setAmount] = useState('');
@@ -29,19 +36,16 @@ export default function AddExpense() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <KeyboardAvoidingView 
+      <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardView}
       >
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.headerButton}>
-            <MaterialIcons name="close" size={24} color={theme.text} />
-          </TouchableOpacity>
-          <ThemedText style={styles.headerTitle}>Add Expense</ThemedText>
-          <View style={styles.headerSpacer} />
-        </View>
+        <ScreenHeader title="Add Expense" backIcon="close" />
 
-        <ScrollView contentContainerStyle={styles.scrollContainer} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={styles.scrollContainer}
+          showsVerticalScrollIndicator={false}
+        >
           {/* Amount Input */}
           <View style={styles.amountSection}>
             <ThemedText style={styles.amountLabel}>Enter Amount</ThemedText>
@@ -74,7 +78,11 @@ export default function AddExpense() {
           {/* Category Selection */}
           <View style={styles.inputGroup}>
             <ThemedText style={styles.label}>Category</ThemedText>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoriesRow}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.categoriesRow}
+            >
               {CATEGORIES.map((cat) => (
                 <TouchableOpacity
                   key={cat.id}
@@ -84,16 +92,13 @@ export default function AddExpense() {
                   ]}
                   onPress={() => setSelectedCategory(cat.id)}
                 >
-                  <MaterialIcons 
-                    name={cat.icon as any} 
-                    size={20} 
-                    color={selectedCategory === cat.id ? '#fff' : cat.color} 
+                  <MaterialIcons
+                    name={cat.icon}
+                    size={20}
+                    color={selectedCategory === cat.id ? '#fff' : cat.color}
                   />
-                  <ThemedText 
-                    style={[
-                      styles.categoryText,
-                      selectedCategory === cat.id && { color: '#fff' }
-                    ]}
+                  <ThemedText
+                    style={[styles.categoryText, selectedCategory === cat.id && { color: '#fff' }]}
                   >
                     {cat.name}
                   </ThemedText>
@@ -128,11 +133,14 @@ export default function AddExpense() {
             <MaterialIcons name="calendar-today" size={20} color={theme.outline} />
             <ThemedText style={styles.dateText}>Today, May 5, 2026</ThemedText>
           </TouchableOpacity>
-
         </ScrollView>
 
         <View style={styles.footer}>
-          <TouchableOpacity style={styles.saveButton} activeOpacity={0.8} onPress={() => router.back()}>
+          <TouchableOpacity
+            style={styles.saveButton}
+            activeOpacity={0.8}
+            onPress={() => router.back()}
+          >
             <ThemedText style={styles.saveButtonText}>Save Expense</ThemedText>
           </TouchableOpacity>
         </View>
@@ -149,29 +157,6 @@ const createStyles = (theme: Theme) =>
     },
     keyboardView: {
       flex: 1,
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-    },
-    headerButton: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      backgroundColor: theme.surfaceContainer,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    headerTitle: {
-      fontSize: 18,
-      fontWeight: '700',
-      color: theme.text,
-    },
-    headerSpacer: {
-      width: 40,
     },
     scrollContainer: {
       padding: 24,

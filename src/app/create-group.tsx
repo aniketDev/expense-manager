@@ -1,8 +1,8 @@
 import { ThemedText } from '@/components/themed-text';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { useTheme } from '@/hooks/use-theme';
-import { MaterialIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { MaterialIcons } from '@react-native-vector-icons/material-icons';
+import { useState } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
@@ -15,9 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import type { Colors } from '@/constants/theme';
-
-type Theme = typeof Colors.light | typeof Colors.dark;
+import type { Theme } from '@/constants/theme';
 
 const MEMBERS = [
   {
@@ -48,8 +46,7 @@ const MEMBERS = [
 
 export default function CreateGroup() {
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
-  const router = useRouter();
+  const styles = createStyles(theme);
 
   const [groupName, setGroupName] = useState('');
   const [budget, setBudget] = useState('');
@@ -61,17 +58,7 @@ export default function CreateGroup() {
         style={styles.keyboardAvoidingView}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.closeButton}
-            onPress={() => router.back()}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          >
-            <MaterialIcons name="close" size={24} color={theme.text} />
-          </TouchableOpacity>
-          <ThemedText style={styles.title}>Create Group</ThemedText>
-          <View style={styles.headerSpacer} />
-        </View>
+        <ScreenHeader title="Create Group" backIcon="close" />
 
         <ScrollView
           contentContainerStyle={styles.scrollContent}
@@ -103,7 +90,7 @@ export default function CreateGroup() {
                 Monthly Budget <ThemedText style={styles.labelOptional}>(Optional)</ThemedText>
               </ThemedText>
               <View style={styles.currencyInputContainer}>
-                <ThemedText style={styles.currencySymbol}>$</ThemedText>
+                <ThemedText style={styles.currencySymbol}>₹</ThemedText>
                 <TextInput
                   style={[styles.textInput, styles.currencyInput]}
                   placeholder="0.00"
@@ -201,29 +188,6 @@ const createStyles = (theme: Theme) =>
     },
     keyboardAvoidingView: {
       flex: 1,
-    },
-    header: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      paddingHorizontal: 24,
-      paddingVertical: 16,
-      backgroundColor: theme.background,
-    },
-    closeButton: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    title: {
-      fontSize: 20,
-      fontWeight: '600',
-      color: theme.text,
-    },
-    headerSpacer: {
-      width: 40,
     },
     scrollContent: {
       paddingHorizontal: 24,
