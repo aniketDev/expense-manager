@@ -1,13 +1,13 @@
 import { ThemedText } from '@/components/themed-text';
+import { ProgressBar } from '@/components/ui/ProgressBar';
 import { useTheme } from '@/hooks/use-theme';
-import { MaterialIcons } from '@expo/vector-icons';
-import { useMemo } from 'react';
+import { formatCurrency } from '@/utils/format';
+import { MaterialIcons } from '@react-native-vector-icons/material-icons';
+import { useRouter } from 'expo-router';
 import { Image, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import type { Colors } from '@/constants/theme';
-
-type Theme = typeof Colors.light | typeof Colors.dark;
+import type { Theme } from '@/constants/theme';
 
 const MOCK_GROUPS = [
   {
@@ -47,11 +47,11 @@ const MOCK_GROUPS = [
 
 export default function Dashboard() {
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const styles = createStyles(theme);
+  const router = useRouter();
 
   const budgetTotal = 5000;
   const budgetSpent = 3240.5;
-  const budgetPercentage = Math.min((budgetSpent / budgetTotal) * 100, 100);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -66,17 +66,21 @@ export default function Dashboard() {
         <View style={styles.balanceCard}>
           <ThemedText style={styles.balanceLabel}>Total Balance</ThemedText>
           <ThemedText style={styles.balanceAmount} adjustsFontSizeToFit numberOfLines={1}>
-            ₹24,580.00
+            {formatCurrency(24580)}
           </ThemedText>
 
           <View style={styles.spendingContainer}>
             <View style={styles.spendingHeader}>
               <ThemedText style={styles.spendingLabel}>Monthly Budget</ThemedText>
-              <ThemedText style={styles.spendingAmount}>₹3,240.50 / ₹5,000</ThemedText>
+              <ThemedText style={styles.spendingAmount}>
+                {formatCurrency(budgetSpent)} / {formatCurrency(budgetTotal, 0)}
+              </ThemedText>
             </View>
-            <View style={styles.progressBarBackground}>
-              <View style={[styles.progressBarFill, { width: `${budgetPercentage}%` }]} />
-            </View>
+            <ProgressBar
+              percent={(budgetSpent / budgetTotal) * 100}
+              color={theme.progressFill}
+              trackColor={theme.progressBackground}
+            />
           </View>
         </View>
 
@@ -85,9 +89,13 @@ export default function Dashboard() {
         </View>
 
         {MOCK_GROUPS.map((group) => {
-          const groupPercentage = Math.min((group.spent / group.budget) * 100, 100);
+          const groupPercentage = (group.spent / group.budget) * 100;
           return (
-            <TouchableOpacity key={group.id} style={styles.groupCard}>
+            <TouchableOpacity
+              key={group.id}
+              style={styles.groupCard}
+              onPress={() => router.push(`/group/${group.id}`)}
+            >
               <View style={styles.groupCardHeader}>
                 <View style={styles.groupIconContainer}>
                   <MaterialIcons name={group.icon} size={24} color={theme.iconAccent} />
@@ -112,35 +120,35 @@ export default function Dashboard() {
                   </View>
                 </View>
                 <View style={styles.groupAmountContainer}>
-                  <ThemedText style={styles.groupAmount}>
-                    ₹
-                    {group.spent.toLocaleString(undefined, {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
-                  </ThemedText>
+                  <ThemedText style={styles.groupAmount}>{formatCurrency(group.spent)}</ThemedText>
                 </View>
               </View>
 
               <View style={styles.groupProgressContainer}>
                 <View style={styles.groupProgressHeader}>
                   <ThemedText style={styles.groupProgressText}>
-                    Budget: ₹{group.budget.toLocaleString()}
+                    Budget: {formatCurrency(group.budget, 0)}
                   </ThemedText>
                   <ThemedText style={styles.groupProgressText}>
                     {Math.round(groupPercentage)}%
                   </ThemedText>
                 </View>
-                <View style={styles.groupProgressBarBg}>
-                  <View style={[styles.groupProgressBarFill, { width: `${groupPercentage}%` }]} />
-                </View>
+                <ProgressBar
+                  percent={groupPercentage}
+                  color={theme.progressFillGroup}
+                  trackColor={theme.progressBackgroundGroup}
+                />
               </View>
             </TouchableOpacity>
           );
         })}
       </ScrollView>
 
-      <TouchableOpacity style={styles.fab} activeOpacity={0.8}>
+      <TouchableOpacity
+        style={styles.fab}
+        activeOpacity={0.8}
+        onPress={() => router.push('/create-group')}
+      >
         <MaterialIcons name="add" size={28} color={theme.onPrimary} />
       </TouchableOpacity>
     </SafeAreaView>
@@ -228,17 +236,6 @@ const createStyles = (theme: Theme) =>
       color: theme.textInverse,
       fontSize: 14,
       fontWeight: '600',
-    },
-    progressBarBackground: {
-      height: 6,
-      backgroundColor: theme.progressBackground,
-      borderRadius: 3,
-      overflow: 'hidden',
-    },
-    progressBarFill: {
-      height: '100%',
-      backgroundColor: theme.progressFill,
-      borderRadius: 3,
     },
     groupsHeader: {
       marginTop: 8,
@@ -332,17 +329,6 @@ const createStyles = (theme: Theme) =>
       fontSize: 12,
       color: theme.textSecondary,
       fontWeight: '500',
-    },
-    groupProgressBarBg: {
-      height: 6,
-      backgroundColor: theme.progressBackgroundGroup,
-      borderRadius: 3,
-      overflow: 'hidden',
-    },
-    groupProgressBarFill: {
-      height: '100%',
-      backgroundColor: theme.progressFillGroup,
-      borderRadius: 3,
     },
     fab: {
       position: 'absolute',

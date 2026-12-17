@@ -4,3 +4,4 @@ dist/
 ios/
 android/
 *.lock
+src/types/database.types.ts

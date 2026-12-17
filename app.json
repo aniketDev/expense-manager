@@ -22,7 +22,7 @@
       "package": "com.anonymous.expensemanager"
     },
     "web": {
-      "output": "static",
+      "output": "single",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
@@ -36,11 +36,7 @@
             "imageWidth": 76
           }
         }
-      ],
-      "expo-image",
-      "expo-web-browser",
-      "expo-sqlite",
-      "expo-secure-store"
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

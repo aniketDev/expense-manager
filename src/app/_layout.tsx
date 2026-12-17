@@ -1,38 +1,36 @@
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import { SplashScreen, Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
+import { useEffect } from 'react';
+import { useColorScheme } from 'react-native';
+
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { AuthProvider } from '@/providers/auth-provider';
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack, useRouter, useSegments } from 'expo-router';
-import React, { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
+
+SplashScreen.preventAutoHideAsync();
 
 function RootNavigator() {
   const { session, isInitialized } = useAuthContext();
-  const router = useRouter();
-  const segments = useSegments();
-  console.log({ session });
 
   useEffect(() => {
-    if (!isInitialized) return;
+    if (isInitialized) SplashScreen.hide();
+  }, [isInitialized]);
 
-    const inAuthGroup = segments[0] === '(auth)';
-    const inTabsGroup = segments[0] === '(tabs)';
-
-    if (session && !inTabsGroup) {
-      // User is signed in but not in tabs group (e.g., at root or auth)
-      router.replace('/(tabs)');
-    } else if (!session && !inAuthGroup) {
-      // User is signed out but not in auth group (e.g., at root or tabs)
-      router.replace('/(auth)');
-    }
-  }, [session, isInitialized, segments]);
+  // Keep the splash screen up until we know which side of the auth guard to show.
+  if (!isInitialized) return null;
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={!!session}>
+      <Stack.Protected guard={!!session} redirectTo="(auth)">
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="create-group" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="group/[id]/index" />
+        <Stack.Screen name="group/[id]/budget" />
+        <Stack.Screen name="group/[id]/members" />
+        <Stack.Screen name="group/[id]/add-expense" options={{ presentation: 'modal' }} />
       </Stack.Protected>
-      <Stack.Screen name="(auth)" />
+      <Stack.Protected guard={!session} redirectTo="(tabs)">
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
     </Stack>
   );
 }
@@ -43,7 +41,6 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <AuthProvider>
-        <AnimatedSplashOverlay />
         <RootNavigator />
       </AuthProvider>
     </ThemeProvider>
