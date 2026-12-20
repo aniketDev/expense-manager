@@ -1,19 +1,15 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Alert } from 'react-native';
 
 import { ExpenseForm, type ExpenseFields } from '@/components/expense-form';
-import { ThemedText } from '@/components/themed-text';
-import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { ModalLoadState } from '@/components/modal-load-state';
 import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
-import { useTheme } from '@/hooks/use-theme';
 import { parseDateString } from '@/utils/date';
 import { supabase } from '@/utils/supabase';
 
 export default function EditPersonalExpense() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const theme = useTheme();
   const router = useRouter();
   const [expense, setExpense] = useState<ExpenseFields | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -48,25 +44,7 @@ export default function EditPersonalExpense() {
   }
 
   if (!expense) {
-    return (
-      <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
-        <ScreenHeader title="Edit Expense" backIcon="close" />
-        <View style={styles.message}>
-          {error ? (
-            <>
-              <ThemedText style={styles.messageText}>{error}</ThemedText>
-              <TouchableOpacity onPress={load} accessibilityRole="button">
-                <ThemedText style={[styles.retry, { color: theme.secondary }]}>
-                  Try again
-                </ThemedText>
-              </TouchableOpacity>
-            </>
-          ) : (
-            <ActivityIndicator color={theme.primary} />
-          )}
-        </View>
-      </SafeAreaView>
-    );
+    return <ModalLoadState title="Edit Expense" error={error} onRetry={load} />;
   }
 
   return (
@@ -88,22 +66,3 @@ export default function EditPersonalExpense() {
     />
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  message: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 12,
-    padding: 24,
-  },
-  messageText: {
-    textAlign: 'center',
-  },
-  retry: {
-    fontWeight: '700',
-  },
-});

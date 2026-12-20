@@ -1,3 +1,4 @@
+import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -60,6 +61,15 @@ export default function Personal() {
               total={total}
               error={error}
             />
+            <TouchableOpacity
+              style={styles.link}
+              onPress={() => router.push('/personal/categories')}
+              accessibilityRole="button"
+            >
+              <MaterialIcons name="category" size={22} color={theme.iconAccent} />
+              <ThemedText style={styles.linkText}>Categories</ThemedText>
+              <MaterialIcons name="chevron-right" size={24} color={theme.textSecondary} />
+            </TouchableOpacity>
             {error && (
               <View style={styles.error}>
                 <ThemedText style={styles.errorText}>
@@ -99,6 +109,21 @@ const createStyles = (theme: Theme) =>
     },
     header: {
       gap: 16,
+    },
+    link: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      padding: 16,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: theme.surfaceContainerHigh,
+      backgroundColor: theme.backgroundCard,
+    },
+    linkText: {
+      flex: 1,
+      fontSize: 16,
+      fontWeight: '600',
     },
     error: {
       padding: 16,

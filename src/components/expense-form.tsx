@@ -4,22 +4,18 @@ import { Controller, useForm } from 'react-hook-form';
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
   StyleSheet,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { z } from 'zod';
 
 import { CategoryPicker } from '@/components/category-picker';
+import { FormScreen } from '@/components/form-screen';
 import { ThemedText } from '@/components/themed-text';
 import { DateField } from '@/components/ui/DateField';
 import { FormInput } from '@/components/ui/FormInput';
-import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import type { Theme } from '@/constants/theme';
 import { useCategories } from '@/hooks/use-categories';
 import { useTheme } from '@/hooks/use-theme';
@@ -95,132 +91,92 @@ export function ExpenseForm({ title, submitLabel, initialValues, onSave, onDelet
   });
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.keyboardView}
-      >
-        <ScreenHeader
-          title={title}
-          backIcon="close"
-          rightIcon={onDelete && 'delete'}
-          onRightPress={onDelete}
-        />
+    <FormScreen
+      title={title}
+      submitLabel={submitLabel}
+      isSubmitting={isSubmitting}
+      onSubmit={onSubmit}
+      onDelete={onDelete}
+    >
+      <Controller
+        control={control}
+        name="amount"
+        render={({ field, fieldState: { error } }) => (
+          <View style={styles.amountSection}>
+            <ThemedText style={styles.label}>Amount</ThemedText>
+            <View style={styles.amountRow}>
+              <ThemedText style={styles.currency}>₹</ThemedText>
+              <TextInput
+                ref={field.ref}
+                style={styles.amountInput}
+                accessibilityLabel="Amount"
+                placeholder="0.00"
+                placeholderTextColor={theme.textMuted}
+                keyboardType="decimal-pad"
+                maxLength={13}
+                value={field.value}
+                onChangeText={field.onChange}
+                onBlur={field.onBlur}
+                autoFocus={!initialValues}
+              />
+            </View>
+            {error && <ThemedText style={styles.error}>{error.message}</ThemedText>}
+          </View>
+        )}
+      />
 
-        <ScrollView
-          contentContainerStyle={styles.content}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <Controller
-            control={control}
-            name="amount"
-            render={({ field, fieldState: { error } }) => (
-              <View style={styles.amountSection}>
-                <ThemedText style={styles.label}>Amount</ThemedText>
-                <View style={styles.amountRow}>
-                  <ThemedText style={styles.currency}>₹</ThemedText>
-                  <TextInput
-                    ref={field.ref}
-                    style={styles.amountInput}
-                    accessibilityLabel="Amount"
-                    placeholder="0.00"
-                    placeholderTextColor={theme.textMuted}
-                    keyboardType="decimal-pad"
-                    maxLength={13}
-                    value={field.value}
-                    onChangeText={field.onChange}
-                    onBlur={field.onBlur}
-                    autoFocus={!initialValues}
-                  />
-                </View>
-                {error && <ThemedText style={styles.error}>{error.message}</ThemedText>}
-              </View>
-            )}
-          />
-
-          <Controller
-            control={control}
-            name="categoryId"
-            render={({ field, fieldState: { error } }) => (
-              <View style={styles.section}>
-                <ThemedText style={styles.label}>Category</ThemedText>
-                {categories ? (
-                  <CategoryPicker
-                    categories={categories}
-                    value={field.value}
-                    onChange={field.onChange}
-                  />
-                ) : categoriesError ? (
-                  <TouchableOpacity onPress={reload} accessibilityRole="button">
-                    <ThemedText style={styles.error}>
-                      Could not load categories. Tap to try again.
-                    </ThemedText>
-                  </TouchableOpacity>
-                ) : (
-                  <ActivityIndicator color={theme.primary} />
-                )}
-                {error && <ThemedText style={styles.error}>{error.message}</ThemedText>}
-              </View>
-            )}
-          />
-
-          <FormInput
-            control={control}
-            name="description"
-            label="Description (optional)"
-            icon="notes"
-            placeholder="e.g. Lunch with team"
-          />
-
-          <Controller
-            control={control}
-            name="date"
-            render={({ field }) => (
-              <DateField
-                label="Date"
+      <Controller
+        control={control}
+        name="categoryId"
+        render={({ field, fieldState: { error } }) => (
+          <View style={styles.section}>
+            <ThemedText style={styles.label}>Category</ThemedText>
+            {categories ? (
+              <CategoryPicker
+                categories={categories}
                 value={field.value}
                 onChange={field.onChange}
-                maximumDate={new Date()}
               />
-            )}
-          />
-        </ScrollView>
-
-        <View style={styles.footer}>
-          <TouchableOpacity
-            style={styles.saveButton}
-            activeOpacity={0.8}
-            onPress={() => onSubmit()}
-            disabled={isSubmitting}
-            accessibilityRole="button"
-            accessibilityLabel={submitLabel}
-          >
-            {isSubmitting ? (
-              <ActivityIndicator color={theme.onPrimary} />
+            ) : categoriesError ? (
+              <TouchableOpacity onPress={reload} accessibilityRole="button">
+                <ThemedText style={styles.error}>
+                  Could not load categories. Tap to try again.
+                </ThemedText>
+              </TouchableOpacity>
             ) : (
-              <ThemedText style={styles.saveButtonText}>{submitLabel}</ThemedText>
+              <ActivityIndicator color={theme.primary} />
             )}
-          </TouchableOpacity>
-        </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+            {error && <ThemedText style={styles.error}>{error.message}</ThemedText>}
+          </View>
+        )}
+      />
+
+      <FormInput
+        control={control}
+        name="description"
+        label="Description (optional)"
+        icon="notes"
+        placeholder="e.g. Lunch with team"
+      />
+
+      <Controller
+        control={control}
+        name="date"
+        render={({ field }) => (
+          <DateField
+            label="Date"
+            value={field.value}
+            onChange={field.onChange}
+            maximumDate={new Date()}
+          />
+        )}
+      />
+    </FormScreen>
   );
 }
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    safeArea: {
-      flex: 1,
-      backgroundColor: theme.background,
-    },
-    keyboardView: {
-      flex: 1,
-    },
-    content: {
-      padding: 24,
-      gap: 28,
-    },
     amountSection: {
       alignItems: 'center',
       gap: 8,
@@ -253,21 +209,5 @@ const createStyles = (theme: Theme) =>
     error: {
       fontSize: 12,
       color: theme.error,
-    },
-    footer: {
-      paddingHorizontal: 24,
-      paddingVertical: 12,
-    },
-    saveButton: {
-      height: 56,
-      borderRadius: 16,
-      justifyContent: 'center',
-      alignItems: 'center',
-      backgroundColor: theme.primary,
-    },
-    saveButtonText: {
-      fontSize: 17,
-      fontWeight: '700',
-      color: theme.onPrimary,
     },
   });
