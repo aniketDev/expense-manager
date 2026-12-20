@@ -1,5 +1,6 @@
 import { MaterialIcons } from '@react-native-vector-icons/material-icons';
-import { StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { getCategoryIcon } from '@/constants/category-icons';
@@ -9,11 +10,14 @@ import { formatCurrency } from '@/utils/format';
 
 export function ExpenseRow({ expense }: { expense: Expense }) {
   const theme = useTheme();
-  const { amount, category, description } = expense;
+  const router = useRouter();
+  const { id, amount, category, description } = expense;
 
   return (
-    <View
-      accessible
+    <TouchableOpacity
+      onPress={() => router.push(`/personal/expense/${id}`)}
+      accessibilityRole="button"
+      accessibilityHint="Edit or delete this expense"
       style={[
         styles.card,
         { backgroundColor: theme.backgroundCard, borderColor: theme.surfaceContainerHigh },
@@ -33,7 +37,7 @@ export function ExpenseRow({ expense }: { expense: Expense }) {
         )}
       </View>
       <ThemedText style={styles.amount}>{formatCurrency(amount)}</ThemedText>
-    </View>
+    </TouchableOpacity>
   );
 }
 

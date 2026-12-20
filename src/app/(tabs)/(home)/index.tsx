@@ -59,7 +59,12 @@ export default function Dashboard() {
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <ThemedText style={styles.title}>Financier</ThemedText>
-          <TouchableOpacity style={styles.profileButton}>
+          <TouchableOpacity
+            style={styles.profileButton}
+            onPress={() => router.navigate('/profile')}
+            accessibilityRole="button"
+            accessibilityLabel="Profile"
+          >
             <MaterialIcons name="person" size={24} color={theme.text} />
           </TouchableOpacity>
         </View>
