@@ -22,6 +22,8 @@ function RootNavigator() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={!!session} redirectTo="(auth)">
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="personal/index" />
+        <Stack.Screen name="personal/add-expense" options={{ presentation: 'modal' }} />
         <Stack.Screen name="create-group" options={{ presentation: 'modal' }} />
         <Stack.Screen name="group/[id]/index" />
         <Stack.Screen name="group/[id]/budget" />
