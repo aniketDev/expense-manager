@@ -10,11 +10,12 @@ type Props = {
   label: string;
   value: Date;
   onChange: (date: Date) => void;
+  minimumDate?: Date;
   maximumDate?: Date;
 };
 
 /** Date row: an inline compact picker on iOS, and the system dialog on Android. */
-export function DateField({ label, value, onChange, maximumDate }: Props) {
+export function DateField({ label, value, onChange, minimumDate, maximumDate }: Props) {
   const theme = useTheme();
   const rowStyle = [
     styles.row,
@@ -37,6 +38,7 @@ export function DateField({ label, value, onChange, maximumDate }: Props) {
           mode="date"
           display="compact"
           accentColor={theme.secondary}
+          minimumDate={minimumDate}
           maximumDate={maximumDate}
           onValueChange={(_event, date) => onChange(date)}
         />
@@ -55,6 +57,7 @@ export function DateField({ label, value, onChange, maximumDate }: Props) {
         DateTimePickerAndroid.open({
           value,
           mode: 'date',
+          minimumDate,
           maximumDate,
           onValueChange: (_event, date) => onChange(date),
         })

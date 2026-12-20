@@ -23,6 +23,7 @@ function RootNavigator() {
       <Stack.Protected guard={!!session} redirectTo="(auth)">
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="personal/index" />
+        <Stack.Screen name="personal/search" />
         <Stack.Screen name="personal/add-expense" options={{ presentation: 'modal' }} />
         <Stack.Screen name="personal/expense/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="create-group" options={{ presentation: 'modal' }} />

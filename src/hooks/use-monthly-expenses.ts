@@ -5,10 +5,14 @@ import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
 import { addMonths, getCurrentMonth } from '@/utils/date';
 import { supabase } from '@/utils/supabase';
 
+/** What `ExpenseRow` needs. Shared by every query that lists expenses. */
+export const EXPENSE_COLUMNS =
+  'id, amount, description, expense_date, category:categories(name, icon, color)';
+
 function fetchMonthlyExpenses(userId: string, month: string) {
   return supabase
     .from('expenses')
-    .select('id, amount, description, expense_date, category:categories(name, icon, color)')
+    .select(EXPENSE_COLUMNS)
     .eq('user_id', userId)
     .gte('expense_date', month)
     .lt('expense_date', addMonths(month, 1))

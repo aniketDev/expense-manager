@@ -28,16 +28,18 @@ export function formatMonth(month: string) {
   return parseDateString(month).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 }
 
-/** "Today", "Yesterday", or a short date such as "Fri, 18 Dec". */
+/** "Today", "Yesterday", or a short date such as "Fri, 18 Dec", with the year if it is not this year. */
 export function formatDayLabel(value: string) {
   const now = new Date();
   if (value === toDateString(now)) return 'Today';
   if (value === toDateString(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))) {
     return 'Yesterday';
   }
-  return parseDateString(value).toLocaleDateString(undefined, {
+  const date = parseDateString(value);
+  return date.toLocaleDateString(undefined, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
+    year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric',
   });
 }
