@@ -25,3 +25,22 @@ AppState.addEventListener('change', (state) => {
     supabase.auth.stopAutoRefresh();
   }
 });
+
+/**
+ * A separate, in-memory client for resetting a password. Checking the emailed code signs the user
+ * in, and on the main client that would open the app before they had chosen a new password.
+ */
+export function createRecoveryClient() {
+  return createClient<Database>(
+    process.env.EXPO_PUBLIC_SUPABASE_URL!,
+    process.env.EXPO_PUBLIC_SUPABASE_KEY!,
+    {
+      auth: {
+        storageKey: 'password-recovery',
+        autoRefreshToken: false,
+        persistSession: false,
+        detectSessionInUrl: false,
+      },
+    },
+  );
+}

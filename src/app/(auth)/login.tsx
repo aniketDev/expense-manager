@@ -1,10 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Link } from 'expo-router';
 import { useForm } from 'react-hook-form';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 import { z } from 'zod';
 
 import { AuthForm } from '@/components/auth-form';
+import { ThemedText } from '@/components/themed-text';
 import { FormInput } from '@/components/ui/FormInput';
+import { useTheme } from '@/hooks/use-theme';
 import { supabase } from '@/utils/supabase';
 
 const loginSchema = z.object({
@@ -13,6 +16,7 @@ const loginSchema = z.object({
 });
 
 export default function Login() {
+  const theme = useTheme();
   const {
     control,
     handleSubmit,
@@ -59,6 +63,21 @@ export default function Login() {
         autoComplete="current-password"
         secureTextEntry
       />
+      <Link href="/forgot-password" style={styles.forgotLink}>
+        <ThemedText style={[styles.forgotText, { color: theme.primary }]}>
+          Forgot password?
+        </ThemedText>
+      </Link>
     </AuthForm>
   );
 }
+
+const styles = StyleSheet.create({
+  forgotLink: {
+    alignSelf: 'flex-end',
+  },
+  forgotText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+});
