@@ -12,11 +12,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ExpenseRow } from '@/components/expense-row';
 import { PersonalSummaryCard } from '@/components/personal-summary-card';
 import { ThemedText } from '@/components/themed-text';
+import { MonthSwitcher } from '@/components/ui/MonthSwitcher';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import type { Theme } from '@/constants/theme';
 import { useMonthlyExpenses, type Expense } from '@/hooks/use-monthly-expenses';
 import { useTheme } from '@/hooks/use-theme';
-import { formatDayLabel } from '@/utils/date';
+import { formatDayLabel, formatMonth, getCurrentMonth } from '@/utils/date';
 
 /** Groups expenses that are already sorted by date. */
 function groupByDay(expenses: Expense[]) {
@@ -32,7 +33,9 @@ function groupByDay(expenses: Expense[]) {
 export default function Personal() {
   const theme = useTheme();
   const styles = createStyles(theme);
-  const { expenses, total, error, reload } = useMonthlyExpenses();
+  const [month, setMonth] = useState(getCurrentMonth);
+  const { expenses, total, error, reload } = useMonthlyExpenses(month);
+  const isCurrentMonth = month === getCurrentMonth();
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   async function handleRefresh() {
@@ -65,7 +68,13 @@ export default function Personal() {
         }
         ListHeaderComponent={
           <View style={styles.header}>
-            <PersonalSummaryCard expenses={expenses} total={total} error={error} />
+            <MonthSwitcher month={month} onChange={setMonth} />
+            <PersonalSummaryCard
+              title={isCurrentMonth ? undefined : `Spent in ${formatMonth(month)}`}
+              expenses={expenses}
+              total={total}
+              error={error}
+            />
             {error && (
               <View style={styles.error}>
                 <ThemedText style={styles.errorText}>
@@ -81,8 +90,12 @@ export default function Personal() {
         ListEmptyComponent={
           expenses ? (
             <View style={styles.empty}>
-              <ThemedText style={styles.emptyTitle}>No expenses this month</ThemedText>
-              <ThemedText style={styles.emptyText}>Add one and it will show up here.</ThemedText>
+              <ThemedText style={styles.emptyTitle}>
+                {isCurrentMonth ? 'No expenses this month' : `No expenses in ${formatMonth(month)}`}
+              </ThemedText>
+              {isCurrentMonth && (
+                <ThemedText style={styles.emptyText}>Add one and it will show up here.</ThemedText>
+              )}
             </View>
           ) : error ? undefined : (
             <ActivityIndicator color={theme.primary} style={styles.empty} />

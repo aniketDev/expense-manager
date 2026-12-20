@@ -8,12 +8,19 @@ import { useTheme } from '@/hooks/use-theme';
 import { formatCurrency } from '@/utils/format';
 
 type Props = Pick<ReturnType<typeof useMonthlyExpenses>, 'expenses' | 'total' | 'error'> & {
+  title?: string;
   /** Makes the summary open the Personal screen. */
   linkToPersonal?: boolean;
 };
 
-/** This month's personal spending, with a button to add an expense. */
-export function PersonalSummaryCard({ expenses, total, error, linkToPersonal = false }: Props) {
+/** A month's personal spending, with a button to add an expense. */
+export function PersonalSummaryCard({
+  title = 'Spent this month',
+  expenses,
+  total,
+  error,
+  linkToPersonal = false,
+}: Props) {
   const theme = useTheme();
   const router = useRouter();
 
@@ -34,9 +41,7 @@ export function PersonalSummaryCard({ expenses, total, error, linkToPersonal = f
         accessibilityHint={linkToPersonal ? 'Opens your personal expenses' : undefined}
       >
         <View style={styles.info}>
-          <ThemedText style={[styles.label, { color: theme.onPrimary }]}>
-            Spent this month
-          </ThemedText>
+          <ThemedText style={[styles.label, { color: theme.onPrimary }]}>{title}</ThemedText>
           <ThemedText
             style={[styles.amount, { color: theme.onPrimary }]}
             adjustsFontSizeToFit

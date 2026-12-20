@@ -11,13 +11,21 @@ export function parseDateString(value: string) {
   return new Date(year, month - 1, day);
 }
 
-/** First day of the current month and of the next one, as `YYYY-MM-DD`. */
-export function getCurrentMonthRange() {
+/** The current month, as its first day (`YYYY-MM-01`). */
+export function getCurrentMonth() {
   const now = new Date();
-  return {
-    start: toDateString(new Date(now.getFullYear(), now.getMonth(), 1)),
-    end: toDateString(new Date(now.getFullYear(), now.getMonth() + 1, 1)),
-  };
+  return toDateString(new Date(now.getFullYear(), now.getMonth(), 1));
+}
+
+/** Moves a `YYYY-MM-01` month forwards, or backwards if `count` is negative. */
+export function addMonths(month: string, count: number) {
+  const date = parseDateString(month);
+  return toDateString(new Date(date.getFullYear(), date.getMonth() + count, 1));
+}
+
+/** A month and year, such as "December 2026". */
+export function formatMonth(month: string) {
+  return parseDateString(month).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 }
 
 /** "Today", "Yesterday", or a short date such as "Fri, 18 Dec". */
