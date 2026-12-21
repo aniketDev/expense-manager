@@ -1,5 +1,7 @@
+import { PersonalSummaryCard } from '@/components/personal-summary-card';
 import { ThemedText } from '@/components/themed-text';
 import { ProgressBar } from '@/components/ui/ProgressBar';
+import { useMonthlyExpenses } from '@/hooks/use-monthly-expenses';
 import { useTheme } from '@/hooks/use-theme';
 import { formatCurrency } from '@/utils/format';
 import { MaterialIcons } from '@react-native-vector-icons/material-icons';
@@ -50,38 +52,26 @@ export default function Dashboard() {
   const styles = createStyles(theme);
   const router = useRouter();
 
-  const budgetTotal = 5000;
-  const budgetSpent = 3240.5;
+  const { expenses, total, error } = useMonthlyExpenses();
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <ThemedText style={styles.title}>Financier</ThemedText>
-          <TouchableOpacity style={styles.profileButton}>
+          <TouchableOpacity
+            style={styles.profileButton}
+            onPress={() => router.navigate('/profile')}
+            accessibilityRole="button"
+            accessibilityLabel="Profile"
+          >
             <MaterialIcons name="person" size={24} color={theme.text} />
           </TouchableOpacity>
         </View>
 
-        <View style={styles.balanceCard}>
-          <ThemedText style={styles.balanceLabel}>Total Balance</ThemedText>
-          <ThemedText style={styles.balanceAmount} adjustsFontSizeToFit numberOfLines={1}>
-            {formatCurrency(24580)}
-          </ThemedText>
-
-          <View style={styles.spendingContainer}>
-            <View style={styles.spendingHeader}>
-              <ThemedText style={styles.spendingLabel}>Monthly Budget</ThemedText>
-              <ThemedText style={styles.spendingAmount}>
-                {formatCurrency(budgetSpent)} / {formatCurrency(budgetTotal, 0)}
-              </ThemedText>
-            </View>
-            <ProgressBar
-              percent={(budgetSpent / budgetTotal) * 100}
-              color={theme.progressFill}
-              trackColor={theme.progressBackground}
-            />
-          </View>
+        <View style={styles.personalSection}>
+          <ThemedText style={styles.groupsTitle}>Personal</ThemedText>
+          <PersonalSummaryCard expenses={expenses} total={total} error={error} linkToPersonal />
         </View>
 
         <View style={styles.groupsHeader}>
@@ -191,51 +181,8 @@ const createStyles = (theme: Theme) =>
       shadowRadius: 8,
       elevation: 2,
     },
-    balanceCard: {
-      backgroundColor: theme.primary,
-      borderRadius: 16,
-      padding: 24,
-      gap: 8,
-      shadowColor: theme.shadow,
-      shadowOffset: { width: 0, height: 8 },
-      shadowOpacity: 0.15,
-      shadowRadius: 16,
-      elevation: 6,
-    },
-    balanceLabel: {
-      color: theme.primaryLight,
-      fontSize: 14,
-      fontWeight: '500',
-    },
-    balanceAmount: {
-      color: theme.onPrimary,
-      fontSize: 36,
-      lineHeight: 44,
-      fontWeight: '700',
-      letterSpacing: -1,
-      marginBottom: 8,
-    },
-    spendingContainer: {
-      backgroundColor: theme.cardOverlay,
-      padding: 16,
-      borderRadius: 12,
-      marginTop: 8,
-      gap: 12,
-    },
-    spendingHeader: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-    },
-    spendingLabel: {
-      color: theme.inverseOnSurface,
-      fontSize: 14,
-      opacity: 0.9,
-    },
-    spendingAmount: {
-      color: theme.textInverse,
-      fontSize: 14,
-      fontWeight: '600',
+    personalSection: {
+      gap: 16,
     },
     groupsHeader: {
       marginTop: 8,

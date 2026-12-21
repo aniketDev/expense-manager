@@ -1,7 +1,7 @@
 import { SplashScreen, Stack } from 'expo-router';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
+import { StatusBar, useColorScheme } from 'react-native';
 
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { AuthProvider } from '@/providers/auth-provider';
@@ -22,6 +22,15 @@ function RootNavigator() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={!!session} redirectTo="(auth)">
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="personal/index" />
+        <Stack.Screen name="personal/search" />
+        <Stack.Screen name="personal/add-expense" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="personal/expense/[id]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="personal/categories" />
+        <Stack.Screen name="personal/budgets" />
+        <Stack.Screen name="personal/set-budget" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="personal/add-category" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="personal/category/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="create-group" options={{ presentation: 'modal' }} />
         <Stack.Screen name="group/[id]/index" />
         <Stack.Screen name="group/[id]/budget" />
@@ -40,6 +49,7 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <StatusBar barStyle={colorScheme === 'dark' ? 'light-content' : 'dark-content'} />
       <AuthProvider>
         <RootNavigator />
       </AuthProvider>

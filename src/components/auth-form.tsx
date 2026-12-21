@@ -28,7 +28,7 @@ type Props = {
   children: ReactNode;
 };
 
-/** Shared layout for the login and signup screens. */
+/** Shared layout for the signed-out screens. */
 export function AuthForm({
   icon,
   title,
@@ -83,7 +83,7 @@ export function AuthForm({
               )}
             </TouchableOpacity>
 
-            <Link href={switchHref} replace style={styles.switchLink}>
+            <Link href={switchHref} dismissTo style={styles.switchLink}>
               <ThemedText style={styles.switchText}>
                 {switchPrompt}{' '}
                 <ThemedText style={[styles.switchLabel, { color: theme.primary }]}>
@@ -135,6 +135,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     opacity: 0.6,
+    textAlign: 'center',
   },
   form: {
     gap: 20,
