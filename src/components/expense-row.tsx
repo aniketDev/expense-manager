@@ -11,7 +11,7 @@ import { formatCurrency } from '@/utils/format';
 export function ExpenseRow({ expense }: { expense: Expense }) {
   const theme = useTheme();
   const router = useRouter();
-  const { id, amount, category, description } = expense;
+  const { id, amount, category, title } = expense;
 
   return (
     <TouchableOpacity
@@ -28,9 +28,9 @@ export function ExpenseRow({ expense }: { expense: Expense }) {
       </View>
       <View style={styles.info}>
         <ThemedText style={styles.title} numberOfLines={1}>
-          {description || category.name}
+          {title || category.name}
         </ThemedText>
-        {description && (
+        {title && (
           <ThemedText style={[styles.category, { color: theme.textSecondary }]} numberOfLines={1}>
             {category.name}
           </ThemedText>

@@ -7,7 +7,7 @@ import { supabase } from '@/utils/supabase';
 
 /** What `ExpenseRow` needs. Shared by every query that lists expenses. */
 export const EXPENSE_COLUMNS =
-  'id, amount, description, expense_date, category:categories(id, name, icon, color)';
+  'id, amount, title, expense_date, category:categories(id, name, icon, color)';
 
 function fetchMonthlyExpenses(userId: string, month: string) {
   return supabase

@@ -96,7 +96,7 @@ export default function SearchExpenses() {
         <TextInput
           style={styles.searchInput}
           accessibilityLabel="Search expenses"
-          placeholder="Description or category"
+          placeholder="Title or category"
           placeholderTextColor={theme.textSecondary}
           value={text}
           onChangeText={setText}
