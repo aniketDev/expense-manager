@@ -13,10 +13,18 @@ type Props = {
   /** Use `close` for modals. */
   backIcon?: IconName;
   rightIcon?: IconName;
+  /** What screen readers call the right button. Defaults to the icon's name. */
+  rightLabel?: string;
   onRightPress?: () => void;
 };
 
-export function ScreenHeader({ title, backIcon = 'arrow-back', rightIcon, onRightPress }: Props) {
+export function ScreenHeader({
+  title,
+  backIcon = 'arrow-back',
+  rightIcon,
+  rightLabel,
+  onRightPress,
+}: Props) {
   const theme = useTheme();
   const router = useRouter();
   const buttonStyle = [styles.button, { backgroundColor: theme.surfaceContainer }];
@@ -37,7 +45,7 @@ export function ScreenHeader({ title, backIcon = 'arrow-back', rightIcon, onRigh
           onPress={onRightPress}
           style={buttonStyle}
           accessibilityRole="button"
-          accessibilityLabel={rightIcon}
+          accessibilityLabel={rightLabel ?? rightIcon}
         >
           <MaterialIcons name={rightIcon} size={22} color={theme.text} />
         </TouchableOpacity>

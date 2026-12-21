@@ -10,15 +10,17 @@ type Props = {
   /** Shows a spinner while this is `null`. */
   error: string | null;
   onRetry: () => void;
+  /** Use `arrow-back` on a screen that isn't a modal. */
+  backIcon?: 'close' | 'arrow-back';
 };
 
-/** Stands in for a modal whose data is still loading or failed to load. */
-export function ModalLoadState({ title, error, onRetry }: Props) {
+/** Stands in for a screen, usually a modal, whose data is still loading or failed to load. */
+export function ModalLoadState({ title, error, onRetry, backIcon = 'close' }: Props) {
   const theme = useTheme();
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
-      <ScreenHeader title={title} backIcon="close" />
+      <ScreenHeader title={title} backIcon={backIcon} />
       <View style={styles.message}>
         {error ? (
           <>

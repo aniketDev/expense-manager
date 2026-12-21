@@ -218,23 +218,29 @@ export type Database = {
       }
       group_members: {
         Row: {
+          display_name: string
+          email: string | null
           group_id: string
           id: string
           joined_at: string
-          user_id: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
+          display_name: string
+          email?: string | null
           group_id: string
           id?: string
           joined_at?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
+          display_name?: string
+          email?: string | null
           group_id?: string
           id?: string
           joined_at?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -255,6 +261,8 @@ export type Database = {
       }
       groups: {
         Row: {
+          budget_amount: number | null
+          budget_period: string
           created_at: string
           created_by: string
           id: string
@@ -262,12 +270,16 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          budget_amount?: number | null
+          budget_period?: string
           created_at?: string
           created_by: string
           id?: string
           name: string
         }
         Update: {
+          budget_amount?: number | null
+          budget_period?: string
           created_at?: string
           created_by?: string
           id?: string
@@ -366,6 +378,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_group: {
+        Args: {
+          p_budget_amount: number
+          p_budget_period: string
+          p_members: Json
+          p_name: string
+        }
+        Returns: string
+      }
       is_group_member: { Args: { p_group_id: string }; Returns: boolean }
       shares_group_with: { Args: { p_user_id: string }; Returns: boolean }
     }
