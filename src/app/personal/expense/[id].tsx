@@ -18,7 +18,7 @@ export default function EditPersonalExpense() {
   const load = useCallback(async () => {
     const { data, error } = await supabase
       .from('expenses')
-      .select('amount, category_id, description, expense_date')
+      .select('amount, category_id, title, expense_date')
       .eq('id', id)
       .maybeSingle();
 
@@ -55,7 +55,7 @@ export default function EditPersonalExpense() {
       initialValues={{
         amount: formatAmountInput(expense.amount),
         categoryId: expense.category_id,
-        description: expense.description ?? '',
+        title: expense.title ?? '',
         date: parseDateString(expense.expense_date!),
       }}
       // `single()` reports an error if the expense was deleted in the meantime.

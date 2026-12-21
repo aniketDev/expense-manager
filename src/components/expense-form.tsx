@@ -26,16 +26,16 @@ import { toDateString } from '@/utils/date';
 const expenseSchema = z.object({
   amount: amountSchema,
   categoryId: z.string().min(1, 'Choose a category'),
-  description: z.string().trim().max(200, 'Keep it under 200 characters'),
+  title: z.string().trim().max(100, 'Keep it under 100 characters'),
   date: z.date(),
 });
 
 type FormValues = z.infer<typeof expenseSchema>;
 
-/** The columns of an expense that the user can edit. */
+/** The columns of an expense that the form edits. `description` is left alone. */
 export type ExpenseFields = Pick<
   TablesInsert<'expenses'>,
-  'amount' | 'category_id' | 'description' | 'expense_date'
+  'amount' | 'category_id' | 'title' | 'expense_date'
 >;
 
 type Props = {
@@ -63,16 +63,16 @@ export function ExpenseForm({ title, submitLabel, initialValues, onSave, onDelet
     defaultValues: initialValues ?? {
       amount: '',
       categoryId: '',
-      description: '',
+      title: '',
       date: new Date(),
     },
   });
 
-  const onSubmit = handleSubmit(async ({ amount, categoryId, description, date }) => {
+  const onSubmit = handleSubmit(async ({ amount, categoryId, title, date }) => {
     const { error } = await onSave({
       amount: parseAmount(amount),
       category_id: categoryId,
-      description: description || null,
+      title: title || null,
       expense_date: toDateString(date),
     });
 
@@ -144,14 +144,6 @@ export function ExpenseForm({ title, submitLabel, initialValues, onSave, onDelet
         )}
       />
 
-      <FormInput
-        control={control}
-        name="description"
-        label="Description (optional)"
-        icon="notes"
-        placeholder="e.g. Lunch with team"
-      />
-
       <Controller
         control={control}
         name="date"
@@ -163,6 +155,15 @@ export function ExpenseForm({ title, submitLabel, initialValues, onSave, onDelet
             maximumDate={new Date()}
           />
         )}
+      />
+
+      <FormInput
+        control={control}
+        name="title"
+        label="Title (optional)"
+        icon="title"
+        placeholder="e.g. Lunch with team"
+        maxLength={100}
       />
     </FormScreen>
   );

@@ -68,6 +68,11 @@ export default function Personal() {
                 onPress={() => router.push('/personal/budgets')}
               />
               <LinkRow
+                icon="insights"
+                label="Insights"
+                onPress={() => router.push('/personal/insights')}
+              />
+              <LinkRow
                 icon="category"
                 label="Categories"
                 onPress={() => router.push('/personal/categories')}
