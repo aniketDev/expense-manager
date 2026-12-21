@@ -1,7 +1,6 @@
-import { PersonalSummaryCard } from '@/components/personal-summary-card';
+import { PersonalHomeSection } from '@/components/personal-home-section';
 import { ThemedText } from '@/components/themed-text';
 import { ProgressBar } from '@/components/ui/ProgressBar';
-import { useMonthlyExpenses } from '@/hooks/use-monthly-expenses';
 import { useTheme } from '@/hooks/use-theme';
 import { formatCurrency } from '@/utils/format';
 import { MaterialIcons } from '@react-native-vector-icons/material-icons';
@@ -52,8 +51,6 @@ export default function Dashboard() {
   const styles = createStyles(theme);
   const router = useRouter();
 
-  const { expenses, total, error } = useMonthlyExpenses();
-
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
@@ -69,10 +66,7 @@ export default function Dashboard() {
           </TouchableOpacity>
         </View>
 
-        <View style={styles.personalSection}>
-          <ThemedText style={styles.groupsTitle}>Personal</ThemedText>
-          <PersonalSummaryCard expenses={expenses} total={total} error={error} linkToPersonal />
-        </View>
+        <PersonalHomeSection />
 
         <View style={styles.groupsHeader}>
           <ThemedText style={styles.groupsTitle}>My Groups</ThemedText>
@@ -180,9 +174,6 @@ const createStyles = (theme: Theme) =>
       shadowOpacity: 0.04,
       shadowRadius: 8,
       elevation: 2,
-    },
-    personalSection: {
-      gap: 16,
     },
     groupsHeader: {
       marginTop: 8,
