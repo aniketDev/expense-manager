@@ -1,4 +1,3 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -13,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ExpenseList } from '@/components/expense-list';
 import { PersonalSummaryCard } from '@/components/personal-summary-card';
 import { ThemedText } from '@/components/themed-text';
+import { LinkRow } from '@/components/ui/LinkRow';
 import { MonthSwitcher } from '@/components/ui/MonthSwitcher';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import type { Theme } from '@/constants/theme';
@@ -61,15 +61,18 @@ export default function Personal() {
               total={total}
               error={error}
             />
-            <TouchableOpacity
-              style={styles.link}
-              onPress={() => router.push('/personal/categories')}
-              accessibilityRole="button"
-            >
-              <MaterialIcons name="category" size={22} color={theme.iconAccent} />
-              <ThemedText style={styles.linkText}>Categories</ThemedText>
-              <MaterialIcons name="chevron-right" size={24} color={theme.textSecondary} />
-            </TouchableOpacity>
+            <View style={styles.links}>
+              <LinkRow
+                icon="savings"
+                label="Budgets"
+                onPress={() => router.push('/personal/budgets')}
+              />
+              <LinkRow
+                icon="category"
+                label="Categories"
+                onPress={() => router.push('/personal/categories')}
+              />
+            </View>
             {error && (
               <View style={styles.error}>
                 <ThemedText style={styles.errorText}>
@@ -110,20 +113,8 @@ const createStyles = (theme: Theme) =>
     header: {
       gap: 16,
     },
-    link: {
-      flexDirection: 'row',
-      alignItems: 'center',
+    links: {
       gap: 12,
-      padding: 16,
-      borderRadius: 16,
-      borderWidth: 1,
-      borderColor: theme.surfaceContainerHigh,
-      backgroundColor: theme.backgroundCard,
-    },
-    linkText: {
-      flex: 1,
-      fontSize: 16,
-      fontWeight: '600',
     },
     error: {
       padding: 16,

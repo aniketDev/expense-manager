@@ -27,6 +27,8 @@ function RootNavigator() {
         <Stack.Screen name="personal/add-expense" options={{ presentation: 'modal' }} />
         <Stack.Screen name="personal/expense/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="personal/categories" />
+        <Stack.Screen name="personal/budgets" />
+        <Stack.Screen name="personal/set-budget" options={{ presentation: 'modal' }} />
         <Stack.Screen name="personal/add-category" options={{ presentation: 'modal' }} />
         <Stack.Screen name="personal/category/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="create-group" options={{ presentation: 'modal' }} />

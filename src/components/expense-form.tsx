@@ -20,18 +20,11 @@ import type { Theme } from '@/constants/theme';
 import { useCategories } from '@/hooks/use-categories';
 import { useTheme } from '@/hooks/use-theme';
 import type { TablesInsert } from '@/types/database.types';
+import { amountSchema, parseAmount } from '@/utils/amount';
 import { toDateString } from '@/utils/date';
 
-/** Some keyboards type a comma as the decimal separator. */
-const parseAmount = (value: string) => Number(value.replace(',', '.'));
-
 const expenseSchema = z.object({
-  // The column is numeric(12,2): up to 10 digits before the decimal point.
-  amount: z
-    .string()
-    .trim()
-    .regex(/^\d{1,10}([.,]\d{0,2})?$/, 'Enter an amount, such as 250 or 99.50')
-    .refine((value) => parseAmount(value) > 0, 'Amount must be more than 0'),
+  amount: amountSchema,
   categoryId: z.string().min(1, 'Choose a category'),
   description: z.string().trim().max(200, 'Keep it under 200 characters'),
   date: z.date(),

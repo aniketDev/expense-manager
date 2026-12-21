@@ -58,6 +58,8 @@ export const Colors = {
     onErrorContainer: '#93000a',
     success: '#006a61',
     successContainer: '#86f2e4',
+    warning: '#8f5b00',
+    warningContainer: '#ffddb3',
 
     // ─── Borders & Outlines ──────────────────────────────
     border: '#c8c5d0',
@@ -129,6 +131,8 @@ export const Colors = {
     onErrorContainer: '#ffdad6',
     success: '#6bd8cb',
     successContainer: '#005049',
+    warning: '#ffb951',
+    warningContainer: '#653e00',
 
     // ─── Borders & Outlines ──────────────────────────────
     border: '#47464f',

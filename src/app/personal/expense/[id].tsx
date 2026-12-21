@@ -5,6 +5,7 @@ import { Alert } from 'react-native';
 import { ExpenseForm, type ExpenseFields } from '@/components/expense-form';
 import { ModalLoadState } from '@/components/modal-load-state';
 import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
+import { formatAmountInput } from '@/utils/amount';
 import { parseDateString } from '@/utils/date';
 import { supabase } from '@/utils/supabase';
 
@@ -52,8 +53,7 @@ export default function EditPersonalExpense() {
       title="Edit Expense"
       submitLabel="Save Changes"
       initialValues={{
-        // Whole amounts stay short: 250, but 99.50.
-        amount: expense.amount.toFixed(Number.isInteger(expense.amount) ? 0 : 2),
+        amount: formatAmountInput(expense.amount),
         categoryId: expense.category_id,
         description: expense.description ?? '',
         date: parseDateString(expense.expense_date!),
