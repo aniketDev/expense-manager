@@ -2,7 +2,6 @@ import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useRouter } from 'expo-router';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
-import { ExpenseRow } from '@/components/expense-row';
 import { PersonalSummaryCard } from '@/components/personal-summary-card';
 import { ThemedText } from '@/components/themed-text';
 import { LinkRow } from '@/components/ui/LinkRow';
@@ -15,9 +14,7 @@ import { describeBudget, getBudgetColor, getBudgetStatus } from '@/utils/budget'
 import { getCurrentMonth } from '@/utils/date';
 import { formatCurrency } from '@/utils/format';
 
-const RECENT_COUNT = 3;
-
-/** Home's Personal section: this month's spending, budgets that need attention, recent expenses. */
+/** Home's Personal section: this month's spending and budgets that need attention. */
 export function PersonalHomeSection() {
   const theme = useTheme();
   const styles = createStyles(theme);
@@ -105,24 +102,6 @@ export function PersonalHomeSection() {
         </View>
       )}
 
-      {expenses && expenses.length > 0 && (
-        <>
-          <View style={styles.cardRow}>
-            <ThemedText style={styles.subtitle}>Recent</ThemedText>
-            <TouchableOpacity
-              onPress={() => router.push('/personal')}
-              accessibilityRole="button"
-              hitSlop={12}
-            >
-              <ThemedText style={styles.seeAll}>See all</ThemedText>
-            </TouchableOpacity>
-          </View>
-          {expenses.slice(0, RECENT_COUNT).map((expense) => (
-            <ExpenseRow key={expense.id} expense={expense} />
-          ))}
-        </>
-      )}
-
       <LinkRow icon="insights" label="Insights" onPress={() => router.push('/personal/insights')} />
     </View>
   );
@@ -137,16 +116,6 @@ const createStyles = (theme: Theme) =>
       fontSize: 20,
       fontWeight: '600',
       letterSpacing: -0.5,
-    },
-    subtitle: {
-      flex: 1,
-      fontSize: 16,
-      fontWeight: '600',
-    },
-    seeAll: {
-      fontSize: 14,
-      fontWeight: '600',
-      color: theme.secondary,
     },
     card: {
       gap: 12,
