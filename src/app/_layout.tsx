@@ -40,6 +40,7 @@ function RootNavigator() {
         <Stack.Screen name="group/[id]/add-expense" options={{ presentation: 'modal' }} />
         <Stack.Screen name="group/[id]/expense/[expenseId]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="group/[id]/categories" />
+        <Stack.Screen name="group/[id]/insights" />
         <Stack.Screen name="group/[id]/settle" options={{ presentation: 'modal' }} />
         <Stack.Screen name="group/[id]/add-category" options={{ presentation: 'modal' }} />
         <Stack.Screen name="group/[id]/category/[categoryId]" options={{ presentation: 'modal' }} />

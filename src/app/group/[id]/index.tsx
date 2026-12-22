@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ModalLoadState } from '@/components/modal-load-state';
 import { ThemedText } from '@/components/themed-text';
 import { Avatar } from '@/components/ui/Avatar';
+import { LinkRow } from '@/components/ui/LinkRow';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { getCategoryIcon } from '@/constants/category-icons';
@@ -246,6 +247,12 @@ export default function GroupDetail() {
             )}
           </View>
         )}
+
+        <LinkRow
+          icon="insights"
+          label="Insights"
+          onPress={() => router.push(`/group/${id}/insights`)}
+        />
 
         <View style={styles.sectionHeader}>
           <ThemedText style={styles.sectionTitle}>Expenses</ThemedText>
