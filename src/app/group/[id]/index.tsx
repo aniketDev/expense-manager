@@ -1,6 +1,6 @@
 import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ModalLoadState } from '@/components/modal-load-state';
@@ -19,6 +19,7 @@ import { formatCurrency } from '@/utils/format';
 import { budgetLabel, formatMemberCount } from '@/utils/group';
 import { groupSpent, spentByCategory, spentLabel } from '@/utils/group-spending';
 import { computeBalances, fromPaise, simplifyDebts } from '@/utils/split';
+import { supabase } from '@/utils/supabase';
 
 /** How many members the group screen lists before "See all". */
 const MEMBERS_SHOWN = 4;
@@ -48,6 +49,31 @@ export default function GroupDetail() {
   const balances = activity ? computeBalances(activity.expenses, activity.settlements) : null;
   const myBalance = myMemberId && balances ? (balances.get(myMemberId) ?? 0) : 0;
   const debts = balances ? simplifyDebts(balances) : [];
+
+  function settle(from: string, to: string, paise: number) {
+    router.push({
+      pathname: '/group/[id]/settle',
+      params: { id, from, to, amount: fromPaise(paise).toFixed(2) },
+    });
+  }
+
+  function confirmDeletePayment(paymentId: string, description: string) {
+    Alert.alert('Delete this payment?', `${description}. The balances change back.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          const { error } = await supabase.from('group_settlements').delete().eq('id', paymentId);
+          if (error) Alert.alert('Could not delete payment', error.message);
+          reloadActivity();
+        },
+      },
+    ]);
+  }
+
+  const describePayment = (from: string, to: string, amount: number) =>
+    `${nameOf(from)} paid ${to === myMemberId ? 'you' : nameOf(to)} ${formatCurrency(amount)}`;
   const byCategory = activity ? spentByCategory(group.budget_period, activity.expenses) : null;
   // Categories with spending or a budget, biggest spending first.
   const categoryRows =
@@ -152,6 +178,14 @@ export default function GroupDetail() {
                   >
                     {formatCurrency(fromPaise(paise))}
                   </ThemedText>
+                  <TouchableOpacity
+                    style={styles.settleButton}
+                    onPress={() => settle(from, to, paise)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Record a payment from ${nameOf(from)} to ${nameOf(to)}`}
+                  >
+                    <ThemedText style={styles.settleText}>Settle</ThemedText>
+                  </TouchableOpacity>
                 </View>
               ))
             )}
@@ -273,6 +307,42 @@ export default function GroupDetail() {
           </View>
         )}
 
+        {activity && activity.settlements.length > 0 && (
+          <>
+            <ThemedText style={styles.sectionTitle}>Payments</ThemedText>
+            <View style={styles.card}>
+              {activity.settlements.map(
+                ({ id: paymentId, from_member, to_member, amount, settled_on, created_by }) => {
+                  const canDelete = isOwner || created_by === userId;
+                  const description = describePayment(from_member, to_member, amount);
+                  return (
+                    <TouchableOpacity
+                      key={paymentId}
+                      style={styles.expenseRow}
+                      disabled={!canDelete}
+                      onPress={() => confirmDeletePayment(paymentId, description)}
+                      accessibilityRole={canDelete ? 'button' : undefined}
+                      accessibilityHint={canDelete ? 'Delete this payment' : undefined}
+                    >
+                      <View style={[styles.categoryIcon, styles.paymentIcon]}>
+                        <MaterialIcons name="payments" size={20} color={theme.secondary} />
+                      </View>
+                      <View style={styles.expenseText}>
+                        <ThemedText style={styles.expenseTitle} numberOfLines={2}>
+                          {description}
+                        </ThemedText>
+                        <ThemedText style={[styles.small, styles.muted]}>
+                          {formatDayLabel(settled_on)}
+                        </ThemedText>
+                      </View>
+                    </TouchableOpacity>
+                  );
+                },
+              )}
+            </View>
+          </>
+        )}
+
         <View style={styles.sectionHeader}>
           <ThemedText style={styles.sectionTitle}>
             {formatMemberCount(group.members.length)}
@@ -377,6 +447,21 @@ const createStyles = (theme: Theme) =>
     debtAmount: {
       fontSize: 15,
       fontWeight: '700',
+    },
+    settleButton: {
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 99,
+      borderWidth: 1,
+      borderColor: theme.secondary,
+    },
+    settleText: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: theme.secondary,
+    },
+    paymentIcon: {
+      backgroundColor: theme.secondaryContainer + '66',
     },
     owing: {
       color: theme.error,
