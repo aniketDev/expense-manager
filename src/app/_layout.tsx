@@ -37,6 +37,11 @@ function RootNavigator() {
         <Stack.Screen name="group/[id]/members" />
         <Stack.Screen name="group/[id]/edit" options={{ presentation: 'modal' }} />
         <Stack.Screen name="group/[id]/member" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="group/[id]/add-expense" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="group/[id]/expense/[expenseId]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="group/[id]/categories" />
+        <Stack.Screen name="group/[id]/add-category" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="group/[id]/category/[categoryId]" options={{ presentation: 'modal' }} />
       </Stack.Protected>
       <Stack.Protected guard={!session} redirectTo="(tabs)">
         <Stack.Screen name="(auth)" />

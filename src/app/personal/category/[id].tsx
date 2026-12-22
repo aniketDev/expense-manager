@@ -34,6 +34,7 @@ export default function EditCategory() {
   const router = useRouter();
   const [category, setCategory] = useState<Category | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { categories } = useCategories();
   // Set once the user asks to delete a category that still has expenses.
   const [expensesToMove, setExpensesToMove] = useState<number | null>(null);
 
@@ -87,6 +88,7 @@ export default function EditCategory() {
       title="Edit Category"
       submitLabel="Save Changes"
       category={category}
+      otherCategories={categories}
       // `single()` reports an error if the category was deleted in the meantime.
       onSave={(fields) =>
         supabase.from('categories').update(fields).eq('id', id).select('id').single()

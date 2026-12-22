@@ -1,11 +1,13 @@
 import { PersonalHomeSection } from '@/components/personal-home-section';
 import { ThemedText } from '@/components/themed-text';
 import { Avatar } from '@/components/ui/Avatar';
+import { ProgressBar } from '@/components/ui/ProgressBar';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useGroups } from '@/hooks/use-groups';
 import { useTheme } from '@/hooks/use-theme';
 import { formatCurrency } from '@/utils/format';
 import { budgetLabel, formatMemberCount } from '@/utils/group';
+import { spentLabel } from '@/utils/group-spending';
 import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
@@ -94,20 +96,31 @@ export default function Dashboard() {
                   </View>
                 </View>
                 <View style={styles.groupAmountContainer}>
-                  {group.budget_amount ? (
-                    <>
-                      <ThemedText style={styles.groupAmount}>
-                        {formatCurrency(group.budget_amount, 0)}
-                      </ThemedText>
-                      <ThemedText style={styles.groupProgressText}>
-                        {budgetLabel(group.budget_period)}
-                      </ThemedText>
-                    </>
-                  ) : (
-                    <ThemedText style={styles.groupProgressText}>No budget</ThemedText>
-                  )}
+                  <ThemedText style={styles.groupAmount}>{formatCurrency(group.spent)}</ThemedText>
+                  <ThemedText style={styles.groupProgressText}>
+                    {spentLabel(group.budget_period)}
+                  </ThemedText>
                 </View>
               </View>
+              {group.budget_amount ? (
+                <View style={styles.groupProgressContainer}>
+                  <View style={styles.groupProgressHeader}>
+                    <ThemedText style={styles.groupProgressText}>
+                      {budgetLabel(group.budget_period)} {formatCurrency(group.budget_amount, 0)}
+                    </ThemedText>
+                    <ThemedText style={styles.groupProgressText}>
+                      {Math.round((group.spent / group.budget_amount) * 100)}%
+                    </ThemedText>
+                  </View>
+                  <ProgressBar
+                    percent={(group.spent / group.budget_amount) * 100}
+                    color={
+                      group.spent > group.budget_amount ? theme.error : theme.progressFillGroup
+                    }
+                    trackColor={theme.progressBackgroundGroup}
+                  />
+                </View>
+              ) : null}
             </TouchableOpacity>
           ))
         )}
@@ -227,6 +240,14 @@ const createStyles = (theme: Theme) =>
       fontSize: 16,
       fontWeight: '600',
       color: theme.text,
+    },
+    groupProgressContainer: {
+      gap: 8,
+    },
+    groupProgressHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
     },
     groupProgressText: {
       fontSize: 12,

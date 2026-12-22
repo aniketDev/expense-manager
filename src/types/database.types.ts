@@ -105,59 +105,6 @@ export type Database = {
           },
         ]
       }
-      expense_splits: {
-        Row: {
-          amount: number
-          created_at: string
-          creditor_id: string
-          debtor_id: string
-          expense_id: string
-          id: string
-          is_settled: boolean
-        }
-        ComputedFields: never
-        Insert: {
-          amount: number
-          created_at?: string
-          creditor_id: string
-          debtor_id: string
-          expense_id: string
-          id?: string
-          is_settled?: boolean
-        }
-        Update: {
-          amount?: number
-          created_at?: string
-          creditor_id?: string
-          debtor_id?: string
-          expense_id?: string
-          id?: string
-          is_settled?: boolean
-        }
-        Relationships: [
-          {
-            foreignKeyName: "expense_splits_creditor_id_fkey"
-            columns: ["creditor_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "expense_splits_debtor_id_fkey"
-            columns: ["debtor_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "expense_splits_expense_id_fkey"
-            columns: ["expense_id"]
-            isOneToOne: false
-            referencedRelation: "expenses"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       expenses: {
         Row: {
           amount: number
@@ -216,6 +163,160 @@ export type Database = {
           },
         ]
       }
+      group_categories: {
+        Row: {
+          budget_amount: number | null
+          color: string
+          created_at: string
+          group_id: string
+          icon: string
+          id: string
+          name: string
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          budget_amount?: number | null
+          color: string
+          created_at?: string
+          group_id: string
+          icon: string
+          id?: string
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          budget_amount?: number | null
+          color?: string
+          created_at?: string
+          group_id?: string
+          icon?: string
+          id?: string
+          name?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_categories_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_expense_shares: {
+        Row: {
+          amount: number
+          expense_id: string
+          id: string
+          member_id: string
+          percent: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          expense_id: string
+          id?: string
+          member_id: string
+          percent?: number | null
+        }
+        Update: {
+          amount?: number
+          expense_id?: string
+          id?: string
+          member_id?: string
+          percent?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_expense_shares_expense_id_fkey"
+            columns: ["expense_id"]
+            isOneToOne: false
+            referencedRelation: "group_expenses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_expense_shares_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "group_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_expenses: {
+        Row: {
+          amount: number
+          category_id: string
+          created_at: string
+          created_by: string | null
+          expense_date: string
+          group_id: string
+          id: string
+          paid_by: string
+          split_type: string
+          title: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          category_id: string
+          created_at?: string
+          created_by?: string | null
+          expense_date?: string
+          group_id: string
+          id?: string
+          paid_by: string
+          split_type: string
+          title?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          category_id?: string
+          created_at?: string
+          created_by?: string | null
+          expense_date?: string
+          group_id?: string
+          id?: string
+          paid_by?: string
+          split_type?: string
+          title?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_expenses_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "group_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_expenses_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_expenses_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_expenses_paid_by_fkey"
+            columns: ["paid_by"]
+            isOneToOne: false
+            referencedRelation: "group_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       group_members: {
         Row: {
           display_name: string
@@ -255,6 +356,69 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_settlements: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          from_member: string
+          group_id: string
+          id: string
+          settled_on: string
+          to_member: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          from_member: string
+          group_id: string
+          id?: string
+          settled_on?: string
+          to_member: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          from_member?: string
+          group_id?: string
+          id?: string
+          settled_on?: string
+          to_member?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_settlements_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_settlements_from_member_fkey"
+            columns: ["from_member"]
+            isOneToOne: false
+            referencedRelation: "group_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_settlements_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_settlements_to_member_fkey"
+            columns: ["to_member"]
+            isOneToOne: false
+            referencedRelation: "group_members"
             referencedColumns: ["id"]
           },
         ]
@@ -320,64 +484,15 @@ export type Database = {
         }
         Relationships: []
       }
-      settlements: {
-        Row: {
-          amount: number
-          group_id: string | null
-          id: string
-          note: string | null
-          payee_id: string
-          payer_id: string
-          settled_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          amount: number
-          group_id?: string | null
-          id?: string
-          note?: string | null
-          payee_id: string
-          payer_id: string
-          settled_at?: string
-        }
-        Update: {
-          amount?: number
-          group_id?: string | null
-          id?: string
-          note?: string | null
-          payee_id?: string
-          payer_id?: string
-          settled_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "settlements_group_id_fkey"
-            columns: ["group_id"]
-            isOneToOne: false
-            referencedRelation: "groups"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "settlements_payee_id_fkey"
-            columns: ["payee_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "settlements_payer_id_fkey"
-            columns: ["payer_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      can_edit_group_expense: {
+        Args: { p_expense_id: string }
+        Returns: boolean
+      }
       create_group: {
         Args: {
           p_budget_amount: number
@@ -388,6 +503,20 @@ export type Database = {
         Returns: string
       }
       is_group_member: { Args: { p_group_id: string }; Returns: boolean }
+      save_group_expense: {
+        Args: {
+          p_amount: number
+          p_category_id: string
+          p_expense_date: string
+          p_group_id: string
+          p_id: string
+          p_paid_by: string
+          p_shares: Json
+          p_split_type: string
+          p_title: string
+        }
+        Returns: string
+      }
       shares_group_with: { Args: { p_user_id: string }; Returns: boolean }
     }
     Enums: {

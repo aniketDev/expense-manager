@@ -11,6 +11,7 @@ export default function AddCategory() {
     <CategoryForm
       title="Add Category"
       submitLabel="Save Category"
+      otherCategories={categories}
       onSave={(fields) =>
         supabase.from('categories').insert({
           ...fields,

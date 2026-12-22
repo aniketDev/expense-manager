@@ -11,6 +11,7 @@ import { memberSchema } from '@/utils/group';
 import { supabase } from '@/utils/supabase';
 
 const UNIQUE_VIOLATION = '23505';
+const FOREIGN_KEY_VIOLATION = '23503';
 
 /** Adds a person to a group, or edits one without an account when `memberId` is given. */
 export default function MemberScreen() {
@@ -79,7 +80,12 @@ function MemberForm({ title, groupId, member }: FormProps) {
         onPress: async () => {
           const { error } = await supabase.from('group_members').delete().eq('id', member!.id);
           if (error) {
-            Alert.alert('Could not remove member', error.message);
+            Alert.alert(
+              'Could not remove member',
+              error.code === FOREIGN_KEY_VIOLATION
+                ? `${member!.display_name} is part of an expense or payment in this group. Delete or change those first.`
+                : error.message,
+            );
             return;
           }
           router.back();
