@@ -54,7 +54,7 @@ Only files that are screens or layouts belong in `src/app/`. Shared UI goes in `
 
 ### State
 
-There is no global store. The group screens still use mock data held in each file.
+There is no global store. Screens load data through hooks in `src/hooks/` that reload on focus (`useLoadOnFocus`).
 
 ### Theming
 
@@ -67,19 +67,24 @@ There is no global store. The group screens still use mock data held in each fil
 - Client: `src/utils/supabase.ts` — typed with `Database` from `src/types/database.types.ts` (auto-generated, don't hand-edit).
 - Env vars required: `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_KEY` (in `.env`, git-ignored; see `.env.example`).
 - Supabase project: `geiqnjxucmgkhqkrvpcn`, region `ap-south-1`.
+- Migrations: `supabase/migrations/`, one file per migration applied to the project, named `<version>_<name>.sql` with the version the database recorded. Add the file whenever a migration is applied, with the exact SQL that ran.
 
-**Schema** (8 tables, all with RLS):
+**Schema** (all tables with RLS):
 
-| Table | Notes |
-|---|---|
-| `profiles` | Extends `auth.users`; auto-created on signup via DB trigger |
-| `categories` | 10 defaults seeded per user on signup |
-| `budgets` | Monthly/weekly, overall or per-category |
-| `expenses` | Core transaction table |
-| `groups` | Expense-splitting groups |
-| `group_members` | Join table; RLS via `is_group_member()` security definer |
-| `expense_splits` | Per-person split amounts; Realtime enabled |
-| `settlements` | Debt payoff records; Realtime enabled |
+| Table                  | Notes                                                                                                    |
+| ---------------------- | -------------------------------------------------------------------------------------------------------- |
+| `profiles`             | Extends `auth.users`; auto-created on signup via DB trigger                                              |
+| `categories`           | 10 defaults seeded per user on signup                                                                    |
+| `budgets`              | Monthly/weekly, overall or per-category                                                                  |
+| `expenses`             | Core transaction table                                                                                   |
+| `groups`               | Shared groups; budget period (monthly or total) and an overall budget                                    |
+| `group_members`        | Named people in a group; `user_id` is empty for people without an account. RLS via `is_group_member()`   |
+| `group_categories`     | Each group's own categories (10 defaults seeded by `create_group`), with an optional budget each         |
+| `group_expenses`       | A group expense: payer, group category, split type; saved with its shares through `save_group_expense()` |
+| `group_expense_shares` | One row per person in an expense, payer included; a deferred check makes them add up to the amount       |
+| `group_settlements`    | Payments between members, recorded to settle balances                                                    |
+
+Group and personal data never mix: group expenses don't count towards personal spending, budgets or categories.
 
 Monetary amounts use `numeric(12,2)`. Timestamps use `timestamptz`.
 

@@ -1,55 +1,26 @@
 import { PersonalHomeSection } from '@/components/personal-home-section';
 import { ThemedText } from '@/components/themed-text';
+import { Avatar } from '@/components/ui/Avatar';
 import { ProgressBar } from '@/components/ui/ProgressBar';
+import { useAuthContext } from '@/hooks/use-auth-context';
+import { useGroups } from '@/hooks/use-groups';
 import { useTheme } from '@/hooks/use-theme';
 import { formatCurrency } from '@/utils/format';
+import { budgetLabel, formatMemberCount } from '@/utils/group';
+import { spentLabel } from '@/utils/group-spending';
 import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useRouter } from 'expo-router';
-import { Image, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { Theme } from '@/constants/theme';
-
-const MOCK_GROUPS = [
-  {
-    id: '1',
-    name: 'Home Expenses',
-    users: [
-      'https://i.pravatar.cc/100?img=1',
-      'https://i.pravatar.cc/100?img=2',
-      'https://i.pravatar.cc/100?img=3',
-    ],
-    spent: 1850.0,
-    budget: 2000.0,
-    icon: 'home' as const,
-  },
-  {
-    id: '2',
-    name: 'Trip to Bali',
-    users: ['https://i.pravatar.cc/100?img=4', 'https://i.pravatar.cc/100?img=5'],
-    spent: 3200.0,
-    budget: 5000.0,
-    icon: 'flight' as const,
-  },
-  {
-    id: '3',
-    name: 'Shared Apartment',
-    users: [
-      'https://i.pravatar.cc/100?img=6',
-      'https://i.pravatar.cc/100?img=7',
-      'https://i.pravatar.cc/100?img=8',
-      'https://i.pravatar.cc/100?img=9',
-    ],
-    spent: 450.0,
-    budget: 1000.0,
-    icon: 'apartment' as const,
-  },
-];
 
 export default function Dashboard() {
   const theme = useTheme();
   const styles = createStyles(theme);
   const router = useRouter();
+  const { session } = useAuthContext();
+  const { groups, error: groupsError, reload: reloadGroups } = useGroups();
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -72,66 +43,95 @@ export default function Dashboard() {
           <ThemedText style={styles.groupsTitle}>My Groups</ThemedText>
         </View>
 
-        {MOCK_GROUPS.map((group) => {
-          const groupPercentage = (group.spent / group.budget) * 100;
-          return (
+        {!groups ? (
+          groupsError ? (
+            <TouchableOpacity onPress={reloadGroups} accessibilityRole="button">
+              <ThemedText style={styles.groupsMessage}>
+                Could not load your groups. Tap to try again.
+              </ThemedText>
+            </TouchableOpacity>
+          ) : (
+            <ActivityIndicator color={theme.primary} />
+          )
+        ) : groups.length === 0 ? (
+          <View style={[styles.groupCard, styles.emptyCard]}>
+            <MaterialIcons name="groups" size={32} color={theme.iconAccent} />
+            <ThemedText style={styles.groupName}>No groups yet</ThemedText>
+            <ThemedText style={styles.groupsMessage}>
+              Create a group to share costs with housemates or friends on a trip.
+            </ThemedText>
+          </View>
+        ) : (
+          groups.map((group) => (
             <TouchableOpacity
               key={group.id}
               style={styles.groupCard}
               onPress={() => router.push(`/group/${group.id}`)}
+              accessibilityRole="button"
             >
               <View style={styles.groupCardHeader}>
                 <View style={styles.groupIconContainer}>
-                  <MaterialIcons name={group.icon} size={24} color={theme.iconAccent} />
+                  <MaterialIcons name="groups" size={24} color={theme.iconAccent} />
                 </View>
                 <View style={styles.groupInfo}>
-                  <ThemedText style={styles.groupName}>{group.name}</ThemedText>
+                  <ThemedText style={styles.groupName} numberOfLines={1}>
+                    {group.name}
+                  </ThemedText>
                   <View style={styles.avatarStack}>
-                    {group.users.slice(0, 3).map((uri, index) => (
-                      <Image
-                        key={index}
-                        source={{ uri }}
-                        style={[styles.avatar, { marginLeft: index > 0 ? -10 : 0 }]}
-                      />
-                    ))}
-                    {group.users.length > 3 && (
-                      <View style={[styles.avatarMore, { marginLeft: -10 }]}>
-                        <ThemedText style={styles.avatarMoreText}>
-                          +{group.users.length - 3}
-                        </ThemedText>
+                    {group.members.slice(0, 3).map((member, index) => (
+                      <View
+                        key={member.id}
+                        style={[styles.avatarRing, index > 0 && styles.avatarOverlap]}
+                      >
+                        <Avatar
+                          name={member.display_name}
+                          size={24}
+                          isYou={member.user_id === session?.user.id}
+                        />
                       </View>
-                    )}
+                    ))}
+                    <ThemedText style={styles.groupProgressText}>
+                      {formatMemberCount(group.members.length)}
+                    </ThemedText>
                   </View>
                 </View>
                 <View style={styles.groupAmountContainer}>
                   <ThemedText style={styles.groupAmount}>{formatCurrency(group.spent)}</ThemedText>
-                </View>
-              </View>
-
-              <View style={styles.groupProgressContainer}>
-                <View style={styles.groupProgressHeader}>
                   <ThemedText style={styles.groupProgressText}>
-                    Budget: {formatCurrency(group.budget, 0)}
-                  </ThemedText>
-                  <ThemedText style={styles.groupProgressText}>
-                    {Math.round(groupPercentage)}%
+                    {spentLabel(group.budget_period)}
                   </ThemedText>
                 </View>
-                <ProgressBar
-                  percent={groupPercentage}
-                  color={theme.progressFillGroup}
-                  trackColor={theme.progressBackgroundGroup}
-                />
               </View>
+              {group.budget_amount ? (
+                <View style={styles.groupProgressContainer}>
+                  <View style={styles.groupProgressHeader}>
+                    <ThemedText style={styles.groupProgressText}>
+                      {budgetLabel(group.budget_period)} {formatCurrency(group.budget_amount, 0)}
+                    </ThemedText>
+                    <ThemedText style={styles.groupProgressText}>
+                      {Math.round((group.spent / group.budget_amount) * 100)}%
+                    </ThemedText>
+                  </View>
+                  <ProgressBar
+                    percent={(group.spent / group.budget_amount) * 100}
+                    color={
+                      group.spent > group.budget_amount ? theme.error : theme.progressFillGroup
+                    }
+                    trackColor={theme.progressBackgroundGroup}
+                  />
+                </View>
+              ) : null}
             </TouchableOpacity>
-          );
-        })}
+          ))
+        )}
       </ScrollView>
 
       <TouchableOpacity
         style={styles.fab}
         activeOpacity={0.8}
         onPress={() => router.push('/create-group')}
+        accessibilityRole="button"
+        accessibilityLabel="Create group"
       >
         <MaterialIcons name="add" size={28} color={theme.onPrimary} />
       </TouchableOpacity>
@@ -222,29 +222,15 @@ const createStyles = (theme: Theme) =>
     avatarStack: {
       flexDirection: 'row',
       alignItems: 'center',
+      gap: 8,
     },
-    avatar: {
-      width: 24,
-      height: 24,
-      borderRadius: 12,
+    avatarRing: {
+      borderRadius: 14,
       borderWidth: 2,
       borderColor: theme.backgroundCard,
-      backgroundColor: theme.backgroundElement,
     },
-    avatarMore: {
-      width: 24,
-      height: 24,
-      borderRadius: 12,
-      borderWidth: 2,
-      borderColor: theme.backgroundCard,
-      backgroundColor: theme.backgroundElement,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    avatarMoreText: {
-      fontSize: 10,
-      fontWeight: '600',
-      color: theme.text,
+    avatarOverlap: {
+      marginLeft: -8,
     },
     groupAmountContainer: {
       alignItems: 'flex-end',
@@ -267,6 +253,15 @@ const createStyles = (theme: Theme) =>
       fontSize: 12,
       color: theme.textSecondary,
       fontWeight: '500',
+    },
+    emptyCard: {
+      alignItems: 'center',
+      gap: 8,
+    },
+    groupsMessage: {
+      fontSize: 14,
+      textAlign: 'center',
+      color: theme.textSecondary,
     },
     fab: {
       position: 'absolute',

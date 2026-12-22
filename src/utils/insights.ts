@@ -2,7 +2,7 @@ import type { Category } from '@/hooks/use-categories';
 import { addMonths, formatMonth } from '@/utils/date';
 import { formatCurrency } from '@/utils/format';
 
-type Entry = { amount: number; expense_date: string; category: Category };
+type Entry = { amount: number; expense_date: string; category: Category; paid_by?: string };
 
 /** Total spent in each month, oldest first, including months with nothing spent. */
 export function totalsByMonth(entries: Entry[], lastMonth: string, count: number) {
@@ -29,6 +29,20 @@ export function categoryBreakdown(entries: Entry[], month: string) {
   return [...byCategory.values()]
     .sort((a, b) => b.total - a.total || a.category.name.localeCompare(b.category.name))
     .map((row) => ({ ...row, share: total > 0 ? row.total / total : 0 }));
+}
+
+/** How much each member paid in `month`, largest first, with their share of the month's total. */
+export function paidByBreakdown(entries: Entry[], month: string) {
+  const byMember = new Map<string, number>();
+  let total = 0;
+  for (const { amount, expense_date, paid_by } of entries) {
+    if (!paid_by || !expense_date.startsWith(month.slice(0, 7))) continue;
+    total += amount;
+    byMember.set(paid_by, (byMember.get(paid_by) ?? 0) + amount);
+  }
+  return [...byMember]
+    .map(([memberId, paid]) => ({ memberId, total: paid, share: total > 0 ? paid / total : 0 }))
+    .sort((a, b) => b.total - a.total);
 }
 
 /** "₹100.00 more than November 2026 (25%)", or how it compares otherwise. */

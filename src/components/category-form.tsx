@@ -10,16 +10,24 @@ import { ThemedText } from '@/components/themed-text';
 import { FormInput } from '@/components/ui/FormInput';
 import { CATEGORY_COLORS } from '@/constants/category-colors';
 import { CATEGORY_ICONS } from '@/constants/category-icons';
-import { useCategories, type Category } from '@/hooks/use-categories';
+import type { Category } from '@/hooks/use-categories';
 import { useTheme } from '@/hooks/use-theme';
+import { amountSchema, formatAmountInput, parseAmount } from '@/utils/amount';
 
 const categorySchema = z.object({
   name: z.string().trim().min(1, 'Enter a name').max(40, 'Keep it under 40 characters'),
   icon: z.string(),
   color: z.string(),
+  budget: z
+    .string()
+    .trim()
+    .refine(
+      (value) => value === '' || amountSchema.safeParse(value).success,
+      'Enter an amount, such as 5000, or leave it empty',
+    ),
 });
 
-export type CategoryFields = z.infer<typeof categorySchema>;
+export type CategoryFields = Omit<z.infer<typeof categorySchema>, 'budget'>;
 
 const UNIQUE_VIOLATION = '23505';
 
@@ -27,19 +35,31 @@ type Props = {
   title: string;
   submitLabel: string;
   /** The category being edited. Only read on the first render. */
-  category?: Category;
+  category?: Category & { budget_amount?: number | null };
+  /** The list the category belongs to, to catch a name that is already taken. */
+  otherCategories: Pick<Category, 'id' | 'name'>[] | null;
+  /** Shows an optional budget field with this label, and passes its amount to `onSave`. */
+  budgetLabel?: string;
   onSave: (
     fields: CategoryFields,
+    budget: number | null,
   ) => PromiseLike<{ error: { message: string; code: string } | null }>;
   /** Shows a delete button in the header. */
   onDelete?: () => void;
 };
 
 /** Full-screen form for adding or editing a category. Closes itself after saving. */
-export function CategoryForm({ title, submitLabel, category, onSave, onDelete }: Props) {
+export function CategoryForm({
+  title,
+  submitLabel,
+  category,
+  otherCategories,
+  budgetLabel,
+  onSave,
+  onDelete,
+}: Props) {
   const theme = useTheme();
   const router = useRouter();
-  const { categories } = useCategories();
   const {
     control,
     handleSubmit,
@@ -51,20 +71,21 @@ export function CategoryForm({ title, submitLabel, category, onSave, onDelete }:
       name: category?.name ?? '',
       icon: category?.icon ?? Object.keys(CATEGORY_ICONS)[0],
       color: category?.color ?? CATEGORY_COLORS[0].color,
+      budget: category?.budget_amount ? formatAmountInput(category.budget_amount) : '',
     },
   });
 
-  const onSubmit = handleSubmit(async (fields) => {
+  const onSubmit = handleSubmit(async ({ budget, ...fields }) => {
     const showNameTaken = () =>
       setError('name', { message: 'You already have a category with this name' });
 
     // The database treats "Food" and "food" as different names.
-    const isTaken = categories?.some(
+    const isTaken = otherCategories?.some(
       ({ id, name }) => id !== category?.id && name.toLowerCase() === fields.name.toLowerCase(),
     );
     if (isTaken) return showNameTaken();
 
-    const { error } = await onSave(fields);
+    const { error } = await onSave(fields, budget ? parseAmount(budget) : null);
     if (error?.code === UNIQUE_VIOLATION) return showNameTaken();
     if (error) {
       Alert.alert('Could not save category', error.message);
@@ -89,6 +110,17 @@ export function CategoryForm({ title, submitLabel, category, onSave, onDelete }:
         placeholder="e.g. Pets"
         autoCapitalize="words"
       />
+
+      {budgetLabel && (
+        <FormInput
+          control={control}
+          name="budget"
+          label={budgetLabel}
+          icon="account-balance-wallet"
+          placeholder="e.g. 5000"
+          keyboardType="decimal-pad"
+        />
+      )}
 
       <Controller
         control={control}
