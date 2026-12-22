@@ -25,6 +25,7 @@ import type { GroupExpense } from '@/hooks/use-group-expenses';
 import type { Group, GroupMember } from '@/hooks/use-groups';
 import { useTheme } from '@/hooks/use-theme';
 import { amountSchema, formatAmountInput, parseAmount } from '@/utils/amount';
+import { warnIfGroupOverBudget } from '@/utils/budget-warning';
 import { parseDateString, toDateString } from '@/utils/date';
 import { formatCurrency } from '@/utils/format';
 import {
@@ -227,6 +228,14 @@ export function GroupExpenseForm({ title, submitLabel, group, userId, expense, o
     if (error) {
       Alert.alert('Could not save expense', error.message);
       return;
+    }
+    if (!expense) {
+      // Not awaited: the form closes while the check runs.
+      warnIfGroupOverBudget(group, {
+        amount: parseAmount(values.amount),
+        category_id: values.categoryId,
+        expense_date: toDateString(values.date),
+      });
     }
 
     router.back();

@@ -30,10 +30,20 @@ type Props = {
   title: string;
   /** Shows a group's spending, with who paid, instead of the user's personal spending. */
   group?: { id: string; members: GroupMember[]; userId: string };
+  /** Monthly budgets to compare each month with: overall, and by category id. */
+  budgets?: { overall: number | null; byCategory: Map<string, number> };
 };
 
+/** "₹500.00 left of a ₹2,000 budget", or how far over it is. */
+function budgetStatus(spent: number, budget: number) {
+  const difference = Math.round((budget - spent) * 100) / 100;
+  return difference >= 0
+    ? `${formatCurrency(difference)} left of a ${formatCurrency(budget, 0)} budget`
+    : `${formatCurrency(-difference)} over a ${formatCurrency(budget, 0)} budget`;
+}
+
 /** A month's spending, how it compares and its trend, and where it went. */
-export function SpendingInsights({ title, group }: Props) {
+export function SpendingInsights({ title, group, budgets }: Props) {
   const theme = useTheme();
   const styles = createStyles(theme);
   const [month, setMonth] = useState(getCurrentMonth);
@@ -86,6 +96,18 @@ export function SpendingInsights({ title, group }: Props) {
             <View style={styles.card}>
               <ThemedText style={styles.cardLabel}>Spent in {formatMonth(month)}</ThemedText>
               <ThemedText style={styles.total}>{formatCurrency(total)}</ThemedText>
+              {budgets?.overall ? (
+                <View style={styles.budget}>
+                  <ProgressBar
+                    percent={(total / budgets.overall) * 100}
+                    color={total > budgets.overall ? theme.error : theme.progressFillGroup}
+                    trackColor={theme.progressBackgroundGroup}
+                  />
+                  <ThemedText style={[styles.muted, total > budgets.overall && styles.over]}>
+                    {budgetStatus(total, budgets.overall)}
+                  </ThemedText>
+                </View>
+              ) : null}
               {previous !== null && (
                 <View style={styles.comparison}>
                   <MaterialIcons
@@ -116,40 +138,55 @@ export function SpendingInsights({ title, group }: Props) {
               <ThemedText style={styles.muted}>No expenses in {formatMonth(month)}.</ThemedText>
             ) : (
               <View style={styles.card}>
-                {categories.map(({ category, total: spent, share }) => (
-                  <View
-                    key={category.id}
-                    style={styles.categoryRow}
-                    accessible
-                    accessibilityLabel={`${category.name}, ${formatCurrency(spent)}, ${formatShare(share)} of the month`}
-                  >
-                    <View style={[styles.icon, { backgroundColor: category.color + '33' }]}>
-                      <MaterialIcons
-                        name={getCategoryIcon(category.icon)}
-                        size={20}
-                        color={theme.text}
-                      />
-                    </View>
-                    <View style={styles.categoryInfo}>
-                      <View style={styles.categoryText}>
-                        <ThemedText style={styles.categoryName} numberOfLines={1}>
-                          {category.name}
-                        </ThemedText>
-                        <ThemedText style={styles.categoryAmount}>
-                          {formatCurrency(spent)}
-                        </ThemedText>
-                        <ThemedText style={styles.share}>{formatShare(share)}</ThemedText>
+                {categories.map(({ category, total: spent, share }) => {
+                  const budget = budgets?.byCategory.get(category.id);
+                  return (
+                    <View
+                      key={category.id}
+                      style={styles.categoryRow}
+                      accessible
+                      accessibilityLabel={`${category.name}, ${formatCurrency(spent)}, ${formatShare(share)} of the month${budget ? `, ${budgetStatus(spent, budget)}` : ''}`}
+                    >
+                      <View style={[styles.icon, { backgroundColor: category.color + '33' }]}>
+                        <MaterialIcons
+                          name={getCategoryIcon(category.icon)}
+                          size={20}
+                          color={theme.text}
+                        />
                       </View>
-                      <ProgressBar
-                        percent={(spent / largest) * 100}
-                        color={theme.secondary}
-                        trackColor={theme.surfaceContainerHighest}
-                      />
+                      <View style={styles.categoryInfo}>
+                        <View style={styles.categoryText}>
+                          <ThemedText style={styles.categoryName} numberOfLines={1}>
+                            {category.name}
+                          </ThemedText>
+                          <ThemedText style={styles.categoryAmount}>
+                            {formatCurrency(spent)}
+                          </ThemedText>
+                          <ThemedText style={styles.share}>{formatShare(share)}</ThemedText>
+                        </View>
+                        <ProgressBar
+                          percent={(spent / largest) * 100}
+                          color={theme.secondary}
+                          trackColor={theme.surfaceContainerHighest}
+                        />
+                        {budget ? (
+                          <ThemedText style={[styles.budgetText, spent > budget && styles.over]}>
+                            {budgetStatus(spent, budget)}
+                          </ThemedText>
+                        ) : null}
+                      </View>
                     </View>
-                  </View>
-                ))}
+                  );
+                })}
               </View>
             )}
+            {budgets &&
+              (budgets.overall || budgets.byCategory.size > 0) &&
+              month !== getCurrentMonth() && (
+                <ThemedText style={[styles.muted, styles.note]}>
+                  Past months are compared with the current budgets.
+                </ThemedText>
+              )}
 
             {payers.length > 0 && (
               <>
@@ -231,6 +268,20 @@ const createStyles = (theme: Theme) =>
       flexShrink: 1,
       fontSize: 14,
       color: theme.textSecondary,
+    },
+    budget: {
+      gap: 8,
+    },
+    budgetText: {
+      fontSize: 13,
+      color: theme.textSecondary,
+    },
+    over: {
+      color: theme.error,
+      fontWeight: '600',
+    },
+    note: {
+      textAlign: 'center',
     },
     sectionTitle: {
       fontSize: 18,

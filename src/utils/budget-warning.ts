@@ -4,6 +4,7 @@ import { addMonths, formatMonth } from '@/utils/date';
 import { formatCurrency } from '@/utils/format';
 import { supabase } from '@/utils/supabase';
 import { toBudgetPeriod } from '@/utils/budget';
+import { fromPaise, toPaise } from '@/utils/split';
 
 /**
  * Tells the user if a new expense just took its category, or the month as a whole, over budget.
@@ -48,5 +49,62 @@ export async function warnIfOverBudget(
 
   if (messages.length > 0) {
     Alert.alert(`Over budget for ${formatMonth(month)}`, messages.join('\n\n'));
+  }
+}
+
+/**
+ * Tells the user if a new group expense just took its category, or the group as a whole, over
+ * budget: in the expense's month for a monthly group, or in total otherwise. Says nothing if a
+ * budget was already exceeded before, or if anything fails to load.
+ */
+export async function warnIfGroupOverBudget(
+  group: { id: string; budget_period: string; budget_amount: number | null },
+  expense: { amount: number; category_id: string; expense_date: string },
+) {
+  const { data: category } = await supabase
+    .from('group_categories')
+    .select('name, budget_amount')
+    .eq('id', expense.category_id)
+    .maybeSingle();
+  if (!category?.budget_amount && !group.budget_amount) return;
+
+  const isMonthly = group.budget_period === 'monthly';
+  const month = `${expense.expense_date.slice(0, 7)}-01`;
+  let query = supabase
+    .from('group_expenses')
+    .select('amount, category_id')
+    .eq('group_id', group.id);
+  if (isMonthly) {
+    query = query.gte('expense_date', month).lt('expense_date', addMonths(month, 1));
+  }
+  const { data: expenses } = await query;
+  if (!expenses) return;
+
+  const budgets = [
+    { name: category?.name, amount: category?.budget_amount, categoryId: expense.category_id },
+    { name: null, amount: group.budget_amount, categoryId: null },
+  ];
+  const messages = budgets.flatMap(({ name, amount, categoryId }) => {
+    if (!amount) return [];
+    const spent = fromPaise(
+      expenses
+        .filter((row) => !categoryId || row.category_id === categoryId)
+        .reduce((sum, row) => sum + toPaise(row.amount), 0),
+    );
+    const wasUnder = spent - expense.amount <= amount;
+    if (spent <= amount || !wasUnder) return [];
+
+    const over = formatCurrency(spent - amount);
+    const limit = formatCurrency(amount);
+    return name
+      ? [`${name} is now ${over} over its ${limit} budget.`]
+      : [`The group is now ${over} over its overall ${limit} budget.`];
+  });
+
+  if (messages.length > 0) {
+    Alert.alert(
+      isMonthly ? `Over budget for ${formatMonth(month)}` : 'Over budget',
+      messages.join('\n\n'),
+    );
   }
 }
