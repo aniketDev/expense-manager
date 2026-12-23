@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { useForm } from 'react-hook-form';
 import { Alert, StyleSheet } from 'react-native';
 import { z } from 'zod';
@@ -7,7 +7,9 @@ import { z } from 'zod';
 import { AuthForm } from '@/components/auth-form';
 import { ThemedText } from '@/components/themed-text';
 import { FormInput } from '@/components/ui/FormInput';
+import { APP_NAME, TAGLINE } from '@/constants/brand';
 import { useTheme } from '@/hooks/use-theme';
+import { sendConfirmationCode } from '@/utils/auth';
 import { supabase } from '@/utils/supabase';
 
 const loginSchema = z.object({
@@ -17,6 +19,7 @@ const loginSchema = z.object({
 
 export default function Login() {
   const theme = useTheme();
+  const router = useRouter();
   const {
     control,
     handleSubmit,
@@ -29,14 +32,20 @@ export default function Login() {
   // On success, AuthProvider picks up the new session and the route guards redirect.
   const onSubmit = handleSubmit(async (credentials) => {
     const { error } = await supabase.auth.signInWithPassword(credentials);
-    if (error) Alert.alert('Could not sign in', error.message);
+    if (error?.code === 'email_not_confirmed') {
+      // Send a fresh code; the email may have been lost or the old code expired.
+      await sendConfirmationCode(credentials.email);
+      router.push({ pathname: '/confirm-email', params: { email: credentials.email } });
+    } else if (error) {
+      Alert.alert('Could not sign in', error.message);
+    }
   });
 
   return (
     <AuthForm
-      icon="account-balance-wallet"
-      title="Welcome"
-      subtitle="Sign in to manage your budget"
+      icon="cottage"
+      title={APP_NAME}
+      subtitle={TAGLINE}
       submitLabel="Sign In"
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}

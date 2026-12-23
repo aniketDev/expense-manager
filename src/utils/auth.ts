@@ -1,0 +1,10 @@
+import { Alert } from 'react-native';
+
+import { supabase } from '@/utils/supabase';
+
+/** Emails a new confirmation code. Returns whether it was sent, after telling the user if not. */
+export async function sendConfirmationCode(email: string) {
+  const { error } = await supabase.auth.resend({ type: 'signup', email });
+  if (error) Alert.alert('Could not send a code', error.message);
+  return !error;
+}

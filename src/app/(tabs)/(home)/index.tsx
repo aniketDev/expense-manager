@@ -2,6 +2,7 @@ import { PersonalHomeSection } from '@/components/personal-home-section';
 import { ThemedText } from '@/components/themed-text';
 import { Avatar } from '@/components/ui/Avatar';
 import { ProgressBar } from '@/components/ui/ProgressBar';
+import { APP_NAME } from '@/constants/brand';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useGroups } from '@/hooks/use-groups';
 import { useTheme } from '@/hooks/use-theme';
@@ -26,7 +27,7 @@ export default function Dashboard() {
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <ThemedText style={styles.title}>Financier</ThemedText>
+          <ThemedText style={styles.title}>{APP_NAME}</ThemedText>
           <TouchableOpacity
             style={styles.profileButton}
             onPress={() => router.navigate('/profile')}

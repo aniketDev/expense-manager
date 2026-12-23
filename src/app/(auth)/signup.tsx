@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useRouter } from 'expo-router';
 import { useForm } from 'react-hook-form';
 import { Alert } from 'react-native';
 import { z } from 'zod';
@@ -14,6 +15,7 @@ const signupSchema = z.object({
 });
 
 export default function Signup() {
+  const router = useRouter();
   const {
     control,
     handleSubmit,
@@ -35,11 +37,9 @@ export default function Signup() {
       return;
     }
 
+    // With email confirmation on, there is no session until the emailed code is entered.
     if (!data.session || !data.user) {
-      Alert.alert(
-        'Verify Your Email',
-        'We sent a confirmation link to your email. Please verify to continue.',
-      );
+      router.push({ pathname: '/confirm-email', params: { email } });
       return;
     }
 
