@@ -12,6 +12,7 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { getCategoryIcon } from '@/constants/category-icons';
 import type { Theme } from '@/constants/theme';
 import { useGroupCategories } from '@/hooks/use-group-categories';
+import { useLiveReload } from '@/hooks/use-live-reload';
 import { useGroupActivity } from '@/hooks/use-group-expenses';
 import { useGroup } from '@/hooks/use-groups';
 import { useTheme } from '@/hooks/use-theme';
@@ -32,7 +33,23 @@ export default function GroupDetail() {
   const styles = createStyles(theme);
   const { group, error, reload, userId, isOwner } = useGroup(id);
   const { activity, error: activityError, reload: reloadActivity } = useGroupActivity(id);
-  const { categories } = useGroupCategories(id);
+  const { categories, reload: reloadCategories } = useGroupCategories(id);
+
+  // Other members' changes show up without leaving the screen.
+  useLiveReload(
+    `group:${id}`,
+    [
+      { table: 'groups', filter: `id=eq.${id}` },
+      ...(
+        ['group_members', 'group_categories', 'group_expenses', 'group_settlements'] as const
+      ).map((table) => ({ table, filter: `group_id=eq.${id}` })),
+    ],
+    () => {
+      reload();
+      reloadActivity();
+      reloadCategories();
+    },
+  );
 
   if (!group) {
     return <ModalLoadState title="Group" error={error} onRetry={reload} backIcon="arrow-back" />;

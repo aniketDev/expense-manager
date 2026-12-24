@@ -20,6 +20,7 @@ import type { Theme } from '@/constants/theme';
 import { useGroupCategories, type GroupCategory } from '@/hooks/use-group-categories';
 import { useGroupActivity } from '@/hooks/use-group-expenses';
 import { useGroup } from '@/hooks/use-groups';
+import { useLiveReload } from '@/hooks/use-live-reload';
 import { useTheme } from '@/hooks/use-theme';
 import { saveGroupCategoryOrder } from '@/utils/category-order';
 import { formatCurrency } from '@/utils/format';
@@ -34,6 +35,17 @@ export default function GroupCategories() {
   const { categories, error, reload, setCategories } = useGroupCategories(id);
   const { activity, error: activityError, reload: reloadActivity } = useGroupActivity(id);
   const [isReordering, setIsReordering] = useState(false);
+  useLiveReload(
+    `categories:${id}`,
+    [
+      { table: 'group_categories', filter: `group_id=eq.${id}` },
+      { table: 'group_expenses', filter: `group_id=eq.${id}` },
+    ],
+    () => {
+      reload();
+      reloadActivity();
+    },
+  );
   const [isDragging, setIsDragging] = useState(false);
 
   const period = group?.budget_period ?? 'monthly';
