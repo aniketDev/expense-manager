@@ -32,7 +32,12 @@ export function useGroups() {
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
-    if (!userId) return;
+    if (!userId) {
+      // Signed out: forget the last user's groups.
+      setGroups(null);
+      setError(null);
+      return;
+    }
     // Row-level security returns only the user's own groups.
     const { data, error } = await supabase
       .from('groups')

@@ -16,18 +16,17 @@ import { REORDER_ROW_HEIGHT, ReorderableList } from '@/components/ui/Reorderable
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { getCategoryIcon } from '@/constants/category-icons';
 import type { Theme } from '@/constants/theme';
-import { useAuthContext } from '@/hooks/use-auth-context';
 import { useCategories, type Category } from '@/hooks/use-categories';
 import { useMonthlyExpenses } from '@/hooks/use-monthly-expenses';
+import { usePersonalStore } from '@/hooks/use-personal-store';
 import { useTheme } from '@/hooks/use-theme';
-import { saveCategoryOrder } from '@/utils/category-order';
 import { formatCurrency } from '@/utils/format';
 
 export default function Categories() {
   const theme = useTheme();
   const styles = createStyles(theme);
   const router = useRouter();
-  const { session } = useAuthContext();
+  const store = usePersonalStore();
   const {
     categories,
     error: categoriesError,
@@ -45,9 +44,8 @@ export default function Categories() {
   }
 
   async function handleReorder(previous: Category[], next: Category[]) {
-    if (!session) return;
     setCategories(next);
-    const { error } = await saveCategoryOrder(session.user.id, next);
+    const { error } = await store.saveCategoryOrder(next);
     if (error) {
       setCategories(previous);
       Alert.alert('Could not save the new order', error.message);

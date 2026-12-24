@@ -1,5 +1,5 @@
 import { MaterialIcons } from '@react-native-vector-icons/material-icons';
-import { Link, type Href } from 'expo-router';
+import { Link, useRouter, type Href } from 'expo-router';
 import type { ComponentProps, ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -42,9 +42,20 @@ export function AuthForm({
   children,
 }: Props) {
   const theme = useTheme();
+  const router = useRouter();
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+      {/* Signing in is optional, so the app is always one tap away. */}
+      <TouchableOpacity
+        style={styles.close}
+        onPress={() => router.dismissTo('/')}
+        accessibilityRole="button"
+        accessibilityLabel="Close"
+        hitSlop={12}
+      >
+        <MaterialIcons name="close" size={26} color={theme.text} />
+      </TouchableOpacity>
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -102,6 +113,11 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     paddingHorizontal: 24,
+  },
+  close: {
+    alignSelf: 'flex-start',
+    marginTop: 8,
+    padding: 4,
   },
   container: {
     flex: 1,

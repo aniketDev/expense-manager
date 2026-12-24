@@ -17,9 +17,9 @@ import { ThemedText } from '@/components/themed-text';
 import { DateField } from '@/components/ui/DateField';
 import { FormInput } from '@/components/ui/FormInput';
 import type { Theme } from '@/constants/theme';
+import type { ExpenseFields } from '@/data/personal/types';
 import { useCategories } from '@/hooks/use-categories';
 import { useTheme } from '@/hooks/use-theme';
-import type { TablesInsert } from '@/types/database.types';
 import { amountSchema, parseAmount } from '@/utils/amount';
 import { toDateString } from '@/utils/date';
 
@@ -33,10 +33,6 @@ const expenseSchema = z.object({
 type FormValues = z.infer<typeof expenseSchema>;
 
 /** The columns of an expense that the form edits. `description` is left alone. */
-export type ExpenseFields = Pick<
-  TablesInsert<'expenses'>,
-  'amount' | 'category_id' | 'title' | 'expense_date'
->;
 
 type Props = {
   title: string;

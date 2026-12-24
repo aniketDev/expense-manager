@@ -50,11 +50,15 @@ Only files that are screens or layouts belong in `src/app/`. Shared UI goes in `
 
 `AuthProvider` (`src/providers/auth-provider.tsx`) holds the live Supabase `Session` and an `isInitialized` flag; read them with `useAuthContext()`. This is the single source of truth.
 
-`RootNavigator` in `src/app/_layout.tsx` gates routes with `Stack.Protected`. Screens never redirect after sign-in or sign-out; the guards react to the session change. Register every new root-level screen inside the right `Stack.Protected` block.
+Signing in is optional. Everyone starts on Home; personal screens work without an account, while group screens and `(auth)` sit in `Stack.Protected` blocks in `src/app/_layout.tsx` (groups need a session, `(auth)` needs none). Screens never redirect after sign-in or sign-out; the guards react to the session change. Register every new root-level screen in the right place: outside the guards if a guest can use it, inside the session guard if it needs an account.
+
+When a guest signs in, `AuthProvider` moves the data they kept on the phone into the account (`src/data/personal/move-guest-data.ts`) before it exposes the new session. Signing out leaves an empty guest mode.
 
 ### State
 
 There is no global store. Screens load data through hooks in `src/hooks/` that reload on focus (`useLoadOnFocus`).
+
+Personal data (expenses, categories, budgets) goes through a `PersonalStore` (`src/data/personal/`), got with `usePersonalStore()`: a SQLite database on the phone (`local.ts`, expo-sqlite, amounts in paise) for guests, and Supabase (`cloud.ts`) once signed in. Never query the personal tables directly from a screen; add a method to both stores. A guest's data must never be sent to Supabase until they sign in. Group data needs an account and uses Supabase directly.
 
 ### Theming
 

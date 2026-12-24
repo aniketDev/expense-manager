@@ -1,26 +1,11 @@
 import { useCallback, useRef, useState } from 'react';
 
-import { useAuthContext } from '@/hooks/use-auth-context';
+import type { Expense } from '@/data/personal/types';
 import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
-import { addMonths, getCurrentMonth } from '@/utils/date';
-import { supabase } from '@/utils/supabase';
+import { usePersonalStore } from '@/hooks/use-personal-store';
+import { getCurrentMonth } from '@/utils/date';
 
-/** What `ExpenseRow` needs. Shared by every query that lists expenses. */
-export const EXPENSE_COLUMNS =
-  'id, amount, title, expense_date, category:categories(id, name, icon, color)';
-
-function fetchMonthlyExpenses(userId: string, month: string) {
-  return supabase
-    .from('expenses')
-    .select(EXPENSE_COLUMNS)
-    .eq('user_id', userId)
-    .gte('expense_date', month)
-    .lt('expense_date', addMonths(month, 1))
-    .order('expense_date', { ascending: false })
-    .order('created_at', { ascending: false });
-}
-
-export type Expense = NonNullable<Awaited<ReturnType<typeof fetchMonthlyExpenses>>['data']>[number];
+export type { Expense } from '@/data/personal/types';
 
 type Result = {
   month: string | undefined;
@@ -30,21 +15,19 @@ type Result = {
 };
 
 /**
- * The signed-in user's expenses for one month, reloaded whenever the screen gains focus.
+ * The user's expenses for one month, reloaded whenever the screen gains focus.
  *
  * @param month First day of the month (`YYYY-MM-01`). Leave out for whichever month is current
  * at the time of loading.
  */
 export function useMonthlyExpenses(month?: string) {
-  const { session } = useAuthContext();
-  const userId = session?.user.id;
+  const store = usePersonalStore();
   const [result, setResult] = useState<Result>({ month, expenses: null, error: null });
   const latestRequest = useRef(0);
 
   const reload = useCallback(async () => {
-    if (!userId) return;
     const request = ++latestRequest.current;
-    const { data, error } = await fetchMonthlyExpenses(userId, month ?? getCurrentMonth());
+    const { data, error } = await store.monthExpenses(month ?? getCurrentMonth());
     // A newer reload has started, so this response is out of date.
     if (request !== latestRequest.current) return;
 
@@ -54,7 +37,7 @@ export function useMonthlyExpenses(month?: string) {
       expenses: data ?? (previous.month === month ? previous.expenses : null),
       error: error?.message ?? null,
     }));
-  }, [userId, month]);
+  }, [store, month]);
 
   useLoadOnFocus(reload);
 

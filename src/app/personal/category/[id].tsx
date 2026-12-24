@@ -7,17 +7,16 @@ import { CategoryPicker } from '@/components/category-picker';
 import { FormScreen } from '@/components/form-screen';
 import { ModalLoadState } from '@/components/modal-load-state';
 import { ThemedText } from '@/components/themed-text';
+import { FOREIGN_KEY_VIOLATION, type PersonalStore } from '@/data/personal/types';
 import { useCategories, type Category } from '@/hooks/use-categories';
 import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
-import { supabase } from '@/utils/supabase';
-
-const FOREIGN_KEY_VIOLATION = '23503';
+import { usePersonalStore } from '@/hooks/use-personal-store';
 
 const formatCount = (count: number) => `${count} ${count === 1 ? 'expense' : 'expenses'}`;
 
 /** Returns whether it worked, after telling the user if it did not. */
-async function deleteCategory(id: string) {
-  const { error } = await supabase.from('categories').delete().eq('id', id);
+async function deleteCategory(store: PersonalStore, id: string) {
+  const { error } = await store.deleteCategory(id);
   if (error) {
     Alert.alert(
       'Could not delete category',
@@ -32,6 +31,7 @@ async function deleteCategory(id: string) {
 export default function EditCategory() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const store = usePersonalStore();
   const [category, setCategory] = useState<Category | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { categories } = useCategories();
@@ -39,26 +39,19 @@ export default function EditCategory() {
   const [expensesToMove, setExpensesToMove] = useState<number | null>(null);
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase
-      .from('categories')
-      .select('id, name, icon, color')
-      .eq('id', id)
-      .maybeSingle();
+    const { data, error } = await store.getCategory(id);
 
     if (data) setCategory(data);
     setError(error?.message ?? (data ? null : 'This category no longer exists.'));
-  }, [id]);
+  }, [store, id]);
 
   useLoadOnFocus(load);
 
   async function handleDelete() {
-    const { count, error } = await supabase
-      .from('expenses')
-      .select('id', { count: 'exact', head: true })
-      .eq('category_id', id);
+    const { data: count, error } = await store.countExpenses(id);
 
-    if (error || count === null) {
-      Alert.alert('Could not delete category', error?.message || 'Please try again.');
+    if (error) {
+      Alert.alert('Could not delete category', error.message);
       return;
     }
     if (count > 0) {
@@ -71,7 +64,7 @@ export default function EditCategory() {
         text: 'Delete',
         style: 'destructive',
         onPress: async () => {
-          if (await deleteCategory(id)) router.back();
+          if (await deleteCategory(store, id)) router.back();
         },
       },
     ]);
@@ -89,10 +82,7 @@ export default function EditCategory() {
       submitLabel="Save Changes"
       category={category}
       otherCategories={categories}
-      // `single()` reports an error if the category was deleted in the meantime.
-      onSave={(fields) =>
-        supabase.from('categories').update(fields).eq('id', id).select('id').single()
-      }
+      onSave={(fields) => store.updateCategory(id, fields)}
       onDelete={handleDelete}
     />
   );
@@ -101,6 +91,7 @@ export default function EditCategory() {
 /** Picks a new category for the expenses, then moves them and deletes the old one. */
 function MoveExpenses({ category, count }: { category: Category; count: number }) {
   const router = useRouter();
+  const store = usePersonalStore();
   const { categories, error: categoriesError, reload } = useCategories();
   const [targetId, setTargetId] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -117,13 +108,10 @@ function MoveExpenses({ category, count }: { category: Category; count: number }
     }
 
     setIsSubmitting(true);
-    const { error } = await supabase
-      .from('expenses')
-      .update({ category_id: targetId })
-      .eq('category_id', category.id);
+    const { error } = await store.moveExpenses(category.id, targetId);
     if (error) Alert.alert('Could not move expenses', error.message);
 
-    const isDeleted = !error && (await deleteCategory(category.id));
+    const isDeleted = !error && (await deleteCategory(store, category.id));
     setIsSubmitting(false);
     if (isDeleted) router.back();
   }
