@@ -323,6 +323,7 @@ export type Database = {
           email: string | null
           group_id: string
           id: string
+          invite_declined: boolean
           joined_at: string
           user_id: string | null
         }
@@ -332,6 +333,7 @@ export type Database = {
           email?: string | null
           group_id: string
           id?: string
+          invite_declined?: boolean
           joined_at?: string
           user_id?: string | null
         }
@@ -340,6 +342,7 @@ export type Database = {
           email?: string | null
           group_id?: string
           id?: string
+          invite_declined?: boolean
           joined_at?: string
           user_id?: string | null
         }
@@ -503,6 +506,20 @@ export type Database = {
         Returns: string
       }
       is_group_member: { Args: { p_group_id: string }; Returns: boolean }
+      leave_group: { Args: { p_group_id: string }; Returns: undefined }
+      my_group_invites: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          group_id: string
+          group_name: string
+          invited_by: string
+          member_id: string
+        }[]
+      }
+      respond_to_group_invite: {
+        Args: { p_accept: boolean; p_member_id: string }
+        Returns: string
+      }
       save_group_expense: {
         Args: {
           p_amount: number

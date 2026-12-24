@@ -39,6 +39,25 @@ export default function GroupDetail() {
   }
 
   const openMembers = () => router.push(`/group/${id}/members`);
+
+  function confirmLeave() {
+    Alert.alert(
+      `Leave ${group!.name}?`,
+      'The group disappears for you. Your expenses, shares and balance stay in it under your name, so its totals don’t change.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Leave',
+          style: 'destructive',
+          onPress: async () => {
+            const { error } = await supabase.rpc('leave_group', { p_group_id: id });
+            if (error) Alert.alert('Could not leave the group', error.message);
+            else router.back();
+          },
+        },
+      ],
+    );
+  }
   const addExpense = () => router.push(`/group/${id}/add-expense`);
   const myMemberId = group.members.find((member) => member.user_id === userId)?.id;
   const nameOf = (memberId: string) =>
@@ -379,6 +398,18 @@ export default function GroupDetail() {
             </TouchableOpacity>
           )}
         </View>
+
+        {!isOwner && (
+          <TouchableOpacity
+            style={styles.leave}
+            onPress={confirmLeave}
+            accessibilityRole="button"
+            hitSlop={8}
+          >
+            <MaterialIcons name="logout" size={20} color={theme.error} />
+            <ThemedText style={styles.leaveText}>Leave group</ThemedText>
+          </TouchableOpacity>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -389,6 +420,19 @@ const createStyles = (theme: Theme) =>
     safeArea: {
       flex: 1,
       backgroundColor: theme.background,
+    },
+    leave: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      marginTop: 8,
+      paddingVertical: 12,
+    },
+    leaveText: {
+      fontSize: 15,
+      fontWeight: '600',
+      color: theme.error,
     },
     content: {
       padding: 20,

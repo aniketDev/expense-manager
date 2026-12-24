@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useForm } from 'react-hook-form';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 
 import { FormScreen } from '@/components/form-screen';
 import { ModalLoadState } from '@/components/modal-load-state';
+import { ThemedText } from '@/components/themed-text';
 import { FormInput } from '@/components/ui/FormInput';
 import { useGroup, type GroupMember } from '@/hooks/use-groups';
 import { memberSchema } from '@/utils/group';
@@ -121,6 +122,18 @@ function MemberForm({ title, groupId, member }: FormProps) {
         autoCapitalize="none"
         autoCorrect={false}
       />
+      <ThemedText style={styles.hint}>
+        Once they confirm this email in SpendNest, they’re invited to join the group and see its
+        expenses.
+      </ThemedText>
     </FormScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  hint: {
+    marginTop: -8,
+    fontSize: 13,
+    opacity: 0.6,
+  },
+});

@@ -8,8 +8,15 @@ import { ThemedText } from '@/components/themed-text';
 import { Avatar } from '@/components/ui/Avatar';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import type { Theme } from '@/constants/theme';
-import { useGroup } from '@/hooks/use-groups';
+import { useGroup, type GroupMember } from '@/hooks/use-groups';
 import { useTheme } from '@/hooks/use-theme';
+
+/** Whether a member has joined with their account, is invited by email, or neither. */
+function memberStatus({ user_id, email, invite_declined }: GroupMember) {
+  if (user_id) return 'Joined';
+  if (!email) return null;
+  return invite_declined ? 'Not joined' : 'Invited';
+}
 
 export default function GroupMembers() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -37,7 +44,7 @@ export default function GroupMembers() {
           const isCreator = member.user_id === group.created_by;
           // Only people without an account are edited here; the rest manage their own details.
           const canEdit = isOwner && !member.user_id;
-          const details = [isCreator ? 'Created the group' : null, member.email]
+          const details = [isCreator ? 'Created the group' : memberStatus(member), member.email]
             .filter(Boolean)
             .join(' · ');
 
