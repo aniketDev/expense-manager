@@ -9,7 +9,7 @@ import { supabase } from '@/utils/supabase';
 
 export type GroupMember = Pick<
   Tables<'group_members'>,
-  'id' | 'display_name' | 'email' | 'user_id'
+  'id' | 'display_name' | 'email' | 'user_id' | 'invite_declined'
 >;
 
 export type Group = Pick<
@@ -18,7 +18,7 @@ export type Group = Pick<
 > & { members: GroupMember[] };
 
 const GROUP_COLUMNS =
-  'id, name, created_by, budget_period, budget_amount, members:group_members(id, display_name, email, user_id)';
+  'id, name, created_by, budget_period, budget_amount, members:group_members(id, display_name, email, user_id, invite_declined)';
 
 /** A group with what it has spent towards its budget, for lists. */
 export type GroupSummary = Group & { spent: number };

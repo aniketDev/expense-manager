@@ -1,3 +1,4 @@
+import { GroupInvites } from '@/components/group-invites';
 import { PersonalHomeSection } from '@/components/personal-home-section';
 import { ThemedText } from '@/components/themed-text';
 import { Avatar } from '@/components/ui/Avatar';
@@ -43,6 +44,8 @@ export default function Dashboard() {
         <View style={styles.groupsHeader}>
           <ThemedText style={styles.groupsTitle}>My Groups</ThemedText>
         </View>
+
+        <GroupInvites onJoined={reloadGroups} />
 
         {!groups ? (
           groupsError ? (
@@ -148,7 +151,8 @@ const createStyles = (theme: Theme) =>
     },
     container: {
       padding: 24,
-      paddingBottom: 48,
+      // Room to scroll everything above the floating Create group button.
+      paddingBottom: 180,
       gap: 24,
     },
     header: {
