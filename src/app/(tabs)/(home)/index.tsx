@@ -6,6 +6,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { APP_NAME } from '@/constants/brand';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useGroups } from '@/hooks/use-groups';
+import { useLiveReload } from '@/hooks/use-live-reload';
 import { useTheme } from '@/hooks/use-theme';
 import { formatCurrency } from '@/utils/format';
 import { budgetLabel, formatMemberCount } from '@/utils/group';
@@ -23,6 +24,12 @@ export default function Dashboard() {
   const router = useRouter();
   const { session } = useAuthContext();
   const { groups, error: groupsError, reload: reloadGroups } = useGroups();
+  // Row-level security sends only changes to the user's own groups.
+  useLiveReload(
+    'home',
+    [{ table: 'groups' }, { table: 'group_members' }, { table: 'group_expenses' }],
+    reloadGroups,
+  );
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
