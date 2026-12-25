@@ -1,11 +1,14 @@
-import { SplashScreen, Stack } from 'expo-router';
+import { SplashScreen, Stack, useRouter } from 'expo-router';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { ActivityIndicator, StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
 
+import { OfflineNotice } from '@/components/offline-notice';
 import { ThemedText } from '@/components/themed-text';
+import { Welcome } from '@/components/welcome';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useTheme } from '@/hooks/use-theme';
+import { useWelcome } from '@/hooks/use-welcome';
 import { AuthProvider } from '@/providers/auth-provider';
 
 SplashScreen.preventAutoHideAsync();
@@ -13,13 +16,36 @@ SplashScreen.preventAutoHideAsync();
 function RootNavigator() {
   const { session, isInitialized, isMovingGuestData } = useAuthContext();
   const theme = useTheme();
+  const router = useRouter();
+  const welcome = useWelcome(!!session, isInitialized);
+  // Set when the person leaves the welcome screens by choosing to sign in.
+  const openSignIn = useRef(false);
+  const isReady = isInitialized && welcome.shouldShow !== null;
 
   useEffect(() => {
-    if (isInitialized) SplashScreen.hide();
-  }, [isInitialized]);
+    if (isReady) SplashScreen.hide();
+  }, [isReady]);
+
+  useEffect(() => {
+    if (!openSignIn.current || welcome.shouldShow) return;
+    openSignIn.current = false;
+    // Once the app's screens are in place behind it.
+    setTimeout(() => router.push('/login'), 0);
+  }, [welcome.shouldShow, router]);
 
   // Keep the splash screen up until we know who is using the app.
-  if (!isInitialized) return null;
+  if (!isReady) return null;
+
+  if (welcome.shouldShow) {
+    return (
+      <Welcome
+        onDone={(signIn) => {
+          openSignIn.current = signIn;
+          welcome.finish();
+        }}
+      />
+    );
+  }
 
   return (
     <>
@@ -59,6 +85,8 @@ function RootNavigator() {
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
       </Stack>
+
+      <OfflineNotice />
 
       {isMovingGuestData && (
         <View
