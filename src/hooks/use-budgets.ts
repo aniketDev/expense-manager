@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 
 import type { Budget } from '@/data/personal/types';
 import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
+import { useReloadOnPersonalChange } from '@/hooks/use-reload-on-personal-change';
 import { usePersonalStore } from '@/hooks/use-personal-store';
 
 export type { Budget } from '@/data/personal/types';
@@ -34,6 +35,8 @@ export function useBudgets(month: string) {
   }, [store, month]);
 
   useLoadOnFocus(reload);
+
+  useReloadOnPersonalChange(reload);
 
   // Never show one month's budgets under another month's name while the new month loads.
   const isLoaded = result.month === month;

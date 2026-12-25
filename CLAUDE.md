@@ -52,13 +52,17 @@ Only files that are screens or layouts belong in `src/app/`. Shared UI goes in `
 
 Signing in is optional. Everyone starts on Home; personal screens work without an account, while group screens and `(auth)` sit in `Stack.Protected` blocks in `src/app/_layout.tsx` (groups need a session, `(auth)` needs none). Screens never redirect after sign-in or sign-out; the guards react to the session change. Register every new root-level screen in the right place: outside the guards if a guest can use it, inside the session guard if it needs an account.
 
-When a guest signs in, `AuthProvider` moves the data they kept on the phone into the account (`src/data/personal/move-guest-data.ts`) before it exposes the new session. Signing out leaves an empty guest mode.
+When a guest signs in, `PowerSyncProvider` (`src/providers/powersync-provider.tsx`) waits for the account's rows, then moves the guest's data into the account (`src/data/personal/move-guest-data.ts`). Signing out clears the phone's copy and leaves an empty guest mode; the Profile screen warns first if changes have not uploaded yet.
 
 ### State
 
 There is no global store. Screens load data through hooks in `src/hooks/` that reload on focus (`useLoadOnFocus`).
 
-Personal data (expenses, categories, budgets) goes through a `PersonalStore` (`src/data/personal/`), got with `usePersonalStore()`: a SQLite database on the phone (`local.ts`, expo-sqlite, amounts in paise) for guests, and Supabase (`cloud.ts`) once signed in. Never query the personal tables directly from a screen; add a method to both stores. A guest's data must never be sent to Supabase until they sign in. Group data needs an account and uses Supabase directly.
+Personal data (expenses, categories, budgets) is device-first, through PowerSync (`src/powersync/`). Screens use a `PersonalStore` (`src/data/personal/store.ts`), got with `usePersonalStore()`, which reads and writes the phone's PowerSync database for everyone: a guest's rows in the local-only `local_` tables, which never sync, and a signed-in user's rows in the synced tables, which upload to Supabase through `supabase-uploader.ts` when online and download changes from other devices. Never query these tables directly from a screen; add a store method. The phone's tables have no database rules, so the store checks the ones Supabase enforces (unique category names, one budget per category and month, no deleting a category with expenses). Amounts are text with two decimals, as Postgres sends `numeric`. List hooks reload on `useReloadOnPersonalChange` as well as on focus. A guest's data must never be sent to Supabase until they sign in.
+
+PowerSync Cloud syncs only `expenses`, `categories` and `budgets` (publication `powersync`; sync stream: rows where `user_id` is the signed-in user). A new synced column needs adding to `src/powersync/schema.ts`, the sync config and the publication. The app syncs over a WebSocket, because PowerSync's HTTP stream doesn't arrive on Android. Needs `EXPO_PUBLIC_POWERSYNC_URL`.
+
+Group data needs an account and uses Supabase directly (online only, with Realtime).
 
 ### Theming
 

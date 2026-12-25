@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import type { PersonalStore } from '@/data/personal/types';
 import type { Category } from '@/hooks/use-categories';
 import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
+import { useReloadOnPersonalChange } from '@/hooks/use-reload-on-personal-change';
 import { usePersonalStore } from '@/hooks/use-personal-store';
 import { addMonths } from '@/utils/date';
 import { supabase } from '@/utils/supabase';
@@ -83,6 +84,8 @@ export function useSpendingHistory(month: string, count: number, groupId?: strin
   }, [store, groupId, month, count, key]);
 
   useLoadOnFocus(reload);
+
+  useReloadOnPersonalChange(reload);
 
   const isLoaded = result.key === key;
   return {

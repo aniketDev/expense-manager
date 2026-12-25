@@ -8,6 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import type { Theme } from '@/constants/theme';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useTheme } from '@/hooks/use-theme';
+import { powersync } from '@/powersync/database';
 import { supabase } from '@/utils/supabase';
 
 export default function Profile() {
@@ -20,6 +21,23 @@ export default function Profile() {
   const name = session?.user.user_metadata.display_name;
 
   async function handleSignOut() {
+    // Signing out clears the phone's copy, so changes not yet uploaded would be lost.
+    const { count } = await powersync.getUploadQueueStats();
+    if (count > 0) {
+      Alert.alert(
+        'Some changes are not saved to your account yet',
+        `${count} ${count === 1 ? 'change' : 'changes'} made on this phone ${count === 1 ? 'has' : 'have'} not reached your account, usually because you are offline. If you sign out now, ${count === 1 ? 'it' : 'they'} will be lost.`,
+        [
+          { text: 'Stay signed in', style: 'cancel' },
+          { text: 'Sign out anyway', style: 'destructive', onPress: signOut },
+        ],
+      );
+      return;
+    }
+    await signOut();
+  }
+
+  async function signOut() {
     setIsSigningOut(true);
     // The default scope would also sign the user out on their other devices.
     const { error } = await supabase.auth.signOut({ scope: 'local' });

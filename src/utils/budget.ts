@@ -6,9 +6,6 @@ export function toBudgetPeriod(month: string) {
   return { year: Number(month.slice(0, 4)), month: Number(month.slice(5, 7)) };
 }
 
-/** Matches the unique rule on `budgets`, for upserts. */
-export const BUDGET_CONFLICT_COLUMNS = 'user_id,category_id,period,year,month';
-
 /** Green under 75%, amber from 75% up to the limit, red over it. */
 export function getBudgetStatus(spent: number, limit: number) {
   if (spent > limit) return 'over';
