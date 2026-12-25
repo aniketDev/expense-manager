@@ -7,14 +7,17 @@ import { OfflineNotice } from '@/components/offline-notice';
 import { ThemedText } from '@/components/themed-text';
 import { Welcome } from '@/components/welcome';
 import { useAuthContext } from '@/hooks/use-auth-context';
+import { usePersonalSync } from '@/hooks/use-personal-sync';
 import { useTheme } from '@/hooks/use-theme';
 import { useWelcome } from '@/hooks/use-welcome';
 import { AuthProvider } from '@/providers/auth-provider';
+import { PowerSyncProvider } from '@/providers/powersync-provider';
 
 SplashScreen.preventAutoHideAsync();
 
 function RootNavigator() {
-  const { session, isInitialized, isMovingGuestData } = useAuthContext();
+  const { session, isInitialized } = useAuthContext();
+  const { isMovingGuestData } = usePersonalSync();
   const theme = useTheme();
   const router = useRouter();
   const welcome = useWelcome(!!session, isInitialized);
@@ -119,7 +122,9 @@ export default function RootLayout() {
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <StatusBar barStyle={colorScheme === 'dark' ? 'light-content' : 'dark-content'} />
       <AuthProvider>
-        <RootNavigator />
+        <PowerSyncProvider>
+          <RootNavigator />
+        </PowerSyncProvider>
       </AuthProvider>
     </ThemeProvider>
   );

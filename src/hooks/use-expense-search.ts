@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 
 import type { Expense, ExpenseFilters } from '@/data/personal/types';
 import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
+import { useReloadOnPersonalChange } from '@/hooks/use-reload-on-personal-change';
 import { usePersonalStore } from '@/hooks/use-personal-store';
 
 export type { ExpenseFilters } from '@/data/personal/types';
@@ -56,6 +57,8 @@ export function useExpenseSearch(filters: ExpenseFilters) {
   }, [store, key]);
 
   useLoadOnFocus(reload);
+
+  useReloadOnPersonalChange(reload);
 
   const isLoading = result.key !== key;
   const hasMore = !isLoading && !!result.expenses && result.expenses.length < result.count;

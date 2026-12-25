@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 
 import type { Category } from '@/data/personal/types';
 import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
+import { useReloadOnPersonalChange } from '@/hooks/use-reload-on-personal-change';
 import { usePersonalStore } from '@/hooks/use-personal-store';
 
 export type { Category } from '@/data/personal/types';
@@ -25,6 +26,8 @@ export function useCategories() {
   }, [store]);
 
   useLoadOnFocus(reload);
+
+  useReloadOnPersonalChange(reload);
 
   // `setCategories` lets a screen show a new order before it is saved.
   return { categories, error, reload, setCategories };

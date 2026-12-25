@@ -8,8 +8,9 @@ import { useIsOffline } from '@/hooks/use-is-offline';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
- * A small notice while a signed-in user has no connection, since their data lives in their account.
- * Guests never see it: everything they do is kept on the phone and works offline.
+ * A small notice while a signed-in user has no connection.
+ * Guests never see it: everything they do is kept on the phone. Signed-in users' personal changes
+ * are saved on the phone and sync later, but groups need a connection.
  */
 export function OfflineNotice() {
   const theme = useTheme();
@@ -28,7 +29,7 @@ export function OfflineNotice() {
       <View style={[styles.pill, { backgroundColor: theme.inverseSurface }]}>
         <MaterialIcons name="cloud-off" size={18} color={theme.inverseOnSurface} />
         <ThemedText style={[styles.text, { color: theme.inverseOnSurface }]}>
-          You are offline. Changes can’t be saved until you reconnect.
+          You are offline. Your expenses will sync when you reconnect; groups need a connection.
         </ThemedText>
       </View>
     </View>

@@ -1,86 +1,119 @@
-import { BUDGET_CONFLICT_COLUMNS } from '@/utils/budget';
-import { supabase } from '@/utils/supabase';
+import type { Transaction } from '@powersync/react-native';
 
-import { clearGuestData, readGuestData } from './local';
+import { powersync } from '@/powersync/database';
 
-const BATCH = 500;
+import {
+  findBudget,
+  GUEST_TABLES,
+  insertBudget,
+  resetGuestSeeding,
+  SYNCED_TABLES,
+  now,
+} from './store';
 
-async function check<T extends { error: { message: string } | null }>(request: PromiseLike<T>) {
-  const result = await request;
-  if (result.error) throw new Error(result.error.message);
-  return result;
+type GuestCategory = { id: string; name: string; icon: string; color: string; is_default: number };
+type GuestExpense = {
+  id: string;
+  category_id: string;
+  amount: string;
+  title: string | null;
+  expense_date: string;
+  created_at: string;
+};
+type GuestBudget = { category_id: string | null; year: number; month: number; amount: string };
+
+/**
+ * Whether the guest recorded anything worth moving into an account: an expense, a budget, or a
+ * category of their own. The default categories alone are not.
+ */
+export async function hasGuestData() {
+  const row = await powersync.getOptional(
+    `SELECT 1 WHERE EXISTS (SELECT 1 FROM local_expenses)
+       OR EXISTS (SELECT 1 FROM local_budgets)
+       OR EXISTS (SELECT 1 FROM local_categories WHERE is_default = 0)`,
+  );
+  return row != null;
+}
+
+async function clearGuestTables(tx: Transaction) {
+  for (const table of [...Object.values(GUEST_TABLES), 'local_meta']) {
+    await tx.execute(`DELETE FROM ${table}`);
+  }
+}
+
+/** Empties the guest's tables. The default categories come back the next time they are used. */
+export async function clearGuestData() {
+  await powersync.writeTransaction(clearGuestTables);
+  resetGuestSeeding();
 }
 
 /**
- * Moves what a guest recorded on this phone into the account they just signed in to, then empties
- * the phone's copy. Categories are matched by name, ignoring case, and the account's own budgets
- * win over the guest's. Safe to run again after a failure: rows keep their ids, so nothing is added
- * twice. Throws if anything fails, leaving the phone's copy in place.
+ * Moves what a guest recorded on this phone into the account they signed in to, in one step on the
+ * phone, and empties the guest's copy; the moved rows then upload like any other change.
+ * Categories are matched by name, ignoring case, and the account's own budgets win over the
+ * guest's. Needs the account's rows on the phone first, to match against.
  *
- * @returns How many expenses were moved; 0 when there was nothing to move.
+ * @returns How many expenses were moved.
  */
 export async function moveGuestData(userId: string) {
-  const guest = await readGuestData();
-  if (!guest) return 0;
+  const count = await powersync.writeTransaction(async (tx) => {
+    const g = GUEST_TABLES;
+    const s = SYNCED_TABLES;
+    const categories = await tx.getAll<GuestCategory>(
+      `SELECT id, name, icon, color, is_default FROM ${g.categories} ORDER BY sort_order, name`,
+    );
+    const expenses = await tx.getAll<GuestExpense>(
+      `SELECT id, category_id, amount, title, expense_date, created_at FROM ${g.expenses}`,
+    );
+    const budgets = await tx.getAll<GuestBudget>(
+      `SELECT category_id, year, month, amount FROM ${g.budgets}`,
+    );
 
-  const { data: existing } = await check(
-    supabase.from('categories').select('id, name').eq('user_id', userId),
-  );
-  const byName = new Map(existing!.map(({ id, name }) => [name.toLowerCase(), id]));
-  const categoryIds = new Map<string, string>();
-  const newCategories = [];
-  for (const { id, name, icon, color } of guest.categories) {
-    const match = byName.get(name.toLowerCase());
-    categoryIds.set(id, match ?? id);
-    if (!match) {
-      newCategories.push({
-        id,
-        user_id: userId,
-        name,
-        icon,
-        color,
+    const existing = await tx.getAll<{ id: string; name: string }>(
+      `SELECT id, name FROM ${s.categories}`,
+    );
+    const byName = new Map(existing.map(({ id, name }) => [name.toLowerCase(), id]));
+    const categoryIds = new Map<string, string>();
+    let added = 0;
+    for (const { id, name, icon, color, is_default } of categories) {
+      const match = byName.get(name.toLowerCase());
+      categoryIds.set(id, match ?? id);
+      if (match) continue;
+      await tx.execute(
+        `INSERT INTO ${s.categories} (id, user_id, name, icon, color, is_default, sort_order, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         // After the account's own categories.
-        sort_order: existing!.length + newCategories.length,
-      });
+        [id, userId, name, icon, color, is_default, existing.length + added++, now()],
+      );
     }
-  }
-  if (newCategories.length) {
-    await check(
-      supabase
-        .from('categories')
-        .upsert(newCategories, { onConflict: 'id', ignoreDuplicates: true }),
-    );
-  }
 
-  const expenses = guest.expenses.map((expense) => ({
-    ...expense,
-    user_id: userId,
-    category_id: categoryIds.get(expense.category_id)!,
-  }));
-  for (let start = 0; start < expenses.length; start += BATCH) {
-    await check(
-      supabase
-        .from('expenses')
-        .upsert(expenses.slice(start, start + BATCH), { onConflict: 'id', ignoreDuplicates: true }),
-    );
-  }
+    for (const expense of expenses) {
+      await tx.execute(
+        `INSERT INTO ${s.expenses}
+           (id, user_id, category_id, amount, title, expense_date, is_split, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+        [
+          expense.id,
+          userId,
+          categoryIds.get(expense.category_id),
+          expense.amount,
+          expense.title,
+          expense.expense_date,
+          expense.created_at,
+          now(),
+        ],
+      );
+    }
 
-  if (guest.budgets.length) {
-    await check(
-      supabase.from('budgets').upsert(
-        guest.budgets.map(({ category_id, year, month, amount }) => ({
-          user_id: userId,
-          category_id: category_id && categoryIds.get(category_id)!,
-          year,
-          month,
-          amount,
-          period: 'monthly',
-        })),
-        { onConflict: BUDGET_CONFLICT_COLUMNS, ignoreDuplicates: true },
-      ),
-    );
-  }
+    for (const { category_id, year, month, amount } of budgets) {
+      const categoryId = category_id && categoryIds.get(category_id)!;
+      if (await findBudget(tx, s, categoryId, year, month)) continue;
+      await insertBudget(tx, s, userId, categoryId, year, month, Number(amount));
+    }
 
-  await clearGuestData();
-  return guest.expenses.length;
+    await clearGuestTables(tx);
+    return expenses.length;
+  });
+  resetGuestSeeding();
+  return count;
 }
