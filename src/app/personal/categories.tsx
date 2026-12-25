@@ -1,4 +1,3 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -14,7 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { REORDER_ROW_HEIGHT, ReorderableList } from '@/components/ui/ReorderableList';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { getCategoryIcon } from '@/constants/category-icons';
+import { CategoryIcon } from '@/components/category-icon';
 import type { Theme } from '@/constants/theme';
 import { useCategories, type Category } from '@/hooks/use-categories';
 import { useMonthlyExpenses } from '@/hooks/use-monthly-expenses';
@@ -101,11 +100,9 @@ export default function Categories() {
                 getLabel={({ name }) => name}
                 onReorder={(next) => handleReorder(categories, next)}
                 onDragActiveChange={setIsDragging}
-                renderItem={({ name, icon, color }) => (
+                renderItem={({ name, icon }) => (
                   <View style={[styles.row, styles.reorderRow]}>
-                    <View style={[styles.icon, { backgroundColor: color + '33' }]}>
-                      <MaterialIcons name={getCategoryIcon(icon)} size={22} color={theme.text} />
-                    </View>
+                    <CategoryIcon name={icon} size={38} />
                     <ThemedText style={styles.name} numberOfLines={1}>
                       {name}
                     </ThemedText>
@@ -113,7 +110,7 @@ export default function Categories() {
                 )}
               />
             ) : (
-              categories.map(({ id, name, icon, color }) => (
+              categories.map(({ id, name, icon }) => (
                 <TouchableOpacity
                   key={id}
                   style={styles.row}
@@ -121,9 +118,7 @@ export default function Categories() {
                   accessibilityRole="button"
                   accessibilityHint="Edit or delete this category"
                 >
-                  <View style={[styles.icon, { backgroundColor: color + '33' }]}>
-                    <MaterialIcons name={getCategoryIcon(icon)} size={22} color={theme.text} />
-                  </View>
+                  <CategoryIcon name={icon} size={38} />
                   <ThemedText style={styles.name} numberOfLines={1}>
                     {name}
                   </ThemedText>
@@ -140,7 +135,7 @@ export default function Categories() {
             )}
           </>
         ) : (
-          !error && <ActivityIndicator color={theme.primary} style={styles.loading} />
+          !error && <ActivityIndicator color={theme.accent} style={styles.loading} />
         )}
       </ScrollView>
     </SafeAreaView>

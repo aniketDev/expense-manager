@@ -9,14 +9,7 @@ export default function AddGroupExpense() {
   const { group, error, reload, userId } = useGroup(id);
 
   if (!group || !userId)
-    return <ModalLoadState title="Add Expense" error={error} onRetry={reload} />;
+    return <ModalLoadState title="New expense" error={error} onRetry={reload} />;
 
-  return (
-    <GroupExpenseForm
-      title="Add Expense"
-      submitLabel="Save Expense"
-      group={group}
-      userId={userId}
-    />
-  );
+  return <GroupExpenseForm title="New expense" group={group} userId={userId} />;
 }

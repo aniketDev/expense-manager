@@ -1,5 +1,4 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
-import type { ComponentProps } from 'react';
+import type { ReactNode } from 'react';
 import { StyleSheet, TouchableOpacity } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -7,32 +6,29 @@ import { useTheme } from '@/hooks/use-theme';
 
 type Props = {
   label: string;
-  icon?: ComponentProps<typeof MaterialIcons>['name'];
-  /** Tints the chip while it is selected. */
-  color?: string;
+  icon?: ReactNode;
   isSelected: boolean;
   onPress: () => void;
 };
 
 /** One choice in a group where a single option can be selected. */
-export function Chip({ label, icon, color, isSelected, onPress }: Props) {
+export function Chip({ label, icon, isSelected, onPress }: Props) {
   const theme = useTheme();
-  const selectedColor = color ? color + '33' : theme.backgroundSelected;
 
   return (
     <TouchableOpacity
       style={[
         styles.chip,
         {
-          backgroundColor: isSelected ? selectedColor : theme.backgroundCard,
-          borderColor: isSelected ? theme.text : theme.border,
+          backgroundColor: isSelected ? theme.backgroundSelected : theme.backgroundCard,
+          borderColor: isSelected ? theme.accent : theme.border,
         },
       ]}
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ checked: isSelected }}
     >
-      {icon && <MaterialIcons name={icon} size={20} color={theme.text} />}
+      {icon}
       <ThemedText style={styles.label}>{label}</ThemedText>
     </TouchableOpacity>
   );

@@ -1,38 +1,40 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useRouter } from 'expo-router';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
+import { CategoryIcon } from '@/components/category-icon';
 import { ThemedText } from '@/components/themed-text';
-import { getCategoryIcon } from '@/constants/category-icons';
 import type { Expense } from '@/hooks/use-monthly-expenses';
 import { useTheme } from '@/hooks/use-theme';
+import { formatDayLabel } from '@/utils/date';
 import { formatCurrency } from '@/utils/format';
 
-export function ExpenseRow({ expense }: { expense: Expense }) {
+type Props = {
+  expense: Expense;
+  /** Shows the day under the title, for lists that are not grouped by day. */
+  showDay?: boolean;
+};
+
+export function ExpenseRow({ expense, showDay = false }: Props) {
   const theme = useTheme();
   const router = useRouter();
-  const { id, amount, category, title } = expense;
+  const { id, amount, category, title, expense_date } = expense;
+  const detail = showDay ? formatDayLabel(expense_date) : title ? category.name : null;
 
   return (
     <TouchableOpacity
       onPress={() => router.push(`/personal/expense/${id}`)}
       accessibilityRole="button"
       accessibilityHint="Edit or delete this expense"
-      style={[
-        styles.card,
-        { backgroundColor: theme.backgroundCard, borderColor: theme.surfaceContainerHigh },
-      ]}
+      style={styles.row}
     >
-      <View style={[styles.icon, { backgroundColor: category.color + '33' }]}>
-        <MaterialIcons name={getCategoryIcon(category.icon)} size={24} color={theme.text} />
-      </View>
+      <CategoryIcon name={category.icon} size={38} />
       <View style={styles.info}>
         <ThemedText style={styles.title} numberOfLines={1}>
           {title || category.name}
         </ThemedText>
-        {title && (
-          <ThemedText style={[styles.category, { color: theme.textSecondary }]} numberOfLines={1}>
-            {category.name}
+        {detail && (
+          <ThemedText style={[styles.detail, { color: theme.textSecondary }]} numberOfLines={1}>
+            {detail}
           </ThemedText>
         )}
       </View>
@@ -42,34 +44,26 @@ export function ExpenseRow({ expense }: { expense: Expense }) {
 }
 
 const styles = StyleSheet.create({
-  card: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
-    padding: 16,
-    borderRadius: 16,
-    borderWidth: 1,
-  },
-  icon: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
+    gap: 14,
+    minHeight: 62,
+    paddingVertical: 8,
   },
   info: {
     flex: 1,
-    gap: 2,
   },
   title: {
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 17,
+    lineHeight: 23,
   },
-  category: {
-    fontSize: 12,
+  detail: {
+    fontSize: 14,
+    lineHeight: 19,
   },
   amount: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 17,
+    fontWeight: '600',
   },
 });

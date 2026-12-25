@@ -30,8 +30,7 @@ export default function GroupInsights() {
   return (
     <SpendingInsights
       title={`${group.name} Insights`}
-      group={{ id: group.id, members: group.members, userId }}
-      budgets={budgets}
+      group={{ id: group.id, members: group.members, userId, budgets }}
     />
   );
 }

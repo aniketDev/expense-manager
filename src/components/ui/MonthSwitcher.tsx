@@ -3,42 +3,50 @@ import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
-import { addMonths, formatMonth, getCurrentMonth } from '@/utils/date';
+import { addMonths, formatMonth, getCurrentMonth, parseDateString } from '@/utils/date';
 
 type Props = {
   /** First day of the month (`YYYY-MM-01`). */
   month: string;
   onChange: (month: string) => void;
+  /** Takes only the room it needs, for a header; leaves the year out if it is this year. */
+  isCompact?: boolean;
 };
 
 /** Steps through months, stopping at the current one. */
-export function MonthSwitcher({ month, onChange }: Props) {
+export function MonthSwitcher({ month, onChange, isCompact = false }: Props) {
   const theme = useTheme();
   const isLatest = month >= getCurrentMonth();
-  const buttonStyle = [styles.button, { backgroundColor: theme.surfaceContainer }];
+  const isThisYear = month.slice(0, 4) === getCurrentMonth().slice(0, 4);
+  const label = !isCompact
+    ? formatMonth(month)
+    : parseDateString(month).toLocaleDateString(
+        undefined,
+        isThisYear ? { month: 'long' } : { month: 'short', year: 'numeric' },
+      );
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, isCompact && styles.compact]}>
       <TouchableOpacity
-        style={buttonStyle}
+        style={styles.button}
         onPress={() => onChange(addMonths(month, -1))}
         accessibilityRole="button"
         accessibilityLabel="Previous month"
       >
-        <MaterialIcons name="chevron-left" size={24} color={theme.text} />
+        <MaterialIcons name="chevron-left" size={28} color={theme.text} />
       </TouchableOpacity>
       <ThemedText style={styles.label} accessibilityLiveRegion="polite">
-        {formatMonth(month)}
+        {label}
       </ThemedText>
       <TouchableOpacity
-        style={[buttonStyle, isLatest && styles.disabled]}
+        style={[styles.button, isLatest && styles.disabled]}
         onPress={() => onChange(addMonths(month, 1))}
         disabled={isLatest}
         accessibilityRole="button"
         accessibilityLabel="Next month"
         accessibilityState={{ disabled: isLatest }}
       >
-        <MaterialIcons name="chevron-right" size={24} color={theme.text} />
+        <MaterialIcons name="chevron-right" size={28} color={theme.text} />
       </TouchableOpacity>
     </View>
   );
@@ -48,12 +56,15 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  compact: {
+    gap: 0,
   },
   button: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -61,7 +72,10 @@ const styles = StyleSheet.create({
     opacity: 0.3,
   },
   label: {
-    fontSize: 16,
+    minWidth: 84,
+    textAlign: 'center',
+    fontSize: 17,
+    lineHeight: 24,
     fontWeight: '600',
   },
 });

@@ -12,32 +12,45 @@ type Props = {
   onChange: (date: Date) => void;
   minimumDate?: Date;
   maximumDate?: Date;
+  /** Only the date, without the label or a box, for a form's pastel header. */
+  isCompact?: boolean;
 };
 
 /** Date row: an inline compact picker on iOS, and the system dialog on Android. */
-export function DateField({ label, value, onChange, minimumDate, maximumDate }: Props) {
+export function DateField({
+  label,
+  value,
+  onChange,
+  minimumDate,
+  maximumDate,
+  isCompact = false,
+}: Props) {
   const theme = useTheme();
-  const rowStyle = [
-    styles.row,
-    { backgroundColor: theme.backgroundCard, borderColor: theme.surfaceContainerHigh },
-  ];
+  const rowStyle = isCompact
+    ? styles.compact
+    : [
+        styles.row,
+        { backgroundColor: theme.backgroundCard, borderColor: theme.surfaceContainerHigh },
+      ];
+  const color = isCompact ? theme.onHero : theme.textSecondary;
   const content = (
     <>
-      <MaterialIcons name="calendar-today" size={20} color={theme.textSecondary} />
-      <ThemedText style={styles.label}>{label}</ThemedText>
+      <MaterialIcons name="calendar-today" size={isCompact ? 18 : 20} color={color} />
+      {!isCompact && <ThemedText style={styles.label}>{label}</ThemedText>}
     </>
   );
 
   if (Platform.OS === 'ios') {
     return (
       <View style={rowStyle}>
-        {content}
+        {!isCompact && content}
         <DateTimePicker
           accessibilityLabel={label}
           value={value}
           mode="date"
           display="compact"
           accentColor={theme.secondary}
+          themeVariant={isCompact ? 'light' : undefined}
           minimumDate={minimumDate}
           maximumDate={maximumDate}
           onValueChange={(_event, date) => onChange(date)}
@@ -64,7 +77,7 @@ export function DateField({ label, value, onChange, minimumDate, maximumDate }: 
       }
     >
       {content}
-      <ThemedText style={styles.value}>{dayLabel}</ThemedText>
+      <ThemedText style={[styles.value, isCompact && { color }]}>{dayLabel}</ThemedText>
     </TouchableOpacity>
   );
 }
@@ -78,6 +91,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 16,
     borderWidth: 1,
+  },
+  compact: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 44,
+    paddingHorizontal: 8,
   },
   label: {
     flex: 1,

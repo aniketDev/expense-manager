@@ -7,8 +7,7 @@ export default function AddPersonalExpense() {
 
   return (
     <ExpenseForm
-      title="Add Expense"
-      submitLabel="Save Expense"
+      title="New expense"
       onSave={async (fields) => {
         const result = await store.addExpense(fields);
         // Not awaited: the form closes while the check runs.

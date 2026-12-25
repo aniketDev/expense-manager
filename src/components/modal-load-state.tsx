@@ -30,7 +30,7 @@ export function ModalLoadState({ title, error, onRetry, backIcon = 'close' }: Pr
             </TouchableOpacity>
           </>
         ) : (
-          <ActivityIndicator color={theme.primary} />
+          <ActivityIndicator color={theme.accent} />
         )}
       </View>
     </SafeAreaView>

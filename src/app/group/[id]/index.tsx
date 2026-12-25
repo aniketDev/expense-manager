@@ -1,25 +1,26 @@
 import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BudgetCard, BudgetProgress } from '@/components/budget-card';
+import { CategoryIcon } from '@/components/category-icon';
 import { ModalLoadState } from '@/components/modal-load-state';
 import { ThemedText } from '@/components/themed-text';
+import { AddButton } from '@/components/ui/AddButton';
 import { Avatar } from '@/components/ui/Avatar';
 import { LinkRow } from '@/components/ui/LinkRow';
-import { ProgressBar } from '@/components/ui/ProgressBar';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { getCategoryIcon } from '@/constants/category-icons';
-import type { Theme } from '@/constants/theme';
-import { useGroupCategories } from '@/hooks/use-group-categories';
+import { SectionHeader } from '@/components/ui/SectionHeader';
+import { Fonts, type Theme } from '@/constants/theme';
 import { useLiveReload } from '@/hooks/use-live-reload';
 import { useGroupActivity } from '@/hooks/use-group-expenses';
 import { useGroup } from '@/hooks/use-groups';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDayLabel } from '@/utils/date';
 import { formatCurrency } from '@/utils/format';
-import { budgetLabel, formatMemberCount } from '@/utils/group';
-import { groupSpent, spentByCategory, spentLabel } from '@/utils/group-spending';
+import { formatMemberCount } from '@/utils/group';
+import { groupSpent, spentLabel } from '@/utils/group-spending';
 import { computeBalances, fromPaise, simplifyDebts } from '@/utils/split';
 import { supabase } from '@/utils/supabase';
 
@@ -31,9 +32,9 @@ export default function GroupDetail() {
   const router = useRouter();
   const theme = useTheme();
   const styles = createStyles(theme);
+  const insets = useSafeAreaInsets();
   const { group, error, reload, userId, isOwner } = useGroup(id);
   const { activity, error: activityError, reload: reloadActivity } = useGroupActivity(id);
-  const { categories, reload: reloadCategories } = useGroupCategories(id);
 
   // Other members' changes show up without leaving the screen.
   useLiveReload(
@@ -47,7 +48,6 @@ export default function GroupDetail() {
     () => {
       reload();
       reloadActivity();
-      reloadCategories();
     },
   );
 
@@ -111,15 +111,6 @@ export default function GroupDetail() {
 
   const describePayment = (from: string, to: string, amount: number) =>
     `${nameOf(from)} paid ${to === myMemberId ? 'you' : nameOf(to)} ${formatCurrency(amount)}`;
-  const byCategory = activity ? spentByCategory(group.budget_period, activity.expenses) : null;
-  // Categories with spending or a budget, biggest spending first.
-  const categoryRows =
-    categories && byCategory
-      ? categories
-          .map((category) => ({ ...category, spent: byCategory.get(category.id) ?? 0 }))
-          .filter(({ spent, budget_amount }) => spent > 0 || budget_amount)
-          .sort((a, b) => b.spent - a.spent)
-      : null;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -130,7 +121,10 @@ export default function GroupDetail() {
         onRightPress={() => router.push(`/group/${id}/edit`)}
       />
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 116 }]}
+        showsVerticalScrollIndicator={false}
+      >
         {activityError && (
           <TouchableOpacity
             style={styles.errorBox}
@@ -143,49 +137,19 @@ export default function GroupDetail() {
           </TouchableOpacity>
         )}
 
-        <View style={styles.budgetCard}>
-          <ThemedText style={styles.budgetLabel}>{spentLabel(group.budget_period)}</ThemedText>
-          <ThemedText style={styles.budgetAmount}>
-            {spent === null ? '—' : formatCurrency(spent)}
-          </ThemedText>
-          {group.budget_amount ? (
-            <View style={styles.budgetProgress}>
-              <ProgressBar
-                percent={spent === null ? 0 : (spent / group.budget_amount) * 100}
-                color={
-                  spent !== null && spent > group.budget_amount
-                    ? theme.errorContainer
-                    : theme.progressFill
-                }
-                trackColor={theme.progressBackground}
-              />
-              <ThemedText style={styles.budgetLabel}>
-                {budgetLabel(group.budget_period)} {formatCurrency(group.budget_amount, 0)}
-                {spent !== null &&
-                  (spent > group.budget_amount
-                    ? ` · ${formatCurrency(spent - group.budget_amount)} over`
-                    : ` · ${formatCurrency(group.budget_amount - spent)} left`)}
-              </ThemedText>
-            </View>
-          ) : (
-            isOwner && (
-              <TouchableOpacity
-                onPress={() => router.push(`/group/${id}/edit`)}
-                accessibilityRole="button"
-              >
-                <ThemedText style={styles.budgetAction}>Set a budget</ThemedText>
-              </TouchableOpacity>
-            )
+        <BudgetCard
+          expenses={activity?.expenses ?? null}
+          total={spent ?? 0}
+          budget={group.budget_amount ?? undefined}
+          error={activityError}
+          spentLabel={spentLabel(group.budget_period)}
+          onPress={isOwner ? () => router.push(`/group/${id}/edit`) : undefined}
+          pressHint="Edit the group and its budget"
+        >
+          {!!group.budget_amount && (
+            <BudgetProgress spent={spent ?? 0} budget={group.budget_amount} canChange={isOwner} />
           )}
-          <TouchableOpacity
-            style={styles.addButton}
-            onPress={addExpense}
-            accessibilityRole="button"
-          >
-            <MaterialIcons name="add" size={20} color={theme.primary} />
-            <ThemedText style={styles.addButtonText}>Add Expense</ThemedText>
-          </TouchableOpacity>
-        </View>
+        </BudgetCard>
 
         {balances && (
           <View style={styles.card}>
@@ -229,106 +193,39 @@ export default function GroupDetail() {
           </View>
         )}
 
-        <View style={styles.sectionHeader}>
-          <ThemedText style={styles.sectionTitle}>By category</ThemedText>
-          <TouchableOpacity
-            onPress={() => router.push(`/group/${id}/categories`)}
-            accessibilityRole="button"
-            hitSlop={12}
-          >
-            <ThemedText style={styles.sectionAction}>Categories & budgets</ThemedText>
-          </TouchableOpacity>
-        </View>
-        {categoryRows && (
-          <View style={styles.card}>
-            {categoryRows.length === 0 ? (
-              <ThemedText style={styles.muted}>
-                Nothing spent {group.budget_period === 'monthly' ? 'this month' : 'yet'}, and no
-                category budgets set.
-              </ThemedText>
-            ) : (
-              categoryRows.map(({ id: categoryId, name, icon, color, spent, budget_amount }) => {
-                const isOver = !!budget_amount && spent > budget_amount;
-                return (
-                  <View key={categoryId} style={styles.categoryRow}>
-                    <View style={[styles.categoryIcon, { backgroundColor: color + '33' }]}>
-                      <MaterialIcons name={getCategoryIcon(icon)} size={20} color={theme.text} />
-                    </View>
-                    <View style={styles.categoryDetails}>
-                      <View style={styles.categoryLine}>
-                        <ThemedText style={styles.categoryName} numberOfLines={1}>
-                          {name}
-                        </ThemedText>
-                        <ThemedText style={styles.categoryAmount}>
-                          {formatCurrency(spent)}
-                          {budget_amount ? (
-                            <ThemedText style={[styles.small, styles.muted]}>
-                              {' '}
-                              / {formatCurrency(budget_amount, 0)}
-                            </ThemedText>
-                          ) : null}
-                        </ThemedText>
-                      </View>
-                      {budget_amount ? (
-                        <ProgressBar
-                          percent={(spent / budget_amount) * 100}
-                          color={isOver ? theme.error : theme.progressFillGroup}
-                          trackColor={theme.progressBackgroundGroup}
-                        />
-                      ) : null}
-                    </View>
-                  </View>
-                );
-              })
-            )}
-          </View>
-        )}
-
         <LinkRow
           icon="insights"
           label="Insights"
           onPress={() => router.push(`/group/${id}/insights`)}
         />
+        <LinkRow
+          icon="category"
+          label="Categories & budgets"
+          onPress={() => router.push(`/group/${id}/categories`)}
+        />
 
-        <View style={styles.sectionHeader}>
-          <ThemedText style={styles.sectionTitle}>Expenses</ThemedText>
-          <TouchableOpacity onPress={addExpense} accessibilityRole="button" hitSlop={12}>
-            <ThemedText style={styles.sectionAction}>Add</ThemedText>
-          </TouchableOpacity>
-        </View>
         {!activity ? null : activity.expenses.length === 0 ? (
-          <View style={[styles.card, styles.empty]}>
-            <MaterialIcons name="receipt-long" size={32} color={theme.textSecondary} />
-            <ThemedText style={styles.muted}>No group expenses yet.</ThemedText>
-          </View>
+          <ThemedText style={[styles.muted, styles.empty]}>
+            No expenses yet. Tap + to add the first one.
+          </ThemedText>
         ) : (
-          <View style={styles.card}>
+          <View>
+            <SectionHeader title="Expenses" />
             {activity.expenses.map((expense) => {
               const canEdit = isOwner || expense.created_by === userId;
               const myShare = expense.shares.find((share) => share.member_id === myMemberId);
               return (
                 <TouchableOpacity
                   key={expense.id}
-                  style={styles.expenseRow}
+                  style={styles.row}
                   disabled={!canEdit}
                   onPress={() => router.push(`/group/${id}/expense/${expense.id}`)}
                   accessibilityRole={canEdit ? 'button' : undefined}
                   accessibilityHint={canEdit ? 'Edit or delete this expense' : undefined}
                 >
-                  <View
-                    style={[
-                      styles.categoryIcon,
-                      { backgroundColor: expense.category.color + '33' },
-                    ]}
-                  >
-                    <MaterialIcons
-                      name={getCategoryIcon(expense.category.icon)}
-                      size={20}
-                      color={theme.text}
-                    />
-                  </View>
-                  <View style={styles.expenseText}>
-                    <ThemedText style={styles.expenseTitle} numberOfLines={1}>
+                  <CategoryIcon name={expense.category.icon} size={38} />
+                  <View style={styles.rowText}>
+                    <ThemedText style={styles.rowTitle} numberOfLines={1}>
                       {expense.title || expense.category.name}
                     </ThemedText>
                     <ThemedText style={[styles.small, styles.muted]} numberOfLines={1}>
@@ -336,10 +233,8 @@ export default function GroupDetail() {
                       {nameOf(expense.paid_by)} paid · {formatDayLabel(expense.expense_date)}
                     </ThemedText>
                   </View>
-                  <View style={styles.expenseAmounts}>
-                    <ThemedText style={styles.expenseAmount}>
-                      {formatCurrency(expense.amount)}
-                    </ThemedText>
+                  <View style={styles.amounts}>
+                    <ThemedText style={styles.amount}>{formatCurrency(expense.amount)}</ThemedText>
                     <ThemedText style={[styles.small, styles.muted]}>
                       {myShare ? `Your share ${formatCurrency(myShare.amount)}` : 'Not your share'}
                     </ThemedText>
@@ -351,56 +246,51 @@ export default function GroupDetail() {
         )}
 
         {activity && activity.settlements.length > 0 && (
-          <>
-            <ThemedText style={styles.sectionTitle}>Payments</ThemedText>
-            <View style={styles.card}>
-              {activity.settlements.map(
-                ({ id: paymentId, from_member, to_member, amount, settled_on, created_by }) => {
-                  const canDelete = isOwner || created_by === userId;
-                  const description = describePayment(from_member, to_member, amount);
-                  return (
-                    <TouchableOpacity
-                      key={paymentId}
-                      style={styles.expenseRow}
-                      disabled={!canDelete}
-                      onPress={() => confirmDeletePayment(paymentId, description)}
-                      accessibilityRole={canDelete ? 'button' : undefined}
-                      accessibilityHint={canDelete ? 'Delete this payment' : undefined}
-                    >
-                      <View style={[styles.categoryIcon, styles.paymentIcon]}>
-                        <MaterialIcons name="payments" size={20} color={theme.secondary} />
-                      </View>
-                      <View style={styles.expenseText}>
-                        <ThemedText style={styles.expenseTitle} numberOfLines={2}>
-                          {description}
-                        </ThemedText>
-                        <ThemedText style={[styles.small, styles.muted]}>
-                          {formatDayLabel(settled_on)}
-                        </ThemedText>
-                      </View>
-                    </TouchableOpacity>
-                  );
-                },
-              )}
-            </View>
-          </>
+          <View>
+            <SectionHeader title="Payments" />
+            {activity.settlements.map(
+              ({ id: paymentId, from_member, to_member, amount, settled_on, created_by }) => {
+                const canDelete = isOwner || created_by === userId;
+                const description = describePayment(from_member, to_member, amount);
+                return (
+                  <TouchableOpacity
+                    key={paymentId}
+                    style={styles.row}
+                    disabled={!canDelete}
+                    onPress={() => confirmDeletePayment(paymentId, description)}
+                    accessibilityRole={canDelete ? 'button' : undefined}
+                    accessibilityHint={canDelete ? 'Delete this payment' : undefined}
+                  >
+                    <View style={styles.paymentIcon}>
+                      <MaterialIcons name="payments" size={20} color={theme.onSecondaryContainer} />
+                    </View>
+                    <View style={styles.rowText}>
+                      <ThemedText style={styles.rowTitle} numberOfLines={2}>
+                        {description}
+                      </ThemedText>
+                      <ThemedText style={[styles.small, styles.muted]}>
+                        {formatDayLabel(settled_on)}
+                      </ThemedText>
+                    </View>
+                  </TouchableOpacity>
+                );
+              },
+            )}
+          </View>
         )}
 
-        <View style={styles.sectionHeader}>
-          <ThemedText style={styles.sectionTitle}>
-            {formatMemberCount(group.members.length)}
-          </ThemedText>
-          <TouchableOpacity onPress={openMembers} accessibilityRole="button" hitSlop={12}>
-            <ThemedText style={styles.sectionAction}>{isOwner ? 'Manage' : 'See all'}</ThemedText>
-          </TouchableOpacity>
-        </View>
-        <View style={styles.card}>
+        <View>
+          <SectionHeader
+            title={formatMemberCount(group.members.length)}
+            onSeeAll={openMembers}
+            linkLabel={isOwner ? 'Manage' : 'See all'}
+          />
           {group.members.slice(0, MEMBERS_SHOWN).map((member) => {
             const isYou = member.user_id === userId;
             return (
-              <View key={member.id} style={styles.memberRow}>
+              <View key={member.id} style={styles.row}>
                 <Avatar name={member.display_name} isYou={isYou} />
-                <ThemedText style={styles.memberName} numberOfLines={1}>
+                <ThemedText style={[styles.rowTitle, styles.rowText]} numberOfLines={1}>
                   {member.display_name}
                   {isYou && <ThemedText style={styles.muted}> (you)</ThemedText>}
                 </ThemedText>
@@ -408,26 +298,22 @@ export default function GroupDetail() {
             );
           })}
           {group.members.length > MEMBERS_SHOWN && (
-            <TouchableOpacity onPress={openMembers} accessibilityRole="button">
-              <ThemedText style={styles.sectionAction}>
-                and {group.members.length - MEMBERS_SHOWN} more
-              </ThemedText>
-            </TouchableOpacity>
+            <ThemedText style={[styles.muted, styles.more]}>
+              and {group.members.length - MEMBERS_SHOWN} more
+            </ThemedText>
           )}
         </View>
 
         {!isOwner && (
-          <TouchableOpacity
-            style={styles.leave}
-            onPress={confirmLeave}
-            accessibilityRole="button"
-            hitSlop={8}
-          >
-            <MaterialIcons name="logout" size={20} color={theme.error} />
+          <TouchableOpacity style={styles.leave} onPress={confirmLeave} accessibilityRole="button">
             <ThemedText style={styles.leaveText}>Leave group</ThemedText>
           </TouchableOpacity>
         )}
       </ScrollView>
+
+      <View style={[styles.add, { bottom: insets.bottom + 8 }]}>
+        <AddButton label="Add group expense" onPress={addExpense} />
+      </View>
     </SafeAreaView>
   );
 }
@@ -438,159 +324,104 @@ const createStyles = (theme: Theme) =>
       flex: 1,
       backgroundColor: theme.background,
     },
-    leave: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 8,
-      marginTop: 8,
-      paddingVertical: 12,
-    },
-    leaveText: {
-      fontSize: 15,
-      fontWeight: '600',
-      color: theme.error,
-    },
     content: {
-      padding: 20,
-      paddingBottom: 40,
+      paddingHorizontal: 20,
+      paddingTop: 8,
       gap: 16,
     },
-    budgetCard: {
-      padding: 24,
-      gap: 4,
-      borderRadius: 24,
-      backgroundColor: theme.primaryContainer,
+    add: {
+      position: 'absolute',
+      alignSelf: 'center',
     },
-    budgetLabel: {
-      fontSize: 14,
-      fontWeight: '600',
-      color: theme.primaryLight,
-    },
-    budgetAmount: {
-      fontSize: 32,
-      lineHeight: 40,
-      fontWeight: '700',
-      color: theme.onPrimary,
-    },
-    budgetAction: {
-      marginTop: 8,
-      fontSize: 15,
-      fontWeight: '700',
-      color: theme.secondaryContainer,
-    },
-    budgetProgress: {
-      marginTop: 12,
+    card: {
+      paddingHorizontal: 20,
+      paddingVertical: 16,
       gap: 8,
-    },
-    addButton: {
-      marginTop: 16,
-      height: 44,
-      flexDirection: 'row',
-      justifyContent: 'center',
-      alignItems: 'center',
-      gap: 6,
-      borderRadius: 12,
+      borderRadius: 26,
       backgroundColor: theme.backgroundCard,
     },
-    addButtonText: {
-      fontSize: 15,
-      fontWeight: '700',
-      color: theme.primary,
-    },
     balanceHeadline: {
-      fontSize: 18,
-      fontWeight: '700',
+      fontFamily: Fonts.heading,
+      fontSize: 21,
+      lineHeight: 30,
+      fontWeight: '600',
     },
     debtRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'space-between',
       gap: 12,
     },
     debtText: {
       flex: 1,
-      fontSize: 15,
+      fontSize: 16,
     },
     debtAmount: {
-      fontSize: 15,
+      fontSize: 16,
       fontWeight: '700',
     },
     settleButton: {
-      paddingHorizontal: 12,
-      paddingVertical: 6,
-      borderRadius: 99,
-      borderWidth: 1,
-      borderColor: theme.secondary,
+      minHeight: 44,
+      justifyContent: 'center',
+      paddingHorizontal: 16,
+      borderRadius: 22,
+      backgroundColor: theme.secondaryContainer,
     },
     settleText: {
-      fontSize: 13,
+      fontSize: 15,
       fontWeight: '700',
-      color: theme.secondary,
-    },
-    paymentIcon: {
-      backgroundColor: theme.secondaryContainer + '66',
+      color: theme.onSecondaryContainer,
     },
     owing: {
       color: theme.error,
     },
     owed: {
-      color: theme.secondary,
+      color: theme.accent,
     },
-    categoryRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
-    },
-    categoryIcon: {
-      width: 36,
-      height: 36,
-      borderRadius: 10,
+    paymentIcon: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
       justifyContent: 'center',
       alignItems: 'center',
+      backgroundColor: theme.secondaryContainer,
     },
-    categoryDetails: {
-      flex: 1,
-      gap: 6,
-    },
-    categoryLine: {
+    row: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
+      gap: 14,
+      minHeight: 62,
+      paddingVertical: 8,
+      borderTopWidth: 1,
+      borderTopColor: theme.surfaceContainerHigh,
     },
-    categoryName: {
+    rowText: {
       flex: 1,
-      fontSize: 15,
-      fontWeight: '600',
     },
-    categoryAmount: {
-      fontSize: 15,
-      fontWeight: '700',
+    rowTitle: {
+      fontSize: 17,
+      lineHeight: 23,
     },
-    expenseRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
-      minHeight: 48,
-    },
-    expenseText: {
-      flex: 1,
-      gap: 2,
-    },
-    expenseTitle: {
-      fontSize: 16,
-      fontWeight: '600',
-    },
-    expenseAmounts: {
+    amounts: {
       alignItems: 'flex-end',
-      gap: 2,
     },
-    expenseAmount: {
-      fontSize: 16,
-      fontWeight: '700',
+    amount: {
+      fontSize: 17,
+      lineHeight: 23,
+      fontWeight: '600',
     },
     small: {
-      fontSize: 13,
+      fontSize: 14,
+      lineHeight: 19,
+    },
+    muted: {
+      color: theme.textSecondary,
+    },
+    empty: {
+      paddingVertical: 20,
+      textAlign: 'center',
+    },
+    more: {
+      paddingVertical: 8,
     },
     errorBox: {
       padding: 16,
@@ -601,45 +432,14 @@ const createStyles = (theme: Theme) =>
       fontSize: 14,
       color: theme.onErrorContainer,
     },
-    sectionHeader: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
+    leave: {
+      minHeight: 48,
       alignItems: 'center',
-      marginTop: 8,
+      justifyContent: 'center',
     },
-    sectionTitle: {
-      fontSize: 18,
-      fontWeight: '700',
-    },
-    sectionAction: {
-      fontSize: 14,
-      fontWeight: '700',
-      color: theme.secondary,
-    },
-    card: {
-      padding: 16,
-      gap: 14,
-      borderRadius: 16,
-      borderWidth: 1,
-      borderColor: theme.surfaceContainerHigh,
-      backgroundColor: theme.backgroundCard,
-    },
-    memberRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
-    },
-    memberName: {
-      flex: 1,
+    leaveText: {
       fontSize: 16,
-      fontWeight: '600',
-    },
-    muted: {
-      color: theme.textSecondary,
-    },
-    empty: {
-      alignItems: 'center',
-      paddingVertical: 28,
-      gap: 8,
+      fontWeight: '700',
+      color: theme.error,
     },
   });

@@ -43,14 +43,14 @@ export default function Login() {
 
   return (
     <AuthForm
-      icon="cottage"
+      scene="nest"
       title={APP_NAME}
       subtitle={TAGLINE}
-      submitLabel="Sign In"
+      submitLabel="Sign in"
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
       switchPrompt="Don't have an account?"
-      switchLabel="Sign Up"
+      switchLabel="Create one"
       switchHref="/signup"
     >
       <FormInput
@@ -73,7 +73,7 @@ export default function Login() {
         secureTextEntry
       />
       <Link href="/forgot-password" style={styles.forgotLink}>
-        <ThemedText style={[styles.forgotText, { color: theme.primary }]}>
+        <ThemedText style={[styles.forgotText, { color: theme.accent }]}>
           Forgot password?
         </ThemedText>
       </Link>

@@ -2,22 +2,23 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { z } from 'zod';
 
-import { FormScreen } from '@/components/form-screen';
+import { AmountFormScreen } from '@/components/amount-form-screen';
 import { ModalLoadState } from '@/components/modal-load-state';
 import { ThemedText } from '@/components/themed-text';
-import { FormInput } from '@/components/ui/FormInput';
+import { Fonts } from '@/constants/theme';
 import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
 import { usePersonalStore } from '@/hooks/use-personal-store';
+import { useTheme } from '@/hooks/use-theme';
 import { amountSchema, formatAmountInput, parseAmount } from '@/utils/amount';
 import { toBudgetPeriod } from '@/utils/budget';
 import { formatMonth } from '@/utils/date';
 
 const budgetSchema = z.object({ amount: amountSchema });
 
-type Target = { name: string; budget: { id: string; amount: number } | null };
+type Target = { name: string; icon?: string; budget: { id: string; amount: number } | null };
 
 export default function SetBudget() {
   // `category` is a category ID, or "overall".
@@ -31,13 +32,16 @@ export default function SetBudget() {
   const load = useCallback(async () => {
     const [budgetResult, categoryResult] = await Promise.all([
       store.monthBudgets(month),
-      categoryId ? store.getCategory(categoryId) : { data: { name: 'Overall' }, error: null },
+      categoryId
+        ? store.getCategory(categoryId)
+        : { data: { name: 'Overall budget', icon: undefined }, error: null },
     ]);
 
     const loadError = budgetResult.error ?? categoryResult.error;
     if (!loadError && budgetResult.data && categoryResult.data) {
       const budget = budgetResult.data.find((budget) => budget.category_id === categoryId);
-      setTarget({ name: categoryResult.data.name, budget: budget ?? null });
+      const { name, icon } = categoryResult.data;
+      setTarget({ name, icon, budget: budget ?? null });
     }
     setError(
       loadError?.message ?? (categoryResult.data ? null : 'This category no longer exists.'),
@@ -56,18 +60,19 @@ export default function SetBudget() {
 function BudgetForm({
   month,
   categoryId,
-  target: { name, budget },
+  target: { name, icon, budget },
 }: {
   month: string;
   categoryId: string | null;
   target: Target;
 }) {
+  const theme = useTheme();
   const router = useRouter();
   const store = usePersonalStore();
   const {
-    control,
+    setValue,
     handleSubmit,
-    formState: { isSubmitting },
+    formState: { isSubmitting, isSubmitted, errors },
   } = useForm({
     resolver: zodResolver(budgetSchema),
     defaultValues: { amount: budget ? formatAmountInput(budget.amount) : '' },
@@ -99,28 +104,38 @@ function BudgetForm({
   }
 
   return (
-    <FormScreen
-      title={categoryId ? `${name} Budget` : 'Overall Budget'}
-      submitLabel="Save Budget"
+    <AmountFormScreen
+      title={budget ? 'Edit budget' : 'New budget'}
+      initialAmount={budget ? formatAmountInput(budget.amount) : ''}
+      onAmountChange={(amount) => setValue('amount', amount, { shouldValidate: isSubmitted })}
+      amountError={errors.amount?.message}
+      categoryIcon={icon}
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
       onDelete={budget ? confirmRemove : undefined}
+      deleteLabel="Remove budget"
     >
-      <ThemedText>
-        {categoryId
-          ? `How much do you want to spend on ${name} in ${formatMonth(month)}?`
-          : `How much do you want to spend in total in ${formatMonth(month)}?`}
-      </ThemedText>
-      <FormInput
-        control={control}
-        name="amount"
-        label="Monthly limit (₹)"
-        icon="savings"
-        placeholder="e.g. 5000"
-        keyboardType="decimal-pad"
-        maxLength={13}
-        autoFocus={!budget}
-      />
-    </FormScreen>
+      <View style={styles.text}>
+        <ThemedText style={styles.name}>{name}</ThemedText>
+        <ThemedText style={{ color: theme.textSecondary }}>
+          {categoryId
+            ? `The most you want to spend on this in ${formatMonth(month)}.`
+            : `The most you want to spend in total in ${formatMonth(month)}.`}
+        </ThemedText>
+      </View>
+    </AmountFormScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  text: {
+    paddingTop: 8,
+    gap: 4,
+  },
+  name: {
+    fontFamily: Fonts.heading,
+    fontSize: 21,
+    lineHeight: 30,
+    fontWeight: '600',
+  },
+});

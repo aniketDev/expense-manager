@@ -1,14 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useRouter } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { z } from 'zod';
 
+import { CategoryIcon } from '@/components/category-icon';
 import { FormScreen } from '@/components/form-screen';
 import { ThemedText } from '@/components/themed-text';
 import { FormInput } from '@/components/ui/FormInput';
-import { CATEGORY_COLORS } from '@/constants/category-colors';
 import { CATEGORY_ICONS } from '@/constants/category-icons';
 import type { Category } from '@/hooks/use-categories';
 import { useTheme } from '@/hooks/use-theme';
@@ -17,7 +16,6 @@ import { amountSchema, formatAmountInput, parseAmount } from '@/utils/amount';
 const categorySchema = z.object({
   name: z.string().trim().min(1, 'Enter a name').max(40, 'Keep it under 40 characters'),
   icon: z.string(),
-  color: z.string(),
   budget: z
     .string()
     .trim()
@@ -27,7 +25,7 @@ const categorySchema = z.object({
     ),
 });
 
-export type CategoryFields = Omit<z.infer<typeof categorySchema>, 'budget'>;
+export type CategoryFields = Omit<z.infer<typeof categorySchema>, 'budget'> & { color: string };
 
 const UNIQUE_VIOLATION = '23505';
 
@@ -70,7 +68,6 @@ export function CategoryForm({
     defaultValues: {
       name: category?.name ?? '',
       icon: category?.icon ?? Object.keys(CATEGORY_ICONS)[0],
-      color: category?.color ?? CATEGORY_COLORS[0].color,
       budget: category?.budget_amount ? formatAmountInput(category.budget_amount) : '',
     },
   });
@@ -85,7 +82,9 @@ export function CategoryForm({
     );
     if (isTaken) return showNameTaken();
 
-    const { error } = await onSave(fields, budget ? parseAmount(budget) : null);
+    // An icon this version doesn't know keeps its category's colour.
+    const color = CATEGORY_ICONS[fields.icon]?.color ?? category!.color;
+    const { error } = await onSave({ ...fields, color }, budget ? parseAmount(budget) : null);
     if (error?.code === UNIQUE_VIOLATION) return showNameTaken();
     if (error) {
       Alert.alert('Could not save category', error.message);
@@ -124,39 +123,12 @@ export function CategoryForm({
 
       <Controller
         control={control}
-        name="color"
-        render={({ field }) => (
-          <View style={styles.section}>
-            <ThemedText style={[styles.label, { color: theme.textSecondary }]}>Colour</ThemedText>
-            <View style={styles.options} accessibilityRole="radiogroup">
-              {CATEGORY_COLORS.map(({ color, label }) => {
-                const isSelected = color === field.value;
-                return (
-                  <TouchableOpacity
-                    key={color}
-                    style={[styles.ring, { borderColor: isSelected ? theme.text : 'transparent' }]}
-                    onPress={() => field.onChange(color)}
-                    accessibilityRole="radio"
-                    accessibilityLabel={label}
-                    accessibilityState={{ checked: isSelected }}
-                  >
-                    <View style={[styles.swatch, { backgroundColor: color }]} />
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
-        )}
-      />
-
-      <Controller
-        control={control}
         name="icon"
         render={({ field }) => (
           <View style={styles.section}>
             <ThemedText style={[styles.label, { color: theme.textSecondary }]}>Icon</ThemedText>
             <View style={styles.options} accessibilityRole="radiogroup">
-              {Object.entries(CATEGORY_ICONS).map(([name, { icon, label }]) => {
+              {Object.entries(CATEGORY_ICONS).map(([name, { label }]) => {
                 const isSelected = name === field.value;
                 return (
                   <TouchableOpacity
@@ -167,7 +139,7 @@ export function CategoryForm({
                         backgroundColor: isSelected
                           ? theme.backgroundSelected
                           : theme.backgroundCard,
-                        borderColor: isSelected ? theme.text : theme.border,
+                        borderColor: isSelected ? theme.accent : 'transparent',
                       },
                     ]}
                     onPress={() => field.onChange(name)}
@@ -175,7 +147,7 @@ export function CategoryForm({
                     accessibilityLabel={label}
                     accessibilityState={{ checked: isSelected }}
                   >
-                    <MaterialIcons name={icon} size={24} color={theme.text} />
+                    <CategoryIcon name={name} size={34} />
                   </TouchableOpacity>
                 );
               })}
@@ -200,21 +172,11 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 10,
   },
-  ring: {
-    padding: 3,
-    borderRadius: 24,
-    borderWidth: 2,
-  },
-  swatch: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-  },
   icon: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
-    borderWidth: 1,
+    width: 54,
+    height: 54,
+    borderRadius: 16,
+    borderWidth: 2,
     justifyContent: 'center',
     alignItems: 'center',
   },

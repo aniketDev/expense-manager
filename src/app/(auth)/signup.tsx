@@ -52,14 +52,14 @@ export default function Signup() {
 
   return (
     <AuthForm
-      icon="person-add"
-      title="Create Account"
-      subtitle="Sign up to start tracking expenses"
-      submitLabel="Sign Up"
+      scene="flock"
+      title="Create account"
+      subtitle="Keep your expenses safe and share them in groups"
+      submitLabel="Create account"
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
       switchPrompt="Already have an account?"
-      switchLabel="Sign In"
+      switchLabel="Sign in"
       switchHref="/login"
     >
       <FormInput

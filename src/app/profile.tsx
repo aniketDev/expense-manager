@@ -1,0 +1,257 @@
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { BirdScene } from '@/components/bird-scene';
+import { ThemedText } from '@/components/themed-text';
+import { Avatar } from '@/components/ui/Avatar';
+import { RaisedButton } from '@/components/ui/RaisedButton';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { SectionHeader } from '@/components/ui/SectionHeader';
+import { Fonts, type Theme } from '@/constants/theme';
+import { APPEARANCES, useAppearance } from '@/hooks/use-appearance';
+import { useAuthContext } from '@/hooks/use-auth-context';
+import { useTheme } from '@/hooks/use-theme';
+import { powersync } from '@/powersync/database';
+import { supabase } from '@/utils/supabase';
+
+export default function Profile() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
+  const router = useRouter();
+  const { session } = useAuthContext();
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const email = session?.user.email ?? '';
+  const name: string | undefined = session?.user.user_metadata.display_name;
+
+  async function handleSignOut() {
+    // Signing out clears the phone's copy, so changes not yet uploaded would be lost.
+    const { count } = await powersync.getUploadQueueStats();
+    if (count > 0) {
+      Alert.alert(
+        'Some changes are not saved to your account yet',
+        `${count} ${count === 1 ? 'change' : 'changes'} made on this phone ${count === 1 ? 'has' : 'have'} not reached your account, usually because you are offline. If you sign out now, ${count === 1 ? 'it' : 'they'} will be lost.`,
+        [
+          { text: 'Stay signed in', style: 'cancel' },
+          { text: 'Sign out anyway', style: 'destructive', onPress: signOut },
+        ],
+      );
+      return;
+    }
+    await signOut();
+  }
+
+  async function signOut() {
+    setIsSigningOut(true);
+    // The default scope would also sign the user out on their other devices.
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
+    setIsSigningOut(false);
+    if (error) Alert.alert('Could not sign out', error.message);
+  }
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <ScreenHeader title="Profile" />
+
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {session ? (
+          <View style={[styles.card, styles.person]}>
+            <View style={styles.ring}>
+              <Avatar name={name ?? email} size={64} isYou />
+            </View>
+            <View style={styles.info}>
+              {name && (
+                <ThemedText style={styles.name} numberOfLines={1}>
+                  {name}
+                </ThemedText>
+              )}
+              <ThemedText style={styles.onHero} numberOfLines={1}>
+                {email}
+              </ThemedText>
+            </View>
+          </View>
+        ) : (
+          <>
+            <View style={[styles.card, styles.guest]}>
+              <BirdScene scene="house" width={170} />
+              <ThemedText style={styles.name}>Using without an account</ThemedText>
+              <ThemedText style={[styles.onHero, styles.centred]}>
+                Your expenses are saved only on this phone and work offline. Nothing is sent
+                anywhere.
+              </ThemedText>
+            </View>
+
+            <ThemedText style={styles.note}>
+              Sign in or create an account to keep your expenses safe if you lose or change your
+              phone, and to share expenses in groups. What you have recorded here moves into your
+              account.
+            </ThemedText>
+            <RaisedButton label="Create an account" onPress={() => router.push('/signup')} />
+            <TouchableOpacity
+              style={styles.textButton}
+              onPress={() => router.push('/login')}
+              accessibilityRole="button"
+            >
+              <ThemedText style={[styles.textButtonLabel, { color: theme.accent }]}>
+                I already have an account
+              </ThemedText>
+            </TouchableOpacity>
+          </>
+        )}
+
+        <AppearancePicker />
+
+        {session && (
+          <TouchableOpacity
+            style={[styles.textButton, styles.signOut]}
+            onPress={handleSignOut}
+            disabled={isSigningOut}
+            accessibilityRole="button"
+            accessibilityLabel="Sign out"
+          >
+            {isSigningOut ? (
+              <ActivityIndicator color={theme.error} />
+            ) : (
+              <ThemedText style={[styles.textButtonLabel, { color: theme.error }]}>
+                Sign out
+              </ThemedText>
+            )}
+          </TouchableOpacity>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function AppearancePicker() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
+  const { appearance, setAppearance } = useAppearance();
+
+  return (
+    <View>
+      <SectionHeader title="Appearance" />
+      <View style={styles.choices} accessibilityRole="radiogroup">
+        {APPEARANCES.map(({ value, label }) => {
+          const isSelected = value === appearance;
+          return (
+            <Pressable
+              key={value}
+              style={[styles.choice, isSelected && styles.chosen]}
+              onPress={() => setAppearance(value)}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: isSelected }}
+            >
+              <ThemedText style={[styles.choiceLabel, isSelected && styles.chosenLabel]}>
+                {label}
+              </ThemedText>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+const createStyles = (theme: Theme) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: theme.background,
+    },
+    content: {
+      paddingHorizontal: 20,
+      paddingTop: 8,
+      paddingBottom: 40,
+      gap: 16,
+    },
+    card: {
+      padding: 20,
+      borderRadius: 26,
+      backgroundColor: theme.hero,
+    },
+    person: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 16,
+    },
+    ring: {
+      borderRadius: 36,
+      borderWidth: 3,
+      borderColor: theme.onHero,
+    },
+    guest: {
+      alignItems: 'center',
+      gap: 4,
+    },
+    info: {
+      flex: 1,
+    },
+    name: {
+      fontFamily: Fonts.heading,
+      fontSize: 22,
+      lineHeight: 32,
+      fontWeight: '600',
+      color: theme.onHero,
+    },
+    onHero: {
+      fontSize: 15,
+      lineHeight: 21,
+      color: theme.onHero,
+    },
+    centred: {
+      textAlign: 'center',
+    },
+    note: {
+      fontSize: 15,
+      lineHeight: 22,
+      color: theme.textSecondary,
+    },
+    textButton: {
+      minHeight: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    textButtonLabel: {
+      fontSize: 16,
+      fontWeight: '700',
+    },
+    signOut: {
+      marginTop: 16,
+    },
+    choices: {
+      flexDirection: 'row',
+      padding: 4,
+      borderRadius: 18,
+      backgroundColor: theme.surfaceContainer,
+    },
+    choice: {
+      flex: 1,
+      minHeight: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 14,
+    },
+    chosen: {
+      backgroundColor: theme.primary,
+    },
+    choiceLabel: {
+      fontSize: 16,
+      fontWeight: '600',
+      color: theme.textSecondary,
+    },
+    chosenLabel: {
+      fontWeight: '700',
+      color: theme.onPrimary,
+    },
+  });

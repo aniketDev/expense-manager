@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ExpenseList } from '@/components/expense-list';
 import { PersonalSummaryCard } from '@/components/personal-summary-card';
+import { useTabBarSpace } from '@/components/tab-bar';
 import { ThemedText } from '@/components/themed-text';
 import { LinkRow } from '@/components/ui/LinkRow';
 import { MonthSwitcher } from '@/components/ui/MonthSwitcher';
@@ -20,10 +21,11 @@ import { useMonthlyExpenses } from '@/hooks/use-monthly-expenses';
 import { useTheme } from '@/hooks/use-theme';
 import { formatMonth, getCurrentMonth } from '@/utils/date';
 
-export default function Personal() {
+export default function Expenses() {
   const theme = useTheme();
   const styles = createStyles(theme);
   const router = useRouter();
+  const tabBarSpace = useTabBarSpace();
   const [month, setMonth] = useState(getCurrentMonth);
   const { expenses, total, error, reload } = useMonthlyExpenses(month);
   const isCurrentMonth = month === getCurrentMonth();
@@ -38,13 +40,16 @@ export default function Personal() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ScreenHeader
-        title="Personal"
+        title="Expenses"
+        isTab
         rightIcon="search"
+        rightLabel="Search expenses"
         onRightPress={() => router.push('/personal/search')}
       />
 
       <ExpenseList
         expenses={expenses ?? []}
+        contentContainerStyle={[styles.content, { paddingBottom: tabBarSpace }]}
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
@@ -56,7 +61,7 @@ export default function Personal() {
           <View style={styles.header}>
             <MonthSwitcher month={month} onChange={setMonth} />
             <PersonalSummaryCard
-              title={isCurrentMonth ? undefined : `Spent in ${formatMonth(month)}`}
+              title={isCurrentMonth ? 'Spent this month' : `Spent in ${formatMonth(month)}`}
               expenses={expenses}
               total={total}
               error={error}
@@ -66,11 +71,6 @@ export default function Personal() {
                 icon="savings"
                 label="Budgets"
                 onPress={() => router.push('/personal/budgets')}
-              />
-              <LinkRow
-                icon="insights"
-                label="Insights"
-                onPress={() => router.push('/personal/insights')}
               />
               <LinkRow
                 icon="category"
@@ -97,11 +97,11 @@ export default function Personal() {
                 {isCurrentMonth ? 'No expenses this month' : `No expenses in ${formatMonth(month)}`}
               </ThemedText>
               {isCurrentMonth && (
-                <ThemedText style={styles.emptyText}>Add one and it will show up here.</ThemedText>
+                <ThemedText style={styles.emptyText}>Tap + to add one.</ThemedText>
               )}
             </View>
           ) : error ? undefined : (
-            <ActivityIndicator color={theme.primary} style={styles.empty} />
+            <ActivityIndicator color={theme.accent} style={styles.empty} />
           )
         }
       />
@@ -114,6 +114,10 @@ const createStyles = (theme: Theme) =>
     safeArea: {
       flex: 1,
       backgroundColor: theme.background,
+    },
+    content: {
+      paddingHorizontal: 20,
+      paddingTop: 8,
     },
     header: {
       gap: 16,

@@ -5,156 +5,192 @@
  * Components should reference these tokens via `useTheme()` instead
  * of hardcoding hex values.
  *
- * Color palette inspired by the Stitch "Professional Expense Interface"
- * design system — Deep Indigo primary, Teal accent, and cool-toned neutrals.
+ * Soft lavender on warm off-white, or on charcoal in dark mode. `primary` is a pastel for fills,
+ * always with `onPrimary` on top; for text, icons and outlines use `accent`, which is readable
+ * on every background.
  */
 
 export const Colors = {
   light: {
     // ─── Text ────────────────────────────────────────────
-    text: '#0b1c30',
-    textSecondary: '#47464f',
-    textMuted: '#787680',
+    text: '#1b1f33',
+    textSecondary: '#5f6373',
+    textMuted: '#686c7e',
     textInverse: '#ffffff',
 
     // ─── Backgrounds ─────────────────────────────────────
-    background: '#f8f9ff',
-    backgroundElement: '#eaf1ff',
-    backgroundSelected: '#dce9ff',
+    background: '#f6f5f1',
+    backgroundElement: '#ebe7f8',
+    backgroundSelected: '#ebe7f8',
     backgroundCard: '#ffffff',
 
     // ─── Primary (Deep Indigo) ───────────────────────────
-    primary: '#070235',
-    primaryContainer: '#1e1b4b',
-    primaryLight: '#c4c1fb',
-    onPrimary: '#ffffff',
-    onPrimaryContainer: '#8683ba',
+    primary: '#c3b9f0',
+    primaryContainer: '#d3cbf5',
+    primaryLight: '#ebe7f8',
+    onPrimary: '#2b2550',
+    onPrimaryContainer: '#2b2550',
 
     // ─── Secondary (Teal) ────────────────────────────────
-    secondary: '#006a61',
-    secondaryContainer: '#86f2e4',
+    secondary: '#5d55a0',
+    secondaryContainer: '#e3dcfa',
     onSecondary: '#ffffff',
-    onSecondaryContainer: '#006f66',
+    onSecondaryContainer: '#3e3778',
 
     // ─── Accent / Tertiary ───────────────────────────────
-    accent: '#006a61',
-    accentLight: '#86f2e4',
+    accent: '#5d55a0',
+    accentLight: '#e3dcfa',
 
     // ─── Surface ─────────────────────────────────────────
-    surface: '#f8f9ff',
-    surfaceContainer: '#e5eeff',
-    surfaceContainerHigh: '#dce9ff',
-    surfaceContainerHighest: '#d3e4fe',
-    surfaceTint: '#5b598c',
-    onSurface: '#0b1c30',
-    onSurfaceVariant: '#47464f',
-    inverseSurface: '#213145',
-    inverseOnSurface: '#eaf1ff',
+    surface: '#f6f5f1',
+    surfaceContainer: '#ebe9e2',
+    surfaceContainerHigh: '#e2e0d8',
+    surfaceContainerHighest: '#e6e4dc',
+    surfaceTint: '#5d55a0',
+    onSurface: '#1b1f33',
+    onSurfaceVariant: '#5f6373',
+    inverseSurface: '#33333a',
+    inverseOnSurface: '#f6f5f3',
 
     // ─── Semantic ────────────────────────────────────────
-    error: '#ba1a1a',
-    errorContainer: '#ffdad6',
+    error: '#b3343c',
+    errorContainer: '#fbdcd9',
     onError: '#ffffff',
-    onErrorContainer: '#93000a',
-    success: '#006a61',
-    successContainer: '#86f2e4',
-    warning: '#8f5b00',
-    warningContainer: '#ffddb3',
+    onErrorContainer: '#7d1d25',
+    success: '#5d55a0',
+    successContainer: '#e3dcfa',
+    warning: '#8f5d08',
+    warningContainer: '#fbe7bd',
 
     // ─── Borders & Outlines ──────────────────────────────
-    border: '#c8c5d0',
-    outline: '#787680',
-    outlineVariant: '#c8c5d0',
+    border: '#d5d2c9',
+    outline: '#74788a',
+    outlineVariant: '#d5d2c9',
 
     // ─── Icons ───────────────────────────────────────────
-    iconDefault: '#0b1c30',
-    iconAccent: '#006a61',
+    iconDefault: '#1b1f33',
+    iconAccent: '#5d55a0',
 
     // ─── Progress / Charts ───────────────────────────────
-    progressBackground: 'rgba(255, 255, 255, 0.2)',
-    progressFill: '#86f2e4',
-    progressFillGroup: '#006a61',
-    progressBackgroundGroup: '#eaf1ff',
+    progressBackground: 'rgba(255, 255, 255, 0.45)',
+    progressFill: '#8478c8',
+    progressFillGroup: '#a79be0',
+    progressBackgroundGroup: '#e6e4dc',
 
     // ─── Card overlays (for the balance card) ────────────
     cardOverlay: 'rgba(255, 255, 255, 0.1)',
 
     // ─── Shadows ─────────────────────────────────────────
-    shadow: '#1e1b4b',
+    shadow: '#3c3219',
+
+    // ─── Home's budget card ──────────────────────────────
+    hero: '#d3cbf5',
+    heroDeep: '#c3b9ef',
+    onHero: '#2b2550',
+    heroBar: '#8478c8',
+    heroStub: '#b0a5e2',
+    heroSun: '#ffe9a8',
+
+    // ─── Raised button edge, and budget bars ─────────────
+    primaryEdge: '#9d90da',
+    budgetUnder: '#a79be0',
+    budgetNear: '#f2c265',
+    budgetOver: '#f0938c',
   },
 
   dark: {
     // ─── Text ────────────────────────────────────────────
-    text: '#eaf1ff',
-    textSecondary: '#c8c5d0',
-    textMuted: '#787680',
-    textInverse: '#0b1c30',
+    text: '#f6f5f3',
+    textSecondary: '#b9bac6',
+    textMuted: '#acadb9',
+    textInverse: '#231e40',
 
     // ─── Backgrounds ─────────────────────────────────────
-    background: '#0f1218',
-    backgroundElement: '#1c2030',
-    backgroundSelected: '#2a2e40',
-    backgroundCard: '#1c2030',
+    background: '#2c2c2e',
+    backgroundElement: '#4a4659',
+    backgroundSelected: '#4a4659',
+    backgroundCard: '#3e3e41',
 
     // ─── Primary (Deep Indigo) ───────────────────────────
-    primary: '#c4c1fb',
-    primaryContainer: '#444173',
-    primaryLight: '#e3dfff',
-    onPrimary: '#181445',
-    onPrimaryContainer: '#e3dfff',
+    primary: '#b9afe8',
+    primaryContainer: '#b9afe8',
+    primaryLight: '#4a4659',
+    onPrimary: '#231e40',
+    onPrimaryContainer: '#231e40',
 
     // ─── Secondary (Teal) ────────────────────────────────
-    secondary: '#6bd8cb',
-    secondaryContainer: '#005049',
-    onSecondary: '#003733',
-    onSecondaryContainer: '#89f5e7',
+    secondary: '#c3baf0',
+    secondaryContainer: '#514c70',
+    onSecondary: '#231e40',
+    onSecondaryContainer: '#e6e0fb',
 
     // ─── Accent / Tertiary ───────────────────────────────
-    accent: '#6bd8cb',
-    accentLight: '#005049',
+    accent: '#c3baf0',
+    accentLight: '#514c70',
 
     // ─── Surface ─────────────────────────────────────────
-    surface: '#0f1218',
-    surfaceContainer: '#1c2030',
-    surfaceContainerHigh: '#252940',
-    surfaceContainerHighest: '#2e3250',
-    surfaceTint: '#c4c1fb',
-    onSurface: '#eaf1ff',
-    onSurfaceVariant: '#c8c5d0',
-    inverseSurface: '#eaf1ff',
-    inverseOnSurface: '#213145',
+    surface: '#2c2c2e',
+    surfaceContainer: '#404044',
+    surfaceContainerHigh: '#4b4b4f',
+    surfaceContainerHighest: '#5b5b61',
+    surfaceTint: '#c3baf0',
+    onSurface: '#f6f5f3',
+    onSurfaceVariant: '#b9bac6',
+    inverseSurface: '#f6f5f3',
+    inverseOnSurface: '#2c2c2e',
 
     // ─── Semantic ────────────────────────────────────────
-    error: '#ffb4ab',
-    errorContainer: '#93000a',
-    onError: '#690005',
-    onErrorContainer: '#ffdad6',
-    success: '#6bd8cb',
-    successContainer: '#005049',
-    warning: '#ffb951',
-    warningContainer: '#653e00',
+    error: '#ff9f97',
+    errorContainer: '#6b3436',
+    onError: '#4a1013',
+    onErrorContainer: '#ffdcd9',
+    success: '#c3baf0',
+    successContainer: '#514c70',
+    warning: '#f0bc5a',
+    warningContainer: '#5c4720',
 
     // ─── Borders & Outlines ──────────────────────────────
-    border: '#47464f',
-    outline: '#787680',
-    outlineVariant: '#47464f',
+    border: '#5b5b61',
+    outline: '#9a9ba8',
+    outlineVariant: '#5b5b61',
 
     // ─── Icons ───────────────────────────────────────────
-    iconDefault: '#eaf1ff',
-    iconAccent: '#6bd8cb',
+    iconDefault: '#f6f5f3',
+    iconAccent: '#c3baf0',
 
     // ─── Progress / Charts ───────────────────────────────
-    progressBackground: 'rgba(255, 255, 255, 0.15)',
-    progressFill: '#6bd8cb',
-    progressFillGroup: '#6bd8cb',
-    progressBackgroundGroup: '#252940',
+    progressBackground: 'rgba(255, 255, 255, 0.4)',
+    progressFill: '#7266b8',
+    progressFillGroup: '#b9afe8',
+    progressBackgroundGroup: '#5b5b61',
 
     // ─── Card overlays (for the balance card) ────────────
     cardOverlay: 'rgba(255, 255, 255, 0.08)',
 
     // ─── Shadows ─────────────────────────────────────────
     shadow: '#000000',
+
+    // ─── Home's budget card ──────────────────────────────
+    hero: '#b9afe8',
+    heroDeep: '#a99ddf',
+    onHero: '#231e40',
+    heroBar: '#7266b8',
+    heroStub: '#9a8ed2',
+    heroSun: '#fff0c2',
+
+    // ─── Raised button edge, and budget bars ─────────────
+    primaryEdge: '#8a7dc6',
+    budgetUnder: '#b9afe8',
+    budgetNear: '#f6d58a',
+    budgetOver: '#ffa8a0',
   },
 } as const;
 
 export type Theme = (typeof Colors)[keyof typeof Colors];
+
+/** Font families, embedded in the app through `app.json`. Set the weight with `fontWeight`. */
+export const Fonts = {
+  body: 'Nunito',
+  /** Titles and large amounts. */
+  heading: 'Baloo 2',
+} as const;

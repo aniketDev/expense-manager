@@ -34,8 +34,12 @@ src/app/
   _layout.tsx              # Root layout: ThemeProvider, AuthProvider, route guards, splash screen
   (auth)/                  # Signed-out screens: login, signup
   (tabs)/
-    _layout.tsx            # NativeTabs shell (expo-router/native-tabs, NOT standard Tabs)
-    (home)/index.tsx       # Dashboard
+    _layout.tsx            # Tabs from expo-router/js-tabs, drawn by src/components/tab-bar.tsx
+    (home)/index.tsx       # Dashboard: personal budget, two newest groups, categories, recent
+    expenses.tsx           # Personal expenses by month
+    insights.tsx
+    groups.tsx             # Groups list; a sign-in prompt for guests
+  profile.tsx              # Opened from the avatar on Home
   create-group.tsx         # Modal
   group/[id]/
     index.tsx              # Group detail
@@ -44,7 +48,7 @@ src/app/
     members.tsx
 ```
 
-Only files that are screens or layouts belong in `src/app/`. Shared UI goes in `src/components/`. Import navigation themes from `expo-router/react-navigation`, never `@react-navigation/*`.
+Only files that are screens or layouts belong in `src/app/`. Shared UI goes in `src/components/`. The tab bar floats over the screens, so tab screens pad their content with `useTabBarSpace()`. Import navigation themes from `expo-router/react-navigation`, never `@react-navigation/*`.
 
 ### Authentication
 
@@ -68,7 +72,13 @@ Group data needs an account and uses Supabase directly (online only, with Realti
 
 - **Token source**: `src/constants/theme.ts` exports `Colors` (light/dark palettes) and the `Theme` type.
 - **Usage**: always consume via `useTheme()` from `src/hooks/use-theme.ts` — never hardcode hex values in components.
-- Color palette: Deep Indigo primary (`#070235`), Teal accent (`#006a61`), cool-toned neutrals.
+- Color palette: pastel lavender on warm off-white (light) or charcoal (dark). `primary` is a pastel for fills only, with `onPrimary` on top; for text, icons, outlines and spinners use `accent`. Budget bars use `getBudgetBarColor`; text over budget uses `error`.
+- **Fonts**: Nunito for text (the default in `ThemedText`; set it on every `TextInput`) and Baloo 2 for titles and large amounts, through `Fonts` in `theme.ts`. Both are embedded by the `expo-font` plugin in `app.json`, so font changes need a native rebuild. Set weights with `fontWeight`: Nunito has 400 to 700, Baloo 2 has 600 and 700.
+- **Category icons**: our own SVG drawings in `src/constants/category-icons.tsx`, keyed by the name stored in the database (never rename one). Show them with `CategoryIcon`. Each icon has its own fixed colour, with its shades in `CATEGORY_TONES` (`category-colors.ts`); people don't choose one. The `color` column is still required, so the form saves the icon's colour there, but the app doesn't read it for display. MaterialIcons are for interface icons only.
+- **Illustrations**: `BirdScene` (`src/components/bird-scene.tsx`) draws the SpendNest bird for sign-in, welcome and empty screens; it is made for a `hero` background. `BudgetCard` shows the bird with a personal or group budget.
+- **Native colours**: `plugins/with-android-accent.js` (set in `app.json`) colours Android's own dialogs, date picker and text cursor with `accent`. The icon and splash screen show the bird in its nest; `assets/images/` has the PNGs and `assets/expo.icon` the iOS drawing. All of these need a native rebuild.
+- **Light and dark**: follows the phone unless changed in Profile. `useAppearance()` keeps the choice on the phone and applies it with `Appearance.setColorScheme`, so `useColorScheme` is always right.
+- **Motion**: Reanimated, 150–350ms, transforms and opacity only. It respects the system's reduced-motion setting.
 
 ### Backend (Supabase)
 
@@ -101,5 +111,7 @@ Monetary amounts use `numeric(12,2)`. Timestamps use `timestamptz`.
 `@/*` → `src/*` and `@/assets/*` → `assets/*` (configured in `tsconfig.json`). Use these everywhere — no relative `../` imports across feature boundaries.
 
 ### Forms
+
+Adding and editing expenses, personal and group, setting a personal budget and recording a group payment use `AmountFormScreen` (`src/components/amount-form-screen.tsx`): the amount with its own keypad (sums in `src/utils/calculator.ts`), with fields such as `NoteInput` and `CategoryField` below. Other forms use `FormScreen`. The note is the `title` column. Main buttons are `RaisedButton`.
 
 Use **React Hook Form + Zod** for all form screens, with `FormInput` (`src/components/ui/FormInput.tsx`) for text fields. Schema validation goes in the same file as the screen or in a co-located `schema.ts`.

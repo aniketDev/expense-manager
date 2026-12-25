@@ -5,6 +5,7 @@ import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
 import type { Tables } from '@/types/database.types';
 import { sortMembers } from '@/utils/group';
 import { groupSpent } from '@/utils/group-spending';
+import { computeBalances, fromPaise } from '@/utils/split';
 import { supabase } from '@/utils/supabase';
 
 export type GroupMember = Pick<
@@ -20,8 +21,13 @@ export type Group = Pick<
 const GROUP_COLUMNS =
   'id, name, created_by, budget_period, budget_amount, members:group_members(id, display_name, email, user_id, invite_declined)';
 
-/** A group with what it has spent towards its budget, for lists. */
-export type GroupSummary = Group & { spent: number };
+/** A group for lists. */
+export type GroupSummary = Group & {
+  /** Towards its budget. */
+  spent: number;
+  /** What the group owes the user, or what they owe it when negative. */
+  balance: number;
+};
 
 /** The groups the signed-in user is in, newest first, reloaded whenever the screen gains focus. */
 export function useGroups() {
@@ -41,16 +47,23 @@ export function useGroups() {
     // Row-level security returns only the user's own groups.
     const { data, error } = await supabase
       .from('groups')
-      .select(`${GROUP_COLUMNS}, expenses:group_expenses(amount, expense_date)`)
+      .select(
+        `${GROUP_COLUMNS}, expenses:group_expenses(amount, expense_date, paid_by, shares:group_expense_shares(member_id, amount)), settlements:group_settlements(from_member, to_member, amount)`,
+      )
       .order('created_at', { ascending: false });
 
     if (data) {
       setGroups(
-        data.map(({ expenses, ...group }) => ({
-          ...group,
-          members: sortMembers(group.members, userId),
-          spent: groupSpent(group.budget_period, expenses),
-        })),
+        data.map(({ expenses, settlements, ...group }) => {
+          const me = group.members.find((member) => member.user_id === userId);
+          const balances = computeBalances(expenses, settlements);
+          return {
+            ...group,
+            members: sortMembers(group.members, userId),
+            spent: groupSpent(group.budget_period, expenses),
+            balance: fromPaise((me && balances.get(me.id)) ?? 0),
+          };
+        }),
       );
     }
     setError(error?.message ?? null);

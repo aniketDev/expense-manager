@@ -15,8 +15,8 @@ import { ThemedText } from '@/components/themed-text';
 import { Chip } from '@/components/ui/Chip';
 import { DateField } from '@/components/ui/DateField';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { getCategoryIcon } from '@/constants/category-icons';
-import type { Theme } from '@/constants/theme';
+import { CategoryIcon } from '@/components/category-icon';
+import { Fonts, type Theme } from '@/constants/theme';
 import { useCategories } from '@/hooks/use-categories';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { useExpenseSearch } from '@/hooks/use-expense-search';
@@ -96,7 +96,7 @@ export default function SearchExpenses() {
         <TextInput
           style={styles.searchInput}
           accessibilityLabel="Search expenses"
-          placeholder="Title or category"
+          placeholder="Note or category"
           placeholderTextColor={theme.textSecondary}
           value={text}
           onChangeText={setText}
@@ -163,12 +163,11 @@ export default function SearchExpenses() {
                 isSelected={categoryId === null}
                 onPress={() => setCategoryId(null)}
               />
-              {categories?.map(({ id, name, icon, color }) => (
+              {categories?.map(({ id, name, icon }) => (
                 <Chip
                   key={id}
                   label={name}
-                  icon={getCategoryIcon(icon)}
-                  color={color}
+                  icon={<CategoryIcon name={icon} size={24} />}
                   isSelected={categoryId === id}
                   onPress={() => setCategoryId(id)}
                 />
@@ -198,7 +197,7 @@ export default function SearchExpenses() {
         }
         ListEmptyComponent={
           isLoading ? (
-            <ActivityIndicator color={theme.primary} style={styles.empty} />
+            <ActivityIndicator color={theme.accent} style={styles.empty} />
           ) : error ? undefined : (
             <ThemedText style={[styles.empty, styles.emptyText]}>
               {hasFilters ? 'No expenses match your search.' : 'You have no expenses yet.'}
@@ -207,7 +206,7 @@ export default function SearchExpenses() {
         }
         ListFooterComponent={
           hasMore && !error ? (
-            <ActivityIndicator color={theme.primary} style={styles.footer} />
+            <ActivityIndicator color={theme.accent} style={styles.footer} />
           ) : undefined
         }
       />
@@ -234,6 +233,7 @@ const createStyles = (theme: Theme) =>
       backgroundColor: theme.backgroundSelected,
     },
     searchInput: {
+      fontFamily: Fonts.body,
       flex: 1,
       height: '100%',
       fontSize: 16,

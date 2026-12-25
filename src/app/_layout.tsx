@@ -6,6 +6,7 @@ import { ActivityIndicator, StatusBar, StyleSheet, useColorScheme, View } from '
 import { OfflineNotice } from '@/components/offline-notice';
 import { ThemedText } from '@/components/themed-text';
 import { Welcome } from '@/components/welcome';
+import { useAppearance } from '@/hooks/use-appearance';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { usePersonalSync } from '@/hooks/use-personal-sync';
 import { useTheme } from '@/hooks/use-theme';
@@ -20,10 +21,11 @@ function RootNavigator() {
   const { isMovingGuestData } = usePersonalSync();
   const theme = useTheme();
   const router = useRouter();
+  const { appearance } = useAppearance();
   const welcome = useWelcome(!!session, isInitialized);
   // Set when the person leaves the welcome screens by choosing to sign in.
   const openSignIn = useRef(false);
-  const isReady = isInitialized && welcome.shouldShow !== null;
+  const isReady = isInitialized && welcome.shouldShow !== null && appearance !== null;
 
   useEffect(() => {
     if (isReady) SplashScreen.hide();
@@ -55,13 +57,12 @@ function RootNavigator() {
       <Stack screenOptions={{ headerShown: false }}>
         {/* Personal tracking works without an account, on data kept on the phone. */}
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="personal/index" />
+        <Stack.Screen name="profile" />
         <Stack.Screen name="personal/search" />
         <Stack.Screen name="personal/add-expense" options={{ presentation: 'modal' }} />
         <Stack.Screen name="personal/expense/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="personal/categories" />
         <Stack.Screen name="personal/budgets" />
-        <Stack.Screen name="personal/insights" />
         <Stack.Screen name="personal/set-budget" options={{ presentation: 'modal' }} />
         <Stack.Screen name="personal/add-category" options={{ presentation: 'modal' }} />
         <Stack.Screen name="personal/category/[id]" options={{ presentation: 'modal' }} />
@@ -95,7 +96,7 @@ function RootNavigator() {
         <View
           style={[StyleSheet.absoluteFill, styles.moving, { backgroundColor: theme.background }]}
         >
-          <ActivityIndicator color={theme.primary} size="large" />
+          <ActivityIndicator color={theme.accent} size="large" />
           <ThemedText style={styles.movingText}>Adding your expenses to your account…</ThemedText>
         </View>
       )}

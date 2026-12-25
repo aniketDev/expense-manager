@@ -4,6 +4,7 @@ import { Controller, type Control, type FieldPath, type FieldValues } from 'reac
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props<T extends FieldValues> = TextInputProps & {
@@ -36,7 +37,7 @@ export function FormInput<T extends FieldValues>({
               styles.inputWrapper,
               {
                 backgroundColor: theme.backgroundSelected,
-                borderColor: error ? theme.error : isFocused ? theme.primary : theme.border,
+                borderColor: error ? theme.error : isFocused ? theme.accent : theme.border,
               },
             ]}
           >
@@ -90,6 +91,7 @@ const styles = StyleSheet.create({
     height: '100%',
     paddingLeft: 12,
     paddingRight: 20,
+    fontFamily: Fonts.body,
     fontSize: 16,
   },
   error: {

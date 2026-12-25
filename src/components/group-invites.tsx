@@ -65,7 +65,7 @@ export function GroupInvites({ onJoined }: { onJoined: () => void }) {
           <View key={invite.member_id} style={styles.card}>
             <View style={styles.top}>
               <View style={styles.icon}>
-                <MaterialIcons name="group-add" size={22} color={theme.secondary} />
+                <MaterialIcons name="group-add" size={22} color={theme.onPrimary} />
               </View>
               <View style={styles.text}>
                 <ThemedText style={styles.title}>
@@ -114,11 +114,9 @@ const createStyles = (theme: Theme) =>
     },
     card: {
       gap: 16,
-      padding: 16,
-      borderRadius: 20,
-      borderWidth: 1,
-      borderColor: theme.secondary,
-      backgroundColor: theme.backgroundCard,
+      padding: 20,
+      borderRadius: 26,
+      backgroundColor: theme.backgroundSelected,
     },
     top: {
       flexDirection: 'row',
@@ -127,21 +125,23 @@ const createStyles = (theme: Theme) =>
     icon: {
       width: 40,
       height: 40,
-      borderRadius: 12,
+      borderRadius: 20,
       justifyContent: 'center',
       alignItems: 'center',
-      backgroundColor: theme.secondaryContainer + '66',
+      backgroundColor: theme.primary,
     },
     text: {
       flex: 1,
       gap: 4,
     },
     title: {
-      fontSize: 16,
+      fontSize: 17,
+      lineHeight: 23,
       fontWeight: '700',
     },
     muted: {
-      fontSize: 13,
+      fontSize: 14,
+      lineHeight: 19,
       color: theme.textSecondary,
     },
     actions: {
@@ -151,13 +151,13 @@ const createStyles = (theme: Theme) =>
     button: {
       flex: 1,
       height: 44,
-      borderRadius: 12,
+      borderRadius: 22,
       justifyContent: 'center',
       alignItems: 'center',
     },
     decline: {
       borderWidth: 1,
-      borderColor: theme.surfaceContainerHigh,
+      borderColor: theme.outline,
     },
     declineText: {
       fontWeight: '600',

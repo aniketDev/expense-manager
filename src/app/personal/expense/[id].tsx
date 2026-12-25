@@ -43,13 +43,12 @@ export default function EditPersonalExpense() {
   }
 
   if (!expense) {
-    return <ModalLoadState title="Edit Expense" error={error} onRetry={load} />;
+    return <ModalLoadState title="Edit expense" error={error} onRetry={load} />;
   }
 
   return (
     <ExpenseForm
-      title="Edit Expense"
-      submitLabel="Save Changes"
+      title="Edit expense"
       initialValues={{
         amount: formatAmountInput(expense.amount),
         categoryId: expense.category_id,

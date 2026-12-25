@@ -21,7 +21,7 @@ export function OfflineNotice() {
 
   return (
     <View
-      style={[styles.wrap, { bottom: insets.bottom + 96 }]}
+      style={[styles.wrap, { bottom: insets.bottom + 108 }]}
       pointerEvents="none"
       accessibilityLiveRegion="polite"
       accessibilityRole="alert"

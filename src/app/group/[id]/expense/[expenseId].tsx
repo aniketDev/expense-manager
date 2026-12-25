@@ -16,7 +16,7 @@ export default function EditGroupExpense() {
   if (!group.group || !group.userId || !expense) {
     return (
       <ModalLoadState
-        title="Edit Expense"
+        title="Edit expense"
         error={group.error ?? error}
         onRetry={() => {
           group.reload();
@@ -28,7 +28,7 @@ export default function EditGroupExpense() {
   if (expense.created_by !== group.userId && !group.isOwner) {
     return (
       <ModalLoadState
-        title="Edit Expense"
+        title="Edit expense"
         error="Only the person who added this expense, or the group's creator, can change it."
         onRetry={reload}
       />
@@ -59,8 +59,7 @@ export default function EditGroupExpense() {
 
   return (
     <GroupExpenseForm
-      title="Edit Expense"
-      submitLabel="Save Changes"
+      title="Edit expense"
       group={group.group}
       userId={group.userId}
       expense={expense}

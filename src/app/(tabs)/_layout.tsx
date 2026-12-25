@@ -1,24 +1,17 @@
-import { NativeTabs } from 'expo-router/native-tabs';
+import { Tabs } from 'expo-router/js-tabs';
 
-import { useTheme } from '@/hooks/use-theme';
+import { TabBar } from '@/components/tab-bar';
 
 export default function TabsLayout() {
-  const theme = useTheme();
-
   return (
-    <NativeTabs
-      backgroundColor={theme.background}
-      indicatorColor={theme.backgroundElement}
-      labelStyle={{ selected: { color: theme.text } }}
+    <Tabs
+      tabBar={(props) => <TabBar {...props} />}
+      screenOptions={{ headerShown: false, animation: 'fade' }}
     >
-      <NativeTabs.Trigger name="(home)">
-        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="house.fill" md="home" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="profile">
-        <NativeTabs.Trigger.Label>Profile</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="person.fill" md="person" />
-      </NativeTabs.Trigger>
-    </NativeTabs>
+      <Tabs.Screen name="(home)" />
+      <Tabs.Screen name="expenses" />
+      <Tabs.Screen name="insights" />
+      <Tabs.Screen name="groups" />
+    </Tabs>
   );
 }

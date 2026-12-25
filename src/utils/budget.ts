@@ -6,18 +6,23 @@ export function toBudgetPeriod(month: string) {
   return { year: Number(month.slice(0, 4)), month: Number(month.slice(5, 7)) };
 }
 
-/** Green under 75%, amber from 75% up to the limit, red over it. */
+/** `under` below 75% of the limit, `near` from there up to it, then `over`. */
 export function getBudgetStatus(spent: number, limit: number) {
   if (spent > limit) return 'over';
   return spent >= limit * 0.75 ? 'near' : 'under';
 }
 
-export function getBudgetColor(theme: Theme, spent: number, limit: number) {
+/** For bars only, since text in these colours is hard to read; use `theme.error` for text. */
+export function getBudgetBarColor(theme: Theme, spent: number, limit: number) {
   const status = getBudgetStatus(spent, limit);
-  return status === 'over' ? theme.error : status === 'near' ? theme.warning : theme.secondary;
+  return status === 'over'
+    ? theme.budgetOver
+    : status === 'near'
+      ? theme.budgetNear
+      : theme.budgetUnder;
 }
 
-/** "₹700.00 left" or "₹50.00 over". */
+/** "₹700 left" or "₹50 over". */
 export function describeBudget(spent: number, limit: number) {
   return spent > limit
     ? `${formatCurrency(spent - limit)} over`

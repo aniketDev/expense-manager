@@ -37,7 +37,9 @@ export function ExpenseList({ expenses, ...props }: Props) {
           {formatDayLabel(section.day)}
         </ThemedText>
       )}
-      ItemSeparatorComponent={() => <View style={styles.separator} />}
+      ItemSeparatorComponent={() => (
+        <View style={[styles.separator, { backgroundColor: theme.surfaceContainerHigh }]} />
+      )}
       stickySectionHeadersEnabled={false}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
@@ -55,9 +57,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     marginTop: 24,
-    marginBottom: 12,
+    marginBottom: 4,
   },
   separator: {
-    height: 12,
+    height: 1,
   },
 });

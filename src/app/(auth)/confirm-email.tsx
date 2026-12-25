@@ -55,14 +55,14 @@ export default function ConfirmEmail() {
 
   return (
     <AuthForm
-      icon="mark-email-read"
-      title="Confirm Your Email"
+      scene="letter"
+      title="Confirm your email"
       subtitle={`We've emailed a code to ${email}. Check your spam folder if it isn't there.`}
       submitLabel="Confirm"
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
       switchPrompt="Wrong email?"
-      switchLabel="Sign Up Again"
+      switchLabel="Start again"
       switchHref="/signup"
     >
       <FormInput
@@ -82,7 +82,7 @@ export default function ConfirmEmail() {
         accessibilityRole="button"
         hitSlop={8}
       >
-        <ThemedText style={[styles.resendText, { color: theme.primary }]}>
+        <ThemedText style={[styles.resendText, { color: theme.accent }]}>
           {isResending ? 'Sending…' : 'Send a new code'}
         </ThemedText>
       </TouchableOpacity>

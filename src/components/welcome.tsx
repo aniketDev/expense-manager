@@ -1,8 +1,7 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
-import { useRef, useState, type ComponentProps } from 'react';
+import { useRef, useState } from 'react';
 import {
-  Image,
   ScrollView,
+  StatusBar,
   StyleSheet,
   TouchableOpacity,
   View,
@@ -11,42 +10,45 @@ import {
   type ScrollViewInstance,
   type NativeSyntheticEvent,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BirdScene, type Scene } from '@/components/bird-scene';
 import { ThemedText } from '@/components/themed-text';
+import { RaisedButton } from '@/components/ui/RaisedButton';
+import { WaveEdge } from '@/components/ui/WaveEdge';
 import { APP_NAME, TAGLINE } from '@/constants/brand';
-import type { Theme } from '@/constants/theme';
+import { Fonts, type Theme } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type Slide = {
   title: string;
   text: string;
-  /** The app icon when left out. */
-  icon?: ComponentProps<typeof MaterialIcons>['name'];
+  scene: Scene;
 };
 
 const SLIDES: Slide[] = [
   {
+    scene: 'nest',
     title: `Welcome to ${APP_NAME}`,
     text: `${TAGLINE}. Note what you spend in seconds and see where your money goes.`,
   },
   {
-    icon: 'savings',
+    scene: 'coins',
     title: 'Budgets that keep you on track',
     text: 'Set a monthly budget overall or for each category, and get a heads-up before you go over.',
   },
   {
-    icon: 'insights',
+    scene: 'ring',
     title: 'See the bigger picture',
     text: 'Spending by category, month-by-month trends and comparisons with last month.',
   },
   {
-    icon: 'groups',
+    scene: 'flock',
     title: 'Share costs with others',
     text: 'Create a group for your home or a trip, split expenses any way you like and settle up.',
   },
   {
-    icon: 'lock',
+    scene: 'house',
     title: 'No account needed',
     text: 'Start right away. Your expenses stay on this phone and work offline. Sign in any time to keep them safe in your account and to use groups.',
   },
@@ -61,7 +63,9 @@ type Props = {
 export function Welcome({ onDone }: Props) {
   const theme = useTheme();
   const styles = createStyles(theme);
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const bandHeight = height * (height < 740 ? 0.4 : 0.48);
   const scroller = useRef<ScrollViewInstance>(null);
   const [page, setPage] = useState(0);
   const isLast = page === SLIDES.length - 1;
@@ -76,8 +80,14 @@ export function Welcome({ onDone }: Props) {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.top}>
+    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+      {/* The band is pale in both modes, so the status bar needs dark icons. */}
+      <StatusBar barStyle="dark-content" />
+      {/* Stays still while the pages move over it. */}
+      <View style={[styles.band, { height: bandHeight }]}>
+        <WaveEdge />
+      </View>
+      <View style={[styles.top, { top: insets.top }]}>
         {!isLast && (
           <TouchableOpacity
             onPress={() => goTo(SLIDES.length - 1)}
@@ -96,7 +106,7 @@ export function Welcome({ onDone }: Props) {
         showsHorizontalScrollIndicator={false}
         onMomentumScrollEnd={handleScroll}
       >
-        {SLIDES.map(({ title, text, icon }, index) => (
+        {SLIDES.map(({ title, text, scene }, index) => (
           <View
             key={title}
             style={[styles.slide, { width }]}
@@ -104,17 +114,9 @@ export function Welcome({ onDone }: Props) {
             accessibilityLabel={`${title}. ${text}`}
             accessibilityHint={`Page ${index + 1} of ${SLIDES.length}`}
           >
-            {icon ? (
-              <View style={styles.iconCircle}>
-                <MaterialIcons name={icon} size={72} color={theme.iconAccent} />
-              </View>
-            ) : (
-              <Image
-                source={require('@/assets/images/icon.png')}
-                style={styles.appIcon}
-                accessibilityIgnoresInvertColors
-              />
-            )}
+            <View style={[styles.picture, { height: bandHeight, paddingTop: insets.top + 24 }]}>
+              <BirdScene scene={scene} width={Math.min(width * 0.72, bandHeight * 0.75)} />
+            </View>
             <ThemedText style={styles.title}>{title}</ThemedText>
             <ThemedText style={styles.text}>{text}</ThemedText>
           </View>
@@ -128,13 +130,10 @@ export function Welcome({ onDone }: Props) {
           ))}
         </View>
 
-        <TouchableOpacity
-          style={styles.primary}
+        <RaisedButton
+          label={isLast ? 'Get started' : 'Next'}
           onPress={() => (isLast ? onDone(false) : goTo(page + 1))}
-          accessibilityRole="button"
-        >
-          <ThemedText style={styles.primaryText}>{isLast ? 'Get started' : 'Next'}</ThemedText>
-        </TouchableOpacity>
+        />
         <TouchableOpacity
           style={[styles.secondary, !isLast && styles.hidden]}
           onPress={() => onDone(true)}
@@ -156,42 +155,38 @@ const createStyles = (theme: Theme) =>
       flex: 1,
       backgroundColor: theme.background,
     },
+    band: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      backgroundColor: theme.hero,
+    },
     top: {
+      position: 'absolute',
+      right: 24,
+      zIndex: 1,
       height: 48,
-      paddingHorizontal: 24,
-      alignItems: 'flex-end',
       justifyContent: 'center',
     },
     skip: {
       fontSize: 16,
       fontWeight: '600',
-      color: theme.textSecondary,
+      color: theme.onHero,
     },
     slide: {
-      flex: 1,
+      paddingHorizontal: 32,
+      gap: 12,
+    },
+    picture: {
       alignItems: 'center',
       justifyContent: 'center',
-      paddingHorizontal: 36,
-      gap: 20,
-    },
-    appIcon: {
-      width: 148,
-      height: 148,
-      borderRadius: 36,
-      marginBottom: 12,
-    },
-    iconCircle: {
-      width: 148,
-      height: 148,
-      borderRadius: 74,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginBottom: 12,
-      backgroundColor: theme.backgroundElement,
+      paddingBottom: 30,
     },
     title: {
-      fontSize: 26,
-      lineHeight: 34,
+      fontFamily: Fonts.heading,
+      fontSize: 28,
+      lineHeight: 38,
       fontWeight: '700',
       textAlign: 'center',
     },
@@ -220,19 +215,7 @@ const createStyles = (theme: Theme) =>
     },
     dotActive: {
       width: 24,
-      backgroundColor: theme.primary,
-    },
-    primary: {
-      height: 56,
-      borderRadius: 16,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: theme.primary,
-    },
-    primaryText: {
-      fontSize: 17,
-      fontWeight: '700',
-      color: theme.onPrimary,
+      backgroundColor: theme.accent,
     },
     secondary: {
       height: 48,
@@ -242,7 +225,7 @@ const createStyles = (theme: Theme) =>
     secondaryText: {
       fontSize: 15,
       fontWeight: '700',
-      color: theme.primary,
+      color: theme.accent,
     },
     hidden: {
       opacity: 0,

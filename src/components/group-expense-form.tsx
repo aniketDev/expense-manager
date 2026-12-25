@@ -1,25 +1,25 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useRouter } from 'expo-router';
+import { useEffect, useRef } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import {
-  ActivityIndicator,
   Alert,
   StyleSheet,
   TextInput,
   TouchableOpacity,
   View,
+  type ScrollViewInstance,
 } from 'react-native';
 import { z } from 'zod';
 
-import { CategoryPicker } from '@/components/category-picker';
-import { FormScreen } from '@/components/form-screen';
+import { CategoryField } from '@/components/category-field';
+import { AmountFormScreen } from '@/components/amount-form-screen';
 import { ThemedText } from '@/components/themed-text';
 import { Avatar } from '@/components/ui/Avatar';
 import { Chip } from '@/components/ui/Chip';
-import { DateField } from '@/components/ui/DateField';
-import { FormInput } from '@/components/ui/FormInput';
-import type { Theme } from '@/constants/theme';
+import { NoteInput } from '@/components/ui/NoteInput';
+import { Fonts, type Theme } from '@/constants/theme';
 import { useGroupCategories } from '@/hooks/use-group-categories';
 import type { GroupExpense } from '@/hooks/use-group-expenses';
 import type { Group, GroupMember } from '@/hooks/use-groups';
@@ -170,7 +170,6 @@ function initialValues(
 
 type Props = {
   title: string;
-  submitLabel: string;
   group: Group;
   userId: string;
   /** The expense being edited. Only read on the first render. */
@@ -179,10 +178,11 @@ type Props = {
 };
 
 /** Full-screen form for adding or editing a group expense and how it is split. Closes itself after saving. */
-export function GroupExpenseForm({ title, submitLabel, group, userId, expense, onDelete }: Props) {
+export function GroupExpenseForm({ title, group, userId, expense, onDelete }: Props) {
   const theme = useTheme();
   const styles = createStyles(theme);
   const router = useRouter();
+  const scroller = useRef<ScrollViewInstance>(null);
   const {
     categories,
     error: categoriesError,
@@ -196,14 +196,15 @@ export function GroupExpenseForm({ title, submitLabel, group, userId, expense, o
     handleSubmit,
     setError,
     clearErrors,
-    formState: { isSubmitting, errors },
+    setValue,
+    formState: { isSubmitting, isSubmitted, submitCount, errors },
   } = useForm({
     resolver: zodResolver(schema),
     defaultValues: initialValues(group, myMemberId, expense),
   });
-  const [amount, splitType, included, exact, percent] = useWatch({
+  const [amount, splitType, included, exact, percent, date, categoryId] = useWatch({
     control,
-    name: ['amount', 'splitType', 'included', 'exact', 'percent'],
+    name: ['amount', 'splitType', 'included', 'exact', 'percent', 'date', 'categoryId'],
   });
   const preview = previewShares({ amount, splitType, included, exact, percent }, members);
 
@@ -241,70 +242,42 @@ export function GroupExpenseForm({ title, submitLabel, group, userId, expense, o
     router.back();
   });
 
+  // The split is at the end of the form, so bring what is wrong with it into view.
+  const splitError = errors.root?.split?.message;
+  useEffect(() => {
+    if (splitError) scroller.current?.scrollToEnd();
+  }, [splitError, submitCount]);
+
   const nameOf = (member: GroupMember) => (member.user_id === userId ? 'You' : member.display_name);
 
   return (
-    <FormScreen
+    <AmountFormScreen
       title={title}
-      submitLabel={submitLabel}
+      initialAmount={expense ? formatAmountInput(expense.amount) : ''}
+      onAmountChange={(amount) => {
+        clearErrors('root.split');
+        setValue('amount', amount, { shouldValidate: isSubmitted });
+      }}
+      amountError={errors.amount?.message}
+      date={date}
+      onDateChange={(date) => setValue('date', date)}
+      categoryIcon={categories?.find(({ id }) => id === categoryId)?.icon}
+      isLong
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
+      deleteLabel="Delete expense"
       onDelete={onDelete}
+      scrollRef={scroller}
     >
-      <FormInput
-        control={control}
-        name="amount"
-        label="Amount"
-        icon="currency-rupee"
-        placeholder="0.00"
-        keyboardType="decimal-pad"
-      />
-      <Controller
+      <NoteInput control={control} name="title" placeholder="e.g. Dinner at the beach" />
+
+      <CategoryField
         control={control}
         name="categoryId"
-        render={({ field, fieldState: { error } }) => (
-          <View style={styles.section}>
-            <ThemedText style={styles.label}>Category</ThemedText>
-            {categories ? (
-              <CategoryPicker
-                categories={categories}
-                value={field.value}
-                onChange={field.onChange}
-              />
-            ) : categoriesError ? (
-              <TouchableOpacity onPress={reloadCategories} accessibilityRole="button">
-                <ThemedText style={styles.error}>
-                  Could not load categories. Tap to try again.
-                </ThemedText>
-              </TouchableOpacity>
-            ) : (
-              <ActivityIndicator color={theme.primary} />
-            )}
-            {error && <ThemedText style={styles.error}>{error.message}</ThemedText>}
-          </View>
-        )}
-      />
-
-      <Controller
-        control={control}
-        name="date"
-        render={({ field }) => (
-          <DateField
-            label="Date"
-            value={field.value}
-            onChange={field.onChange}
-            maximumDate={new Date()}
-          />
-        )}
-      />
-
-      <FormInput
-        control={control}
-        name="title"
-        label="Title (optional)"
-        icon="title"
-        placeholder="e.g. Dinner at the beach"
-        maxLength={100}
+        categories={categories}
+        loadError={categoriesError}
+        onRetry={reloadCategories}
+        onAdd={() => router.push(`/group/${group.id}/add-category`)}
       />
 
       <Controller
@@ -452,11 +425,9 @@ export function GroupExpenseForm({ title, submitLabel, group, userId, expense, o
             </ThemedText>
           )}
         </View>
-        {errors.root?.split && (
-          <ThemedText style={styles.error}>{errors.root.split.message}</ThemedText>
-        )}
+        {splitError && <ThemedText style={styles.error}>{splitError}</ThemedText>}
       </View>
-    </FormScreen>
+    </AmountFormScreen>
   );
 }
 
@@ -522,6 +493,7 @@ const createStyles = (theme: Theme) =>
       backgroundColor: theme.backgroundSelected,
     },
     shareText: {
+      fontFamily: Fonts.body,
       flex: 1,
       height: '100%',
       fontSize: 16,

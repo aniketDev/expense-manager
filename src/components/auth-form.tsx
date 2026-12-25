@@ -1,22 +1,27 @@
 import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { Link, useRouter, type Href } from 'expo-router';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
   ScrollView,
+  StatusBar,
   StyleSheet,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BirdScene, type Scene } from '@/components/bird-scene';
 import { ThemedText } from '@/components/themed-text';
+import { RaisedButton } from '@/components/ui/RaisedButton';
+import { WaveEdge } from '@/components/ui/WaveEdge';
+import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props = {
-  icon: ComponentProps<typeof MaterialIcons>['name'];
+  scene: Scene;
   title: string;
   subtitle: string;
   submitLabel: string;
@@ -30,7 +35,7 @@ type Props = {
 
 /** Shared layout for the signed-out screens. */
 export function AuthForm({
-  icon,
+  scene,
   title,
   subtitle,
   submitLabel,
@@ -43,144 +48,115 @@ export function AuthForm({
 }: Props) {
   const theme = useTheme();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
-      {/* Signing in is optional, so the app is always one tap away. */}
-      <TouchableOpacity
-        style={styles.close}
-        onPress={() => router.dismissTo('/')}
-        accessibilityRole="button"
-        accessibilityLabel="Close"
-        hitSlop={12}
+    <KeyboardAvoidingView
+      style={[styles.screen, { backgroundColor: theme.background }]}
+      behavior="padding"
+    >
+      {/* The band is pale in both modes, so the status bar needs dark icons. */}
+      <StatusBar barStyle="dark-content" />
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        bounces={false}
       >
-        <MaterialIcons name="close" size={26} color={theme.text} />
-      </TouchableOpacity>
-      <KeyboardAvoidingView
-        style={styles.container}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View style={styles.header}>
-            <View style={[styles.iconContainer, { backgroundColor: theme.primary + '1A' }]}>
-              <MaterialIcons name={icon} size={40} color={theme.primary} />
-            </View>
-            <ThemedText style={styles.title}>{title}</ThemedText>
-            <ThemedText style={styles.subtitle}>{subtitle}</ThemedText>
+        <View style={[styles.band, { paddingTop: insets.top + 24, backgroundColor: theme.hero }]}>
+          <WaveEdge />
+          <Animated.View entering={FadeInDown.duration(300)}>
+            <BirdScene scene={scene} width={Math.min(210, height * 0.23)} />
+          </Animated.View>
+          {/* Signing in is optional, so the app is always one tap away. */}
+          <TouchableOpacity
+            style={[styles.close, { top: insets.top + 6 }]}
+            onPress={() => router.dismissTo('/')}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+          >
+            <MaterialIcons name="close" size={26} color={theme.onHero} />
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.form}>
+          <View>
+            <ThemedText style={styles.title} accessibilityRole="header">
+              {title}
+            </ThemedText>
+            <ThemedText style={{ color: theme.textSecondary }}>{subtitle}</ThemedText>
           </View>
 
-          <View style={styles.form}>
-            {children}
+          {children}
 
-            <TouchableOpacity
-              style={[
-                styles.submitButton,
-                { backgroundColor: theme.primary, shadowColor: theme.primary },
-              ]}
-              onPress={onSubmit}
-              disabled={isSubmitting}
-              accessibilityRole="button"
-            >
-              {isSubmitting ? (
-                <ActivityIndicator color={theme.onPrimary} />
-              ) : (
-                <ThemedText style={[styles.submitText, { color: theme.onPrimary }]}>
-                  {submitLabel}
-                </ThemedText>
-              )}
-            </TouchableOpacity>
+          <View style={styles.submit}>
+            <RaisedButton label={submitLabel} onPress={onSubmit} isBusy={isSubmitting} />
+          </View>
 
-            <Link href={switchHref} dismissTo style={styles.switchLink}>
-              <ThemedText style={styles.switchText}>
-                {switchPrompt}{' '}
-                <ThemedText style={[styles.switchLabel, { color: theme.primary }]}>
-                  {switchLabel}
-                </ThemedText>
+          <Link href={switchHref} dismissTo style={styles.switchLink}>
+            <ThemedText style={styles.switchText}>
+              {switchPrompt}{' '}
+              <ThemedText style={[styles.switchText, styles.switchLabel, { color: theme.accent }]}>
+                {switchLabel}
               </ThemedText>
-            </Link>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+            </ThemedText>
+          </Link>
+        </View>
+      </ScrollView>
+      {/* Keeps the form from scrolling under the clock. */}
+      <View style={[styles.statusBar, { height: insets.top, backgroundColor: theme.hero }]} />
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
+  screen: {
     flex: 1,
-    paddingHorizontal: 24,
+  },
+  band: {
+    alignItems: 'center',
+    paddingBottom: 36,
+  },
+  statusBar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
   },
   close: {
-    alignSelf: 'flex-start',
-    marginTop: 8,
-    padding: 4,
-  },
-  container: {
-    flex: 1,
-    width: '100%',
-    maxWidth: 400,
-    alignSelf: 'center',
-  },
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingVertical: 24,
-  },
-  header: {
-    marginBottom: 40,
+    position: 'absolute',
+    left: 12,
+    width: 44,
+    height: 44,
     alignItems: 'center',
-  },
-  iconContainer: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
     justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 24,
-  },
-  title: {
-    fontSize: 32,
-    lineHeight: 40,
-    fontWeight: 'bold',
-    marginBottom: 8,
-    letterSpacing: 0.5,
-  },
-  subtitle: {
-    opacity: 0.6,
-    textAlign: 'center',
   },
   form: {
-    gap: 20,
+    width: '100%',
+    maxWidth: 448,
+    alignSelf: 'center',
+    paddingHorizontal: 24,
+    paddingTop: 4,
+    gap: 18,
   },
-  submitButton: {
-    height: 56,
-    borderRadius: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 8,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 5,
+  title: {
+    fontFamily: Fonts.heading,
+    fontSize: 32,
+    lineHeight: 44,
+    fontWeight: '700',
   },
-  submitText: {
-    fontSize: 17,
-    fontWeight: 'bold',
-    letterSpacing: 0.5,
+  submit: {
+    marginTop: 4,
   },
   switchLink: {
     alignSelf: 'center',
-    marginTop: 4,
+    paddingVertical: 12,
   },
   switchText: {
-    fontSize: 14,
+    fontSize: 15,
   },
   switchLabel: {
-    fontSize: 14,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
 });

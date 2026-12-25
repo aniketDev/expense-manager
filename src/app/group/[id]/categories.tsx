@@ -1,4 +1,3 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -15,13 +14,14 @@ import { ThemedText } from '@/components/themed-text';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { REORDER_ROW_HEIGHT, ReorderableList } from '@/components/ui/ReorderableList';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { getCategoryIcon } from '@/constants/category-icons';
+import { CategoryIcon } from '@/components/category-icon';
 import type { Theme } from '@/constants/theme';
 import { useGroupCategories, type GroupCategory } from '@/hooks/use-group-categories';
 import { useGroupActivity } from '@/hooks/use-group-expenses';
 import { useGroup } from '@/hooks/use-groups';
 import { useLiveReload } from '@/hooks/use-live-reload';
 import { useTheme } from '@/hooks/use-theme';
+import { getBudgetBarColor } from '@/utils/budget';
 import { saveGroupCategoryOrder } from '@/utils/category-order';
 import { formatCurrency } from '@/utils/format';
 import { spentByCategory, spentLabel } from '@/utils/group-spending';
@@ -92,7 +92,7 @@ export default function GroupCategories() {
         )}
 
         {!categories ? (
-          !error && <ActivityIndicator style={styles.loading} color={theme.primary} />
+          !error && <ActivityIndicator style={styles.loading} color={theme.accent} />
         ) : (
           <>
             <View style={styles.toolbar}>
@@ -116,11 +116,9 @@ export default function GroupCategories() {
                 getLabel={({ name }) => name}
                 onReorder={(next) => handleReorder(categories, next)}
                 onDragActiveChange={setIsDragging}
-                renderItem={({ name, icon, color }) => (
+                renderItem={({ name, icon }) => (
                   <View style={[styles.row, styles.reorderRow]}>
-                    <View style={[styles.icon, { backgroundColor: color + '33' }]}>
-                      <MaterialIcons name={getCategoryIcon(icon)} size={22} color={theme.text} />
-                    </View>
+                    <CategoryIcon name={icon} size={38} />
                     <ThemedText style={styles.name} numberOfLines={1}>
                       {name}
                     </ThemedText>
@@ -128,7 +126,7 @@ export default function GroupCategories() {
                 )}
               />
             ) : (
-              categories.map(({ id: categoryId, name, icon, color, budget_amount }) => {
+              categories.map(({ id: categoryId, name, icon, budget_amount }) => {
                 const amount = spent?.get(categoryId) ?? 0;
                 const isOver = !!budget_amount && amount > budget_amount;
                 return (
@@ -139,9 +137,7 @@ export default function GroupCategories() {
                     accessibilityRole="button"
                     accessibilityHint="Edit, set a budget for, or delete this category"
                   >
-                    <View style={[styles.icon, { backgroundColor: color + '33' }]}>
-                      <MaterialIcons name={getCategoryIcon(icon)} size={22} color={theme.text} />
-                    </View>
+                    <CategoryIcon name={icon} size={38} />
                     <View style={styles.details}>
                       <View style={styles.line}>
                         <ThemedText style={styles.name} numberOfLines={1}>
@@ -155,7 +151,7 @@ export default function GroupCategories() {
                         <>
                           <ProgressBar
                             percent={(amount / budget_amount) * 100}
-                            color={isOver ? theme.error : theme.progressFillGroup}
+                            color={getBudgetBarColor(theme, amount, budget_amount)}
                             trackColor={theme.progressBackgroundGroup}
                           />
                           <ThemedText style={[styles.budget, isOver && styles.over]}>
