@@ -9,12 +9,11 @@ import { FormScreen } from '@/components/form-screen';
 import { ModalLoadState } from '@/components/modal-load-state';
 import { ThemedText } from '@/components/themed-text';
 import { FormInput } from '@/components/ui/FormInput';
-import { useAuthContext } from '@/hooks/use-auth-context';
 import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
+import { usePersonalStore } from '@/hooks/use-personal-store';
 import { amountSchema, formatAmountInput, parseAmount } from '@/utils/amount';
-import { BUDGET_CONFLICT_COLUMNS, toBudgetPeriod } from '@/utils/budget';
+import { toBudgetPeriod } from '@/utils/budget';
 import { formatMonth } from '@/utils/date';
-import { supabase } from '@/utils/supabase';
 
 const budgetSchema = z.object({ amount: amountSchema });
 
@@ -25,34 +24,25 @@ export default function SetBudget() {
   const { month, category } = useLocalSearchParams<{ month: string; category: string }>();
   const categoryId = category === 'overall' ? null : category;
   const period = toBudgetPeriod(month);
+  const store = usePersonalStore();
   const [target, setTarget] = useState<Target | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    let budgetQuery = supabase
-      .from('budgets')
-      .select('id, amount')
-      .eq('period', 'monthly')
-      .match(toBudgetPeriod(month));
-    budgetQuery = categoryId
-      ? budgetQuery.eq('category_id', categoryId)
-      : budgetQuery.is('category_id', null);
-
     const [budgetResult, categoryResult] = await Promise.all([
-      budgetQuery.maybeSingle(),
-      categoryId
-        ? supabase.from('categories').select('name').eq('id', categoryId).maybeSingle()
-        : { data: { name: 'Overall' }, error: null },
+      store.monthBudgets(month),
+      categoryId ? store.getCategory(categoryId) : { data: { name: 'Overall' }, error: null },
     ]);
 
     const loadError = budgetResult.error ?? categoryResult.error;
-    if (!loadError && categoryResult.data) {
-      setTarget({ name: categoryResult.data.name, budget: budgetResult.data });
+    if (!loadError && budgetResult.data && categoryResult.data) {
+      const budget = budgetResult.data.find((budget) => budget.category_id === categoryId);
+      setTarget({ name: categoryResult.data.name, budget: budget ?? null });
     }
     setError(
       loadError?.message ?? (categoryResult.data ? null : 'This category no longer exists.'),
     );
-  }, [month, categoryId]);
+  }, [store, month, categoryId]);
 
   useLoadOnFocus(load);
 
@@ -73,7 +63,7 @@ function BudgetForm({
   target: Target;
 }) {
   const router = useRouter();
-  const { session } = useAuthContext();
+  const store = usePersonalStore();
   const {
     control,
     handleSubmit,
@@ -84,16 +74,7 @@ function BudgetForm({
   });
 
   const onSubmit = handleSubmit(async ({ amount }) => {
-    const { error } = await supabase.from('budgets').upsert(
-      {
-        user_id: session!.user.id,
-        category_id: categoryId,
-        amount: parseAmount(amount),
-        period: 'monthly',
-        ...toBudgetPeriod(month),
-      },
-      { onConflict: BUDGET_CONFLICT_COLUMNS },
-    );
+    const { error } = await store.setBudget(month, categoryId, parseAmount(amount));
     if (error) {
       Alert.alert('Could not save budget', error.message);
       return;
@@ -102,7 +83,7 @@ function BudgetForm({
   });
 
   async function removeBudget() {
-    const { error } = await supabase.from('budgets').delete().eq('id', budget!.id);
+    const { error } = await store.deleteBudget(budget!.id);
     if (error) {
       Alert.alert('Could not remove budget', error.message);
       return;

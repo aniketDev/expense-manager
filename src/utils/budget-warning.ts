@@ -1,9 +1,9 @@
 import { Alert } from 'react-native';
 
+import type { PersonalStore } from '@/data/personal/types';
 import { addMonths, formatMonth } from '@/utils/date';
 import { formatCurrency } from '@/utils/format';
 import { supabase } from '@/utils/supabase';
-import { toBudgetPeriod } from '@/utils/budget';
 import { fromPaise, toPaise } from '@/utils/split';
 
 /**
@@ -11,39 +11,34 @@ import { fromPaise, toPaise } from '@/utils/split';
  * Says nothing if a budget was already exceeded before, or if anything fails to load.
  */
 export async function warnIfOverBudget(
-  userId: string,
+  store: PersonalStore,
   expense: { amount: number; category_id: string; expense_date: string },
 ) {
   const month = `${expense.expense_date.slice(0, 7)}-01`;
 
-  const { data: budgets } = await supabase
-    .from('budgets')
-    .select('category_id, amount, category:categories(name)')
-    .eq('user_id', userId)
-    .eq('period', 'monthly')
-    .match(toBudgetPeriod(month))
-    .or(`category_id.is.null,category_id.eq.${expense.category_id}`);
+  const { data: allBudgets } = await store.monthBudgets(month);
+  const budgets = allBudgets?.filter(
+    ({ category_id }) => !category_id || category_id === expense.category_id,
+  );
   if (!budgets?.length) return;
 
-  const { data: expenses } = await supabase
-    .from('expenses')
-    .select('amount, category_id')
-    .eq('user_id', userId)
-    .gte('expense_date', month)
-    .lt('expense_date', addMonths(month, 1));
+  const { data: expenses } = await store.monthExpenses(month);
   if (!expenses) return;
 
   const messages = budgets.flatMap((budget) => {
-    const spent = expenses
-      .filter(({ category_id }) => !budget.category_id || category_id === budget.category_id)
-      .reduce((sum, { amount }) => sum + amount, 0);
+    const inBudget = expenses.filter(
+      ({ category }) => !budget.category_id || category.id === budget.category_id,
+    );
+    const spent = fromPaise(inBudget.reduce((sum, { amount }) => sum + toPaise(amount), 0));
     const wasUnder = spent - expense.amount <= budget.amount;
     if (spent <= budget.amount || !wasUnder) return [];
 
     const over = formatCurrency(spent - budget.amount);
     const limit = formatCurrency(budget.amount);
-    return budget.category
-      ? [`${budget.category.name} is now ${over} over its ${limit} budget.`]
+    // The new expense is in this category, so its name is in the list.
+    const name = budget.category_id && inBudget[0]?.category.name;
+    return name
+      ? [`${name} is now ${over} over its ${limit} budget.`]
       : [`You are now ${over} over your overall ${limit} budget.`];
   });
 

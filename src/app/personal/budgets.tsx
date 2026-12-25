@@ -17,26 +17,20 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { getCategoryIcon } from '@/constants/category-icons';
 import type { Theme } from '@/constants/theme';
-import { useAuthContext } from '@/hooks/use-auth-context';
 import { useBudgets } from '@/hooks/use-budgets';
 import { useCategories } from '@/hooks/use-categories';
 import { useMonthlyExpenses } from '@/hooks/use-monthly-expenses';
+import { usePersonalStore } from '@/hooks/use-personal-store';
 import { useTheme } from '@/hooks/use-theme';
-import {
-  BUDGET_CONFLICT_COLUMNS,
-  describeBudget,
-  getBudgetColor,
-  toBudgetPeriod,
-} from '@/utils/budget';
+import { describeBudget, getBudgetColor } from '@/utils/budget';
 import { addMonths, formatMonth, getCurrentMonth } from '@/utils/date';
 import { formatCurrency } from '@/utils/format';
-import { supabase } from '@/utils/supabase';
 
 export default function Budgets() {
   const theme = useTheme();
   const styles = createStyles(theme);
   const router = useRouter();
-  const { session } = useAuthContext();
+  const store = usePersonalStore();
   const [month, setMonth] = useState(getCurrentMonth);
   const previousMonth = addMonths(month, -1);
 
@@ -72,19 +66,9 @@ export default function Budgets() {
   }
 
   async function copyPreviousBudgets() {
-    if (!session || !previousBudgets) return;
+    if (!previousBudgets) return;
     setIsCopying(true);
-    const { error } = await supabase.from('budgets').upsert(
-      previousBudgets.map(({ category_id, amount }) => ({
-        user_id: session.user.id,
-        category_id,
-        amount,
-        period: 'monthly',
-        ...toBudgetPeriod(month),
-      })),
-      // Keep any budget already set for this month.
-      { onConflict: BUDGET_CONFLICT_COLUMNS, ignoreDuplicates: true },
-    );
+    const { error } = await store.copyBudgets(month, previousBudgets);
     setIsCopying(false);
     if (error) Alert.alert('Could not copy budgets', error.message);
     reloadBudgets();

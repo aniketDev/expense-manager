@@ -2,34 +2,32 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 
-import { ExpenseForm, type ExpenseFields } from '@/components/expense-form';
+import { ExpenseForm } from '@/components/expense-form';
 import { ModalLoadState } from '@/components/modal-load-state';
+import type { ExpenseFields } from '@/data/personal/types';
 import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
+import { usePersonalStore } from '@/hooks/use-personal-store';
 import { formatAmountInput } from '@/utils/amount';
 import { parseDateString } from '@/utils/date';
-import { supabase } from '@/utils/supabase';
 
 export default function EditPersonalExpense() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const store = usePersonalStore();
   const [expense, setExpense] = useState<ExpenseFields | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase
-      .from('expenses')
-      .select('amount, category_id, title, expense_date')
-      .eq('id', id)
-      .maybeSingle();
+    const { data, error } = await store.getExpense(id);
 
     if (data) setExpense(data);
     setError(error?.message ?? (data ? null : 'This expense no longer exists.'));
-  }, [id]);
+  }, [store, id]);
 
   useLoadOnFocus(load);
 
   async function deleteExpense() {
-    const { error } = await supabase.from('expenses').delete().eq('id', id);
+    const { error } = await store.deleteExpense(id);
     if (error) {
       Alert.alert('Could not delete expense', error.message);
       return;
@@ -56,12 +54,9 @@ export default function EditPersonalExpense() {
         amount: formatAmountInput(expense.amount),
         categoryId: expense.category_id,
         title: expense.title ?? '',
-        date: parseDateString(expense.expense_date!),
+        date: parseDateString(expense.expense_date),
       }}
-      // `single()` reports an error if the expense was deleted in the meantime.
-      onSave={(fields) =>
-        supabase.from('expenses').update(fields).eq('id', id).select('id').single()
-      }
+      onSave={(fields) => store.updateExpense(id, fields)}
       onDelete={confirmDelete}
     />
   );

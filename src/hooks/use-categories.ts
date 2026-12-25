@@ -1,33 +1,28 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
-import { useAuthContext } from '@/hooks/use-auth-context';
+import type { Category } from '@/data/personal/types';
 import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
-import type { Tables } from '@/types/database.types';
-import { supabase } from '@/utils/supabase';
+import { usePersonalStore } from '@/hooks/use-personal-store';
 
-export type Category = Pick<Tables<'categories'>, 'id' | 'name' | 'icon' | 'color'>;
+export type { Category } from '@/data/personal/types';
 
-/** The signed-in user's categories in their chosen order, reloaded whenever the screen gains focus. */
+/** The user's categories in their chosen order, reloaded whenever the screen gains focus. */
 export function useCategories() {
-  const { session } = useAuthContext();
-  const userId = session?.user.id;
+  const store = usePersonalStore();
   // `null` until the first successful load.
   const [categories, setCategories] = useState<Category[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const latestRequest = useRef(0);
 
   const reload = useCallback(async () => {
-    if (!userId) return;
-    const { data, error } = await supabase
-      .from('categories')
-      .select('id, name, icon, color')
-      .eq('user_id', userId)
-      .order('sort_order')
-      // New accounts start with every category at 0, so ties fall back to the name.
-      .order('name');
+    const request = ++latestRequest.current;
+    const { data, error } = await store.listCategories();
+    // A newer reload has started, so this response is out of date.
+    if (request !== latestRequest.current) return;
 
     if (data) setCategories(data);
     setError(error?.message ?? null);
-  }, [userId]);
+  }, [store]);
 
   useLoadOnFocus(reload);
 

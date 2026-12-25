@@ -1,9 +1,10 @@
 import type { PostgrestError } from '@supabase/supabase-js';
 import { useCallback, useRef, useState } from 'react';
 
-import { useAuthContext } from '@/hooks/use-auth-context';
-import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
+import type { PersonalStore } from '@/data/personal/types';
 import type { Category } from '@/hooks/use-categories';
+import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
+import { usePersonalStore } from '@/hooks/use-personal-store';
 import { addMonths } from '@/utils/date';
 import { supabase } from '@/utils/supabase';
 
@@ -17,24 +18,17 @@ export type SpendingEntry = {
 
 type Page = { data: SpendingEntry[] | null; count: number | null; error: PostgrestError | null };
 
-/** Whose spending: the signed-in user's own, or one group's. */
-type Source = { userId: string; groupId?: undefined } | { groupId: string; userId?: undefined };
+/** Whose spending: the user's own, or one group's. */
+type Source =
+  { store: PersonalStore; groupId?: undefined } | { groupId: string; store?: undefined };
 
-function fetchPage({ userId, groupId }: Source, from: string, to: string, offset: number) {
-  const query = groupId
-    ? supabase
-        .from('group_expenses')
-        .select('amount, expense_date, paid_by, category:group_categories(id, name, icon, color)', {
-          count: 'exact',
-        })
-        .eq('group_id', groupId)
-    : supabase
-        .from('expenses')
-        .select('amount, expense_date, category:categories(id, name, icon, color)', {
-          count: 'exact',
-        })
-        .eq('user_id', userId!);
-  return query
+function fetchGroupPage(groupId: string, from: string, to: string, offset: number) {
+  return supabase
+    .from('group_expenses')
+    .select('amount, expense_date, paid_by, category:group_categories(id, name, icon, color)', {
+      count: 'exact',
+    })
+    .eq('group_id', groupId)
     .gte('expense_date', from)
     .lt('expense_date', to)
     .order('expense_date')
@@ -44,9 +38,10 @@ function fetchPage({ userId, groupId }: Source, from: string, to: string, offset
 
 /** Loads every expense in the range, a page at a time, since the API caps rows per request. */
 async function fetchSpending(source: Source, from: string, to: string) {
+  if (source.store) return source.store.spending(from, to);
   const entries: SpendingEntry[] = [];
   for (;;) {
-    const { data, count, error } = await fetchPage(source, from, to, entries.length);
+    const { data, count, error } = await fetchGroupPage(source.groupId, from, to, entries.length);
     if (error || !data) return { data: null, error };
     entries.push(...data);
     if (data.length === 0 || entries.length >= (count ?? 0)) return { data: entries, error: null };
@@ -57,21 +52,19 @@ type Result = { key: string; entries: SpendingEntry[] | null; error: string | nu
 
 /**
  * Spending in `month` and the months before it, reloaded whenever the screen gains focus: the
- * signed-in user's personal spending, or a group's when `groupId` is given.
+ * user's personal spending, or a group's when `groupId` is given.
  *
  * @param month First day of the last month (`YYYY-MM-01`).
  * @param count How many months, including `month`.
  */
 export function useSpendingHistory(month: string, count: number, groupId?: string) {
-  const { session } = useAuthContext();
-  const userId = session?.user.id;
+  const store = usePersonalStore();
   const key = `${groupId ?? 'personal'}/${month}/${count}`;
   const [result, setResult] = useState<Result>({ key, entries: null, error: null });
   const latestRequest = useRef(0);
 
   const reload = useCallback(async () => {
-    const source: Source | null = groupId ? { groupId } : userId ? { userId } : null;
-    if (!source) return;
+    const source: Source = groupId ? { groupId } : { store };
     const request = ++latestRequest.current;
     const { data, error } = await fetchSpending(
       source,
@@ -87,7 +80,7 @@ export function useSpendingHistory(month: string, count: number, groupId?: strin
       entries: data ?? (previous.key === key ? previous.entries : null),
       error: error?.message ?? null,
     }));
-  }, [userId, groupId, month, count, key]);
+  }, [store, groupId, month, count, key]);
 
   useLoadOnFocus(reload);
 

@@ -26,7 +26,7 @@ export default function Dashboard() {
   const { groups, error: groupsError, reload: reloadGroups } = useGroups();
   // Row-level security sends only changes to the user's own groups.
   useLiveReload(
-    'home',
+    session ? 'home' : null,
     [{ table: 'groups' }, { table: 'group_members' }, { table: 'group_expenses' }],
     reloadGroups,
   );
@@ -52,9 +52,25 @@ export default function Dashboard() {
           <ThemedText style={styles.groupsTitle}>My Groups</ThemedText>
         </View>
 
-        <GroupInvites onJoined={reloadGroups} />
+        {session && <GroupInvites onJoined={reloadGroups} />}
 
-        {!groups ? (
+        {!session ? (
+          <View style={[styles.groupCard, styles.emptyCard]}>
+            <MaterialIcons name="groups" size={32} color={theme.iconAccent} />
+            <ThemedText style={styles.groupName}>Share expenses with others</ThemedText>
+            <ThemedText style={styles.groupsMessage}>
+              Sign in to create groups, split costs with housemates or friends on a trip, and keep
+              your expenses safe in your account.
+            </ThemedText>
+            <TouchableOpacity
+              style={styles.signInButton}
+              onPress={() => router.push('/login')}
+              accessibilityRole="button"
+            >
+              <ThemedText style={styles.signInText}>Sign in</ThemedText>
+            </TouchableOpacity>
+          </View>
+        ) : !groups ? (
           groupsError ? (
             <TouchableOpacity onPress={reloadGroups} accessibilityRole="button">
               <ThemedText style={styles.groupsMessage}>
@@ -137,15 +153,17 @@ export default function Dashboard() {
         )}
       </ScrollView>
 
-      <TouchableOpacity
-        style={styles.fab}
-        activeOpacity={0.8}
-        onPress={() => router.push('/create-group')}
-        accessibilityRole="button"
-        accessibilityLabel="Create group"
-      >
-        <MaterialIcons name="add" size={28} color={theme.onPrimary} />
-      </TouchableOpacity>
+      {session && (
+        <TouchableOpacity
+          style={styles.fab}
+          activeOpacity={0.8}
+          onPress={() => router.push('/create-group')}
+          accessibilityRole="button"
+          accessibilityLabel="Create group"
+        >
+          <MaterialIcons name="add" size={28} color={theme.onPrimary} />
+        </TouchableOpacity>
+      )}
     </SafeAreaView>
   );
 }
@@ -269,6 +287,18 @@ const createStyles = (theme: Theme) =>
     emptyCard: {
       alignItems: 'center',
       gap: 8,
+    },
+    signInButton: {
+      marginTop: 8,
+      paddingHorizontal: 24,
+      paddingVertical: 12,
+      borderRadius: 999,
+      backgroundColor: theme.primary,
+    },
+    signInText: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: theme.onPrimary,
     },
     groupsMessage: {
       fontSize: 14,

@@ -22,9 +22,10 @@ let channelCount = 0;
  * deletes, which arrive for every row with only the id, so deletes aren't filtered; a delete
  * elsewhere just causes a harmless reload.
  *
- * @param key Identifies what is watched, such as a group's id; changing it resubscribes.
+ * @param key Identifies what is watched, such as a group's id; changing it resubscribes. `null`
+ *   watches nothing, such as for a guest, who has no groups.
  */
-export function useLiveReload(key: string, watches: LiveWatch[], reload: () => void) {
+export function useLiveReload(key: string | null, watches: LiveWatch[], reload: () => void) {
   // The latest values, so the subscription doesn't restart on every render.
   const latest = useRef({ watches, reload });
   useEffect(() => {
@@ -32,6 +33,7 @@ export function useLiveReload(key: string, watches: LiveWatch[], reload: () => v
   });
 
   useEffect(() => {
+    if (key === null) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const scheduleReload = () => {
       clearTimeout(timer);

@@ -1,4 +1,5 @@
 import { MaterialIcons } from '@react-native-vector-icons/material-icons';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,6 +13,7 @@ import { supabase } from '@/utils/supabase';
 export default function Profile() {
   const theme = useTheme();
   const styles = createStyles(theme);
+  const router = useRouter();
   const { session } = useAuthContext();
   const [isSigningOut, setIsSigningOut] = useState(false);
 
@@ -23,6 +25,47 @@ export default function Profile() {
     const { error } = await supabase.auth.signOut({ scope: 'local' });
     setIsSigningOut(false);
     if (error) Alert.alert('Could not sign out', error.message);
+  }
+
+  if (!session) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <ThemedText style={styles.title}>Profile</ThemedText>
+
+        <View style={styles.card}>
+          <View style={styles.avatar}>
+            <MaterialIcons name="smartphone" size={30} color={theme.iconAccent} />
+          </View>
+          <View style={styles.info}>
+            <ThemedText style={styles.name}>Using without an account</ThemedText>
+            <ThemedText style={styles.email}>
+              Your expenses are saved only on this phone and work offline. Nothing is sent anywhere.
+            </ThemedText>
+          </View>
+        </View>
+
+        <ThemedText style={styles.note}>
+          Sign in or create an account to keep your expenses safe if you lose or change your phone,
+          and to share expenses in groups. What you have recorded here moves into your account.
+        </ThemedText>
+
+        <TouchableOpacity
+          style={styles.primaryButton}
+          onPress={() => router.push('/login')}
+          accessibilityRole="button"
+        >
+          <MaterialIcons name="login" size={20} color={theme.onPrimary} />
+          <ThemedText style={styles.primaryText}>Sign in</ThemedText>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.secondaryButton}
+          onPress={() => router.push('/signup')}
+          accessibilityRole="button"
+        >
+          <ThemedText style={styles.secondaryText}>Create an account</ThemedText>
+        </TouchableOpacity>
+      </SafeAreaView>
+    );
   }
 
   return (
@@ -107,6 +150,36 @@ const createStyles = (theme: Theme) =>
     email: {
       fontSize: 14,
       color: theme.textSecondary,
+    },
+    note: {
+      fontSize: 14,
+      lineHeight: 20,
+      color: theme.textSecondary,
+    },
+    primaryButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      height: 52,
+      borderRadius: 16,
+      backgroundColor: theme.primary,
+    },
+    primaryText: {
+      fontWeight: '700',
+      color: theme.onPrimary,
+    },
+    secondaryButton: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      height: 52,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: theme.primary,
+    },
+    secondaryText: {
+      fontWeight: '700',
+      color: theme.primary,
     },
     signOut: {
       flexDirection: 'row',
