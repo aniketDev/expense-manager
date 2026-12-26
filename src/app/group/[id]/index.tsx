@@ -3,7 +3,7 @@ import { Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-nat
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BudgetCard, BudgetProgress } from '@/components/budget-card';
-import { CategoryIcon } from '@/components/category-icon';
+import { GroupExpenseRow } from '@/components/group-expense-row';
 import { Icon } from '@/components/icon';
 import { ModalLoadState } from '@/components/modal-load-state';
 import { ThemedText } from '@/components/themed-text';
@@ -211,37 +211,11 @@ export default function GroupDetail() {
         ) : (
           <View>
             <SectionHeader title="Expenses" />
-            {activity.expenses.map((expense) => {
-              const canEdit = isOwner || expense.created_by === userId;
-              const myShare = expense.shares.find((share) => share.member_id === myMemberId);
-              return (
-                <TouchableOpacity
-                  key={expense.id}
-                  style={styles.row}
-                  disabled={!canEdit}
-                  onPress={() => router.push(`/group/${id}/expense/${expense.id}`)}
-                  accessibilityRole={canEdit ? 'button' : undefined}
-                  accessibilityHint={canEdit ? 'Edit or delete this expense' : undefined}
-                >
-                  <CategoryIcon name={expense.category.icon} size={38} />
-                  <View style={styles.rowText}>
-                    <ThemedText style={styles.rowTitle} numberOfLines={1}>
-                      {expense.title || expense.category.name}
-                    </ThemedText>
-                    <ThemedText style={[styles.small, styles.muted]} numberOfLines={1}>
-                      {expense.title ? `${expense.category.name} · ` : ''}
-                      {nameOf(expense.paid_by)} paid · {formatDayLabel(expense.expense_date)}
-                    </ThemedText>
-                  </View>
-                  <View style={styles.amounts}>
-                    <ThemedText style={styles.amount}>{formatCurrency(expense.amount)}</ThemedText>
-                    <ThemedText style={[styles.small, styles.muted]}>
-                      {myShare ? `Your share ${formatCurrency(myShare.amount)}` : 'Not your share'}
-                    </ThemedText>
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
+            {activity.expenses.map((expense) => (
+              <View key={expense.id} style={styles.divider}>
+                <GroupExpenseRow expense={expense} group={group} userId={userId} />
+              </View>
+            ))}
           </View>
         )}
 
@@ -385,6 +359,10 @@ const createStyles = (theme: Theme) =>
       alignItems: 'center',
       backgroundColor: theme.secondaryContainer,
     },
+    divider: {
+      borderTopWidth: 1,
+      borderTopColor: theme.surfaceContainerHigh,
+    },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -400,14 +378,6 @@ const createStyles = (theme: Theme) =>
     rowTitle: {
       fontSize: 17,
       lineHeight: 23,
-    },
-    amounts: {
-      alignItems: 'flex-end',
-    },
-    amount: {
-      fontSize: 17,
-      lineHeight: 23,
-      fontWeight: '600',
     },
     small: {
       fontSize: 14,

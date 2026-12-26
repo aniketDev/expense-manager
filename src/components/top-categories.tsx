@@ -55,8 +55,8 @@ export function TopCategories({ expenses, budgets, month }: Props) {
           style={styles.main}
           onPress={() =>
             router.push({
-              pathname: '/personal/search',
-              params: { category: category.id, period: 'month' },
+              pathname: '/personal/category-expenses',
+              params: { category: category.id, month },
             })
           }
           accessibilityRole="button"

@@ -12,13 +12,19 @@ type Props = {
   expense: Expense;
   /** Shows the day under the title, for lists that are not grouped by day. */
   showDay?: boolean;
+  /** Turn off in lists of a single category. */
+  showCategory?: boolean;
 };
 
-export function ExpenseRow({ expense, showDay = false }: Props) {
+export function ExpenseRow({ expense, showDay = false, showCategory = true }: Props) {
   const theme = useTheme();
   const router = useRouter();
   const { id, amount, category, title, expense_date } = expense;
-  const detail = showDay ? formatDayLabel(expense_date) : title ? category.name : null;
+  const detail = showDay
+    ? formatDayLabel(expense_date)
+    : title && showCategory
+      ? category.name
+      : null;
 
   return (
     <TouchableOpacity

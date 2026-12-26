@@ -1,4 +1,3 @@
-import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -52,19 +51,11 @@ function getPeriodStart(period: Period) {
 export default function SearchExpenses() {
   const theme = useTheme();
   const styles = createStyles(theme);
-  // Home opens this with a category and a period already chosen.
-  const initial = useLocalSearchParams<{ category?: string; period?: string }>();
   const { categories } = useCategories();
-  // The category it opened with comes first, so that its chip is in view.
-  const chips = [...(categories ?? [])].sort(
-    (a, b) => Number(b.id === initial.category) - Number(a.id === initial.category),
-  );
 
   const [text, setText] = useState('');
-  const [categoryId, setCategoryId] = useState<string | null>(initial.category ?? null);
-  const [period, setPeriod] = useState<Period>(
-    PERIODS.find(({ id }) => id === initial.period)?.id ?? 'any',
-  );
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [period, setPeriod] = useState<Period>('any');
   const [customFrom, setCustomFrom] = useState(() => parseDateString(getCurrentMonth()));
   const [customTo, setCustomTo] = useState(() => new Date());
 
@@ -172,7 +163,7 @@ export default function SearchExpenses() {
                 isSelected={categoryId === null}
                 onPress={() => setCategoryId(null)}
               />
-              {chips.map(({ id, name, icon }) => (
+              {categories?.map(({ id, name, icon }) => (
                 <Chip
                   key={id}
                   label={name}

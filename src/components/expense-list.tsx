@@ -6,15 +6,16 @@ import type { Expense } from '@/hooks/use-monthly-expenses';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDayLabel } from '@/utils/date';
 
-type Section = { day: string; data: Expense[] };
+type Section<T> = { day: string; data: T[] };
 
-type Props = Omit<SectionListProps<Expense, Section>, 'sections' | 'renderItem'> & {
+type Props = Omit<SectionListProps<Expense, Section<Expense>>, 'sections' | 'renderItem'> & {
   /** Sorted by date. */
   expenses: Expense[];
 };
 
-function groupByDay(expenses: Expense[]) {
-  const sections: Section[] = [];
+/** Splits expenses, sorted by date, into days. */
+export function groupByDay<T extends { expense_date: string }>(expenses: T[]) {
+  const sections: Section<T>[] = [];
   for (const expense of expenses) {
     const current = sections.at(-1);
     if (current?.day === expense.expense_date) current.data.push(expense);

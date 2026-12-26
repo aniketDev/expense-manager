@@ -41,8 +41,11 @@ src/app/
     groups.tsx             # Groups list; a sign-in prompt for guests
   profile.tsx              # Opened from the avatar on Home
   create-group.tsx         # Modal
+  personal/
+    category-expenses.tsx  # One category's expenses in a month, from Home and Insights
   group/[id]/
     index.tsx              # Group detail
+    category-expenses.tsx  # The same for a group, from its Insights
     add-expense.tsx        # Modal
     budget.tsx
     members.tsx

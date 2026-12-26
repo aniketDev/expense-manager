@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -60,6 +61,7 @@ export function SpendingInsights({ title, isTab = false, group }: Props) {
   const styles = createStyles(theme);
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const tabBarSpace = useTabBarSpace();
+  const router = useRouter();
   const [month, setMonth] = useState(getCurrentMonth);
   // The chart ends at the current month until the user goes further back than it shows.
   const [chartEnd, setChartEnd] = useState(getCurrentMonth);
@@ -110,6 +112,15 @@ export function SpendingInsights({ title, isTab = false, group }: Props) {
     return member?.user_id === group?.userId ? 'You' : (member?.display_name ?? 'Former member');
   };
 
+  function openCategory(category: string) {
+    const params = { category, month };
+    router.push(
+      group
+        ? { pathname: '/group/[id]/category-expenses', params: { id: group.id, ...params } }
+        : { pathname: '/personal/category-expenses', params },
+    );
+  }
+
   const renderCategory = ({ category, total: spent, share }: (typeof categories)[number]) => {
     const budget = budgetFor(category.id);
     return (
@@ -121,6 +132,8 @@ export function SpendingInsights({ title, isTab = false, group }: Props) {
         isWarning={!!budget && spent > budget}
         share={share}
         amount={spent}
+        onPress={() => openCategory(category.id)}
+        hint="Shows the expenses"
       />
     );
   };
@@ -170,20 +183,14 @@ export function SpendingInsights({ title, isTab = false, group }: Props) {
               <View>
                 {top.map(renderCategory)}
                 {others.length > 0 && (
-                  <TouchableOpacity
+                  <Row
+                    icon={<CategoryIcon name={OTHERS_ICON} size={36} />}
+                    name={`${others.length} others`}
+                    isExpanded={showsOthers}
+                    share={othersTotal / total}
+                    amount={othersTotal}
                     onPress={() => setShowsOthers(!showsOthers)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${others.length} other categories, ${formatCurrency(othersTotal)}`}
-                    accessibilityState={{ expanded: showsOthers }}
-                  >
-                    <Row
-                      icon={<CategoryIcon name={OTHERS_ICON} size={36} />}
-                      name={`${others.length} others`}
-                      nameIcon={showsOthers ? 'chevron-up' : 'chevron-down'}
-                      share={othersTotal / total}
-                      amount={othersTotal}
-                    />
-                  </TouchableOpacity>
+                  />
                 )}
                 {showsOthers && <View style={styles.others}>{others.map(renderCategory)}</View>}
               </View>
@@ -243,23 +250,41 @@ export function SpendingInsights({ title, isTab = false, group }: Props) {
 type RowProps = {
   icon: ReactNode;
   name: string;
-  nameIcon?: 'chevron-up' | 'chevron-down';
+  /** For a row that opens more rows below it. */
+  isExpanded?: boolean;
   detail?: string;
   isWarning?: boolean;
   share: number;
   amount: number;
+  onPress?: () => void;
+  /** What pressing the row does, for screen readers. */
+  hint?: string;
 };
 
 /** One part of the month's spending, with its share. */
-function Row({ icon, name, nameIcon, detail, isWarning, share, amount }: RowProps) {
+function Row({
+  icon,
+  name,
+  isExpanded,
+  detail,
+  isWarning,
+  share,
+  amount,
+  onPress,
+  hint,
+}: RowProps) {
   const theme = useTheme();
   const styles = createStyles(theme);
 
   return (
-    <View
+    <TouchableOpacity
       style={styles.row}
-      // A row with an arrow is inside a button, which speaks for it.
-      accessible={!nameIcon}
+      onPress={onPress}
+      disabled={!onPress}
+      accessible
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityHint={hint}
+      accessibilityState={isExpanded === undefined ? undefined : { expanded: isExpanded }}
       accessibilityLabel={`${name}, ${formatCurrency(amount)}, ${formatShare(share)} of the month${detail ? `, ${detail}` : ''}`}
     >
       {icon}
@@ -268,7 +293,13 @@ function Row({ icon, name, nameIcon, detail, isWarning, share, amount }: RowProp
           <ThemedText style={styles.name} numberOfLines={1}>
             {name}
           </ThemedText>
-          {nameIcon && <Icon name={nameIcon} size={22} color={theme.textSecondary} />}
+          {isExpanded !== undefined && (
+            <Icon
+              name={isExpanded ? 'chevron-up' : 'chevron-down'}
+              size={22}
+              color={theme.textSecondary}
+            />
+          )}
         </View>
         {detail && (
           <ThemedText style={[styles.detail, isWarning && styles.over]}>{detail}</ThemedText>
@@ -276,7 +307,7 @@ function Row({ icon, name, nameIcon, detail, isWarning, share, amount }: RowProp
       </View>
       <ThemedText style={styles.share}>{formatShare(share)}</ThemedText>
       <ThemedText style={styles.amount}>{formatCurrency(amount)}</ThemedText>
-    </View>
+    </TouchableOpacity>
   );
 }
 
