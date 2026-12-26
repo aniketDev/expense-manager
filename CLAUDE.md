@@ -56,7 +56,7 @@ Only files that are screens or layouts belong in `src/app/`. Shared UI goes in `
 
 Signing in is optional. Everyone starts on Home; personal screens work without an account, while group screens and `(auth)` sit in `Stack.Protected` blocks in `src/app/_layout.tsx` (groups need a session, `(auth)` needs none). Screens never redirect after sign-in or sign-out; the guards react to the session change. Register every new root-level screen in the right place: outside the guards if a guest can use it, inside the session guard if it needs an account.
 
-When a guest signs in, `PowerSyncProvider` (`src/providers/powersync-provider.tsx`) waits for the account's rows, then moves the guest's data into the account (`src/data/personal/move-guest-data.ts`). Signing out clears the phone's copy and leaves an empty guest mode; the Profile screen warns first if changes have not uploaded yet.
+When a guest signs in, `PowerSyncProvider` (`src/providers/powersync-provider.tsx`) waits for the account's rows, then moves the guest's data into the account (`src/data/personal/move-guest-data.ts`): nothing in the account is replaced. If the account already has expenses it asks first; after "Not now", Profile offers to add them later. Signing out clears the phone's copy of the account, never guest data that was not moved; the Profile screen warns first about that, and about changes that have not uploaded yet.
 
 ### State
 

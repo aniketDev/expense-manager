@@ -20,6 +20,7 @@ import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Fonts, type Theme } from '@/constants/theme';
 import { APPEARANCES, useAppearance } from '@/hooks/use-appearance';
 import { useAuthContext } from '@/hooks/use-auth-context';
+import { usePersonalSync } from '@/hooks/use-personal-sync';
 import { useTheme } from '@/hooks/use-theme';
 import { powersync } from '@/powersync/database';
 import { supabase } from '@/utils/supabase';
@@ -29,7 +30,14 @@ export default function Profile() {
   const styles = createStyles(theme);
   const router = useRouter();
   const { session } = useAuthContext();
+  const { guestDataLeft, addGuestData } = usePersonalSync();
   const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const guestExpenses = guestDataLeft?.expenses ?? 0;
+  const guestDataName =
+    guestExpenses === 0
+      ? 'Budgets and categories'
+      : `${guestExpenses} ${guestExpenses === 1 ? 'expense' : 'expenses'}`;
 
   const email = session?.user.email ?? '';
   const name: string | undefined = session?.user.user_metadata.display_name;
@@ -44,6 +52,17 @@ export default function Profile() {
         [
           { text: 'Stay signed in', style: 'cancel' },
           { text: 'Sign out anyway', style: 'destructive', onPress: signOut },
+        ],
+      );
+      return;
+    }
+    if (guestDataLeft) {
+      Alert.alert(
+        `${guestDataName} on this phone ${guestExpenses === 1 ? 'is' : 'are'} not in your account`,
+        `${guestExpenses === 1 ? 'It stays' : 'They stay'} on this phone after you sign out. To keep ${guestExpenses === 1 ? 'it' : 'them'} safe in your account, add ${guestExpenses === 1 ? 'it' : 'them'} first.`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Sign out', onPress: signOut },
         ],
       );
       return;
@@ -105,6 +124,25 @@ export default function Profile() {
               </ThemedText>
             </TouchableOpacity>
           </>
+        )}
+
+        {session && guestDataLeft && (
+          <View style={styles.guestData}>
+            <ThemedText style={styles.guestDataTitle}>
+              {guestDataName} not in your account
+            </ThemedText>
+            <ThemedText style={styles.note}>
+              Recorded on this phone before you signed in. Adding{' '}
+              {guestExpenses === 1 ? 'it' : 'them'} replaces nothing in your account.
+            </ThemedText>
+            <TouchableOpacity
+              style={styles.guestDataButton}
+              onPress={addGuestData}
+              accessibilityRole="button"
+            >
+              <ThemedText style={styles.guestDataButtonLabel}>Add to my account</ThemedText>
+            </TouchableOpacity>
+          </View>
         )}
 
         <AppearancePicker />
@@ -204,6 +242,31 @@ const createStyles = (theme: Theme) =>
     },
     centred: {
       textAlign: 'center',
+    },
+    guestData: {
+      gap: 8,
+      padding: 20,
+      borderRadius: 26,
+      backgroundColor: theme.backgroundCard,
+    },
+    guestDataTitle: {
+      fontSize: 17,
+      lineHeight: 23,
+      fontWeight: '700',
+    },
+    guestDataButton: {
+      alignSelf: 'flex-start',
+      minHeight: 44,
+      justifyContent: 'center',
+      paddingHorizontal: 18,
+      marginTop: 4,
+      borderRadius: 22,
+      backgroundColor: theme.secondaryContainer,
+    },
+    guestDataButtonLabel: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: theme.onSecondaryContainer,
     },
     note: {
       fontSize: 15,

@@ -97,7 +97,7 @@ function RootNavigator() {
           style={[StyleSheet.absoluteFill, styles.moving, { backgroundColor: theme.background }]}
         >
           <ActivityIndicator color={theme.accent} size="large" />
-          <ThemedText style={styles.movingText}>Adding your expenses to your account…</ThemedText>
+          <ThemedText style={styles.movingText}>Getting your account ready…</ThemedText>
         </View>
       )}
     </>
