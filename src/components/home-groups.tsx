@@ -1,16 +1,17 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
+import { GroupAvatar } from '@/components/group-avatar';
 import { GroupBalance } from '@/components/group-balance';
 import { GroupInvites } from '@/components/group-invites';
-import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import type { Theme } from '@/constants/theme';
+import { useAuthContext } from '@/hooks/use-auth-context';
 import type { GroupSummary } from '@/hooks/use-groups';
 import { useLiveReload } from '@/hooks/use-live-reload';
 import { useTheme } from '@/hooks/use-theme';
-import { formatMemberCount } from '@/utils/group';
+import { describeSpent } from '@/utils/group-spending';
 
 const COUNT = 2;
 
@@ -30,6 +31,7 @@ export function HomeGroups({ groups, error, reload }: Props) {
   const theme = useTheme();
   const styles = createStyles(theme);
   const router = useRouter();
+  const { session } = useAuthContext();
   // Row-level security sends only changes to the user's own groups.
   useLiveReload(
     'home',
@@ -53,21 +55,19 @@ export function HomeGroups({ groups, error, reload }: Props) {
       {shown.length > 0 && (
         <View>
           <SectionHeader title="Your groups" onSeeAll={() => router.navigate('/groups')} />
-          {shown.map(({ id, name, members, balance }) => (
+          {shown.map(({ id, name, members, spent, balance, budget_period }) => (
             <TouchableOpacity
               key={id}
               style={styles.row}
               onPress={() => router.push(`/group/${id}`)}
               accessibilityRole="button"
             >
-              <View style={styles.icon}>
-                <Icon name="groups" size={24} color={theme.onSecondaryContainer} />
-              </View>
+              <GroupAvatar members={members} userId={session?.user.id} />
               <View style={styles.info}>
                 <ThemedText style={styles.name} numberOfLines={1}>
                   {name}
                 </ThemedText>
-                <ThemedText style={styles.detail}>{formatMemberCount(members.length)}</ThemedText>
+                <ThemedText style={styles.detail}>{describeSpent(budget_period, spent)}</ThemedText>
               </View>
               <GroupBalance balance={balance} isAmountFirst />
             </TouchableOpacity>
@@ -96,14 +96,6 @@ const createStyles = (theme: Theme) =>
       paddingVertical: 8,
       borderTopWidth: 1,
       borderTopColor: theme.surfaceContainerHigh,
-    },
-    icon: {
-      width: 38,
-      height: 38,
-      borderRadius: 19,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: theme.secondaryContainer,
     },
     info: {
       flex: 1,

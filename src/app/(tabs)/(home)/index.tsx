@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BudgetCard } from '@/components/budget-card';
+import { CopyBudgets } from '@/components/copy-budgets';
 import { DailySpendingChart } from '@/components/daily-spending-chart';
 import { ExpenseRow } from '@/components/expense-row';
 import { HomeGroups } from '@/components/home-groups';
@@ -14,6 +15,7 @@ import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Fonts, type Theme } from '@/constants/theme';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useBudgets } from '@/hooks/use-budgets';
+import { useCategories } from '@/hooks/use-categories';
 import { useGroups } from '@/hooks/use-groups';
 import { useMonthlyExpenses } from '@/hooks/use-monthly-expenses';
 import { useTheme } from '@/hooks/use-theme';
@@ -30,8 +32,14 @@ export default function Dashboard() {
   const { session } = useAuthContext();
   const month = getCurrentMonth();
   const { expenses, total, error, reload } = useMonthlyExpenses();
-  const { budgets } = useBudgets(month);
+  const { budgets, reload: reloadBudgets } = useBudgets(month);
+  const { categories } = useCategories();
   const { groups, error: groupsError, reload: reloadGroups } = useGroups();
+
+  // Group expenses aren't counted on Home, which only needs saying to people in groups.
+  const isInGroups = !!groups?.length;
+  const hasExpenses = !!expenses?.length;
+  const hasCategoryBudgets = !!budgets?.some(({ category_id }) => category_id);
 
   const now = new Date();
   const today = toDateString(now);
@@ -66,8 +74,10 @@ export default function Dashboard() {
               {spentToday === null
                 ? 'Today'
                 : spentToday > 0
-                  ? `${formatCurrency(spentToday)} today`
-                  : 'Nothing spent today'}
+                  ? `${formatCurrency(spentToday)} ${isInGroups ? 'personal ' : ''}today`
+                  : isInGroups
+                    ? 'No personal spending today'
+                    : 'Nothing spent today'}
             </ThemedText>
           </View>
           <TouchableOpacity
@@ -85,14 +95,18 @@ export default function Dashboard() {
           total={total}
           budget={budgets?.find((budget) => !budget.category_id)?.amount}
           error={error}
-          spentLabel={`Spent in ${monthName}`}
-          leftLabel={`Left to spend in ${monthName}`}
+          spentLabel={isInGroups ? `Personal spending in ${monthName}` : `Spent in ${monthName}`}
+          leftLabel={
+            isInGroups ? `Personal budget left in ${monthName}` : `Left to spend in ${monthName}`
+          }
+          overLabel={isInGroups ? 'Over personal budget by' : undefined}
           onPress={() => router.push('/personal/budgets')}
           pressHint="Opens your budgets"
           hasArrow
         >
           <DailySpendingChart expenses={expenses} />
         </BudgetCard>
+        <CopyBudgets month={month} budgets={budgets} onCopied={reloadBudgets} />
 
         {session && <HomeGroups groups={groups} error={groupsError} reload={reloadGroups} />}
 
@@ -102,35 +116,43 @@ export default function Dashboard() {
           </TouchableOpacity>
         )}
 
-        {expenses?.length === 0 && (
+        {expenses && (hasExpenses || (categories && hasCategoryBudgets)) && (
+          <View>
+            <SectionHeader
+              title="Categories"
+              // Insights lists every category with spending; without any, the budgets say more.
+              onSeeAll={() =>
+                hasExpenses ? router.navigate('/insights') : router.push('/personal/budgets')
+              }
+            />
+            <TopCategories
+              expenses={expenses}
+              budgets={budgets ?? []}
+              categories={categories}
+              month={month}
+            />
+          </View>
+        )}
+
+        {expenses && !hasExpenses && (
           <View style={styles.empty}>
             <ThemedText style={styles.emptyTitle}>Nothing spent yet this month</ThemedText>
             <ThemedText style={styles.emptyText}>Tap + to add your first expense.</ThemedText>
           </View>
         )}
 
-        {expenses && expenses.length > 0 && (
-          <>
-            <View>
-              <SectionHeader
-                title="Categories"
-                onSeeAll={() => router.push('/personal/categories')}
-              />
-              <TopCategories expenses={expenses} budgets={budgets ?? []} month={month} />
-            </View>
-            <View>
-              <SectionHeader
-                // Group expenses are never listed here, which only needs saying to people in groups.
-                title={groups?.length ? 'Recent personal expenses' : 'Recent'}
-                onSeeAll={() => router.navigate('/expenses')}
-              />
-              {expenses.slice(0, RECENT_COUNT).map((expense) => (
-                <View key={expense.id} style={styles.divider}>
-                  <ExpenseRow expense={expense} showDay />
-                </View>
-              ))}
-            </View>
-          </>
+        {expenses && hasExpenses && (
+          <View>
+            <SectionHeader
+              title={isInGroups ? 'Recent personal expenses' : 'Recent'}
+              onSeeAll={() => router.navigate('/expenses')}
+            />
+            {expenses.slice(0, RECENT_COUNT).map((expense) => (
+              <View key={expense.id} style={styles.divider}>
+                <ExpenseRow expense={expense} showDay />
+              </View>
+            ))}
+          </View>
         )}
       </ScrollView>
     </SafeAreaView>

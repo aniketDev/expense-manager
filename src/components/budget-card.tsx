@@ -21,6 +21,8 @@ type Props = {
   spentLabel?: string;
   /** Says what is left of the budget. */
   leftLabel?: string;
+  /** Says how far over the budget it is. */
+  overLabel?: string;
   /** Leave out for people who can't change the budget. */
   onPress?: () => void;
   /** What pressing the card does, for screen readers. */
@@ -39,6 +41,7 @@ export function BudgetCard({
   error,
   spentLabel = 'Spent this month',
   leftLabel = 'Left to spend',
+  overLabel = 'Over budget by',
   onPress,
   pressHint,
   hasArrow = false,
@@ -48,7 +51,7 @@ export function BudgetCard({
   const styles = createStyles(theme);
 
   const isOver = budget !== undefined && total > budget;
-  const title = budget === undefined ? spentLabel : isOver ? 'Over budget by' : leftLabel;
+  const title = budget === undefined ? spentLabel : isOver ? overLabel : leftLabel;
   const amount = budget === undefined ? total : Math.abs(budget - total);
   const detail = !expenses
     ? error
@@ -83,7 +86,9 @@ export function BudgetCard({
       </View>
 
       <View style={styles.text}>
-        <ThemedText style={styles.title}>{title}</ThemedText>
+        <ThemedText style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
+          {title}
+        </ThemedText>
         <ThemedText style={styles.amount} numberOfLines={1} adjustsFontSizeToFit>
           {expenses ? formatCurrency(amount) : '—'}
         </ThemedText>

@@ -106,7 +106,7 @@ Group data needs an account and uses Supabase directly (online only, with Realti
 | `group_expense_shares` | One row per person in an expense, payer included; a deferred check makes them add up to the amount       |
 | `group_settlements`    | Payments between members, recorded to settle balances                                                    |
 
-Group and personal data never mix: group expenses don't count towards personal spending, budgets or categories.
+Group and personal data never mix: group expenses don't count towards personal spending, budgets or categories. Home says "personal" in its totals for people in groups. Budgets don't carry over to a new month; `CopyBudgets` offers last month's on Home and Budgets.
 
 Monetary amounts use `numeric(12,2)`. Timestamps use `timestamptz`.
 

@@ -18,15 +18,17 @@ type Props = {
   /** The month's. */
   expenses: Expense[];
   budgets: Budget[];
+  /** All of the user's; `null` until they load. */
+  categories: Category[] | null;
   /** The current month, as `YYYY-MM-01`. */
   month: string;
 };
 
 /**
  * Categories over their budget, then those close to it, then the month's largest, with what is left
- * of their budgets.
+ * of their budgets. Categories with a budget but nothing spent fill any rows left.
  */
-export function TopCategories({ expenses, budgets, month }: Props) {
+export function TopCategories({ expenses, budgets, categories, month }: Props) {
   const theme = useTheme();
   const styles = createStyles(theme);
   const router = useRouter();
@@ -36,6 +38,12 @@ export function TopCategories({ expenses, budgets, month }: Props) {
     const row = byCategory.get(category.id) ?? { category, spent: 0 };
     row.spent += amount;
     byCategory.set(category.id, row);
+  }
+  for (const category of categories ?? []) {
+    const hasBudget = budgets.some(({ category_id }) => category_id === category.id);
+    if (hasBudget && !byCategory.has(category.id)) {
+      byCategory.set(category.id, { category, spent: 0 });
+    }
   }
   const rows = [...byCategory.values()]
     .map((row) => {

@@ -1,18 +1,11 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BudgetCard, BudgetProgress } from '@/components/budget-card';
 import { CategoryIcon } from '@/components/category-icon';
-import { Icon } from '@/components/icon';
+import { CopyBudgets } from '@/components/copy-budgets';
 import { ThemedText } from '@/components/themed-text';
 import { MonthSwitcher } from '@/components/ui/MonthSwitcher';
 import { ProgressBar } from '@/components/ui/ProgressBar';
@@ -22,20 +15,17 @@ import type { Theme } from '@/constants/theme';
 import { useBudgets } from '@/hooks/use-budgets';
 import { useCategories } from '@/hooks/use-categories';
 import { useMonthlyExpenses } from '@/hooks/use-monthly-expenses';
-import { usePersonalStore } from '@/hooks/use-personal-store';
 import { useTheme } from '@/hooks/use-theme';
 import { describeBudget, getBudgetBarColor } from '@/utils/budget';
-import { addMonths, formatMonth, getCurrentMonth } from '@/utils/date';
+import { formatMonth, getCurrentMonth } from '@/utils/date';
 import { formatCurrency } from '@/utils/format';
 
 export default function Budgets() {
   const theme = useTheme();
   const styles = createStyles(theme);
   const router = useRouter();
-  const store = usePersonalStore();
   const [month, setMonth] = useState(getCurrentMonth);
   const isPast = month < getCurrentMonth();
-  const previousMonth = addMonths(month, -1);
 
   const { categories, error: categoriesError, reload: reloadCategories } = useCategories();
   const {
@@ -45,8 +35,6 @@ export default function Budgets() {
     reload: reloadExpenses,
   } = useMonthlyExpenses(month);
   const { budgets, error: budgetsError, reload: reloadBudgets } = useBudgets(month);
-  const { budgets: previousBudgets } = useBudgets(previousMonth);
-  const [isCopying, setIsCopying] = useState(false);
 
   const error = categoriesError ?? expensesError ?? budgetsError;
   const isLoaded = !!(categories && expenses && budgets);
@@ -70,17 +58,6 @@ export default function Budgets() {
     reloadExpenses();
     reloadBudgets();
   }
-
-  async function copyPreviousBudgets() {
-    if (!previousBudgets) return;
-    setIsCopying(true);
-    const { error } = await store.copyBudgets(month, previousBudgets);
-    setIsCopying(false);
-    if (error) Alert.alert('Could not copy budgets', error.message);
-    reloadBudgets();
-  }
-
-  const canCopy = budgets?.length === 0 && !!previousBudgets?.length;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -117,21 +94,7 @@ export default function Budgets() {
               )}
             </BudgetCard>
 
-            {canCopy && (
-              <TouchableOpacity
-                style={styles.copy}
-                onPress={copyPreviousBudgets}
-                disabled={isCopying}
-                accessibilityRole="button"
-              >
-                <Icon name="copy" size={20} color={theme.secondary} />
-                <ThemedText style={styles.copyText}>
-                  {isCopying
-                    ? 'Copying…'
-                    : `Copy ${previousBudgets.length} ${previousBudgets.length === 1 ? 'budget' : 'budgets'} from ${formatMonth(previousMonth)}`}
-                </ThemedText>
-              </TouchableOpacity>
-            )}
+            <CopyBudgets month={month} budgets={budgets} onCopied={reloadBudgets} />
 
             {withBudget.length > 0 && (
               <View>
@@ -218,22 +181,6 @@ const createStyles = (theme: Theme) =>
       paddingHorizontal: 20,
       paddingBottom: 40,
       gap: 16,
-    },
-    copy: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 10,
-      padding: 16,
-      borderRadius: 16,
-      borderWidth: 1,
-      borderStyle: 'dashed',
-      borderColor: theme.secondary,
-    },
-    copyText: {
-      flex: 1,
-      fontSize: 14,
-      fontWeight: '600',
-      color: theme.secondary,
     },
     row: {
       flexDirection: 'row',

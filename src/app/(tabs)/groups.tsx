@@ -18,8 +18,8 @@ import { useGroups } from '@/hooks/use-groups';
 import { useLiveReload } from '@/hooks/use-live-reload';
 import { useTheme } from '@/hooks/use-theme';
 import { describeBudget, getBudgetBarColor } from '@/utils/budget';
-import { formatCurrency } from '@/utils/format';
 import { formatMemberCount } from '@/utils/group';
+import { describeSpent } from '@/utils/group-spending';
 
 const AVATARS_SHOWN = 4;
 
@@ -138,7 +138,7 @@ export default function Groups() {
                 ) : null}
                 <View style={styles.line}>
                   <ThemedText style={styles.muted}>
-                    {formatCurrency(spent)} spent{budget_period === 'monthly' ? ' this month' : ''}
+                    {describeSpent(budget_period, spent)}
                   </ThemedText>
                   {budget_amount ? (
                     <ThemedText style={[styles.muted, spent > budget_amount && styles.over]}>
