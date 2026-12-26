@@ -19,8 +19,7 @@ import { useCategories } from '@/hooks/use-categories';
 import { useGroups } from '@/hooks/use-groups';
 import { useMonthlyExpenses } from '@/hooks/use-monthly-expenses';
 import { useTheme } from '@/hooks/use-theme';
-import { getCurrentMonth, parseDateString, toDateString } from '@/utils/date';
-import { formatCurrency } from '@/utils/format';
+import { getCurrentMonth, parseDateString } from '@/utils/date';
 
 const RECENT_COUNT = 3;
 
@@ -41,13 +40,10 @@ export default function Dashboard() {
   const hasExpenses = !!expenses?.length;
   const hasCategoryBudgets = !!budgets?.some(({ category_id }) => category_id);
 
-  const now = new Date();
-  const today = toDateString(now);
-  const spentToday =
-    expenses?.reduce(
-      (sum, { amount, expense_date }) => (expense_date === today ? sum + amount : sum),
-      0,
-    ) ?? null;
+  /** Opens a tab at the current month, whichever month it was left on. */
+  const openTab = (pathname: '/insights' | '/expenses') =>
+    router.navigate({ pathname, params: { opened: Date.now() } });
+
   const monthName = parseDateString(month).toLocaleDateString(undefined, { month: 'long' });
 
   return (
@@ -57,29 +53,18 @@ export default function Dashboard() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <View style={styles.today}>
-            <ThemedText style={styles.date}>
-              {now.toLocaleDateString(undefined, {
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long',
-              })}
-            </ThemedText>
-            <ThemedText
-              style={styles.title}
-              accessibilityRole="header"
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            >
-              {spentToday === null
-                ? 'Today'
-                : spentToday > 0
-                  ? `${formatCurrency(spentToday)} ${isInGroups ? 'personal ' : ''}today`
-                  : isInGroups
-                    ? 'No personal spending today'
-                    : 'Nothing spent today'}
-            </ThemedText>
-          </View>
+          <ThemedText
+            style={styles.title}
+            accessibilityRole="header"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
+            {new Date().toLocaleDateString(undefined, {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+            })}
+          </ThemedText>
           <TouchableOpacity
             style={styles.profile}
             onPress={() => router.push('/profile')}
@@ -122,7 +107,7 @@ export default function Dashboard() {
               title="Categories"
               // Insights lists every category with spending; without any, the budgets say more.
               onSeeAll={() =>
-                hasExpenses ? router.navigate('/insights') : router.push('/personal/budgets')
+                hasExpenses ? openTab('/insights') : router.push('/personal/budgets')
               }
             />
             <TopCategories
@@ -145,7 +130,7 @@ export default function Dashboard() {
           <View>
             <SectionHeader
               title={isInGroups ? 'Recent personal expenses' : 'Recent'}
-              onSeeAll={() => router.navigate('/expenses')}
+              onSeeAll={() => openTab('/expenses')}
             />
             {expenses.slice(0, RECENT_COUNT).map((expense) => (
               <View key={expense.id} style={styles.divider}>
@@ -175,15 +160,8 @@ const createStyles = (theme: Theme) =>
       alignItems: 'center',
       gap: 12,
     },
-    today: {
-      flex: 1,
-    },
-    date: {
-      fontSize: 16,
-      lineHeight: 22,
-      color: theme.textSecondary,
-    },
     title: {
+      flex: 1,
       fontFamily: Fonts.heading,
       fontSize: 28,
       lineHeight: 40,

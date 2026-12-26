@@ -69,7 +69,7 @@ Personal data (expenses, categories, budgets) is device-first, through PowerSync
 
 PowerSync Cloud syncs only `expenses`, `categories` and `budgets` (publication `powersync`; sync stream: rows where `user_id` is the signed-in user). A new synced column needs adding to `src/powersync/schema.ts`, the sync config and the publication. The app syncs over a WebSocket, because PowerSync's HTTP stream doesn't arrive on Android. Needs `EXPO_PUBLIC_POWERSYNC_URL`.
 
-Group data needs an account and uses Supabase directly (online only, with Realtime).
+Group data needs an account and uses Supabase directly (online only, with Realtime). The one exception is the groups list: `src/utils/saved-groups.ts` keeps its last copy on the phone, without other people's emails, so Home doesn't jump while it loads and lists still show offline. Signing out deletes it.
 
 ### Theming
 

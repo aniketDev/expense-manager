@@ -5,6 +5,7 @@ import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
 import type { Tables } from '@/types/database.types';
 import { sortMembers } from '@/utils/group';
 import { groupSpent } from '@/utils/group-spending';
+import { getSavedGroups, saveGroups } from '@/utils/saved-groups';
 import { computeBalances, fromPaise } from '@/utils/split';
 import { supabase } from '@/utils/supabase';
 
@@ -29,23 +30,20 @@ export type GroupSummary = Group & {
   balance: number;
 };
 
-/** The last groups loaded, so that a screen opened next shows them straight away. */
-let lastLoaded: { userId: string; groups: GroupSummary[] } | null = null;
-
-/** The groups the signed-in user is in, newest first, reloaded whenever the screen gains focus. */
+/**
+ * The groups the signed-in user is in, newest first, reloaded whenever the screen gains focus.
+ * Starts with the ones kept on the phone from last time.
+ */
 export function useGroups() {
   const { session } = useAuthContext();
   const userId = session?.user.id;
-  // `null` until the first successful load.
-  const [groups, setGroups] = useState<GroupSummary[] | null>(() =>
-    lastLoaded && lastLoaded.userId === userId ? lastLoaded.groups : null,
-  );
+  // `null` until the first successful load, unless some were kept.
+  const [groups, setGroups] = useState<GroupSummary[] | null>(() => getSavedGroups(userId));
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     if (!userId) {
       // Signed out: forget the last user's groups.
-      lastLoaded = null;
       setGroups(null);
       setError(null);
       return;
@@ -69,7 +67,7 @@ export function useGroups() {
           balance: fromPaise((me && balances.get(me.id)) ?? 0),
         };
       });
-      lastLoaded = { userId, groups: loaded };
+      saveGroups(userId, loaded);
       setGroups(loaded);
     }
     setError(error?.message ?? null);

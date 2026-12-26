@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -22,6 +22,13 @@ import { useTheme } from '@/hooks/use-theme';
 import { formatMonth, getCurrentMonth } from '@/utils/date';
 
 export default function Expenses() {
+  // Changes with each "See all" on Home, to start again at the current month.
+  const { opened } = useLocalSearchParams<{ opened?: string }>();
+
+  return <MonthExpenses key={opened} />;
+}
+
+function MonthExpenses() {
   const theme = useTheme();
   const styles = createStyles(theme);
   const router = useRouter();

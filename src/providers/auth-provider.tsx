@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { AuthContext } from '@/hooks/use-auth-context';
+import { forgetGroups, restoreGroups } from '@/utils/saved-groups';
 import { supabase } from '@/utils/supabase';
 
 /**
@@ -14,9 +15,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // Fires once with INITIAL_SESSION after storage is read, then on every change.
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
       setSession(session);
-      setIsInitialized(true);
+      if (event === 'SIGNED_OUT') forgetGroups();
+      if (session) restoreGroups(session.user.id).then(() => setIsInitialized(true));
+      else setIsInitialized(true);
     });
     return () => data.subscription.unsubscribe();
   }, []);
