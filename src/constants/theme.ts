@@ -54,6 +54,8 @@ export const Colors = {
 
     // ─── Semantic ────────────────────────────────────────
     error: '#b3343c',
+    /** Text about a budget that is nearly used. */
+    budgetNearText: '#875a06',
     errorContainer: '#fbdcd9',
     onError: '#ffffff',
     onErrorContainer: '#7d1d25',
@@ -147,6 +149,8 @@ export const Colors = {
 
     // ─── Semantic ────────────────────────────────────────
     error: '#ff9f97',
+    /** Text about a budget that is nearly used. */
+    budgetNearText: '#f6d58a',
     errorContainer: '#6b3436',
     onError: '#4a1013',
     onErrorContainer: '#ffdcd9',

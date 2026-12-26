@@ -7,22 +7,29 @@ import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import type { Theme } from '@/constants/theme';
-import { useGroups } from '@/hooks/use-groups';
+import type { GroupSummary } from '@/hooks/use-groups';
 import { useLiveReload } from '@/hooks/use-live-reload';
 import { useTheme } from '@/hooks/use-theme';
 import { formatMemberCount } from '@/utils/group';
 
 const COUNT = 2;
 
+type Props = {
+  /** Newest first; `null` until they load. */
+  groups: GroupSummary[] | null;
+  error: string | null;
+  reload: () => Promise<void>;
+};
+
 /**
- * Home's groups: invitations, then the newest groups with what the user owes or is owed. Needs a signed-in
- * user. Shows no list when there are no groups; the Groups tab explains how to start one.
+ * Home's groups: invitations, then groups with what the user owes or is owed, with settled ones last.
+ * Needs a signed-in user. Shows no list when there are no groups; the Groups tab explains how to
+ * start one.
  */
-export function HomeGroups() {
+export function HomeGroups({ groups, error, reload }: Props) {
   const theme = useTheme();
   const styles = createStyles(theme);
   const router = useRouter();
-  const { groups, error, reload } = useGroups();
   // Row-level security sends only changes to the user's own groups.
   useLiveReload(
     'home',
@@ -35,14 +42,18 @@ export function HomeGroups() {
     reload,
   );
 
+  const shown = [...(groups ?? [])]
+    .sort((a, b) => Number(b.balance !== 0) - Number(a.balance !== 0))
+    .slice(0, COUNT);
+
   return (
     <>
       <GroupInvites onJoined={reload} />
 
-      {groups && groups.length > 0 && (
+      {shown.length > 0 && (
         <View>
           <SectionHeader title="Your groups" onSeeAll={() => router.navigate('/groups')} />
-          {groups.slice(0, COUNT).map(({ id, name, members, balance }) => (
+          {shown.map(({ id, name, members, balance }) => (
             <TouchableOpacity
               key={id}
               style={styles.row}
@@ -58,7 +69,7 @@ export function HomeGroups() {
                 </ThemedText>
                 <ThemedText style={styles.detail}>{formatMemberCount(members.length)}</ThemedText>
               </View>
-              <GroupBalance balance={balance} />
+              <GroupBalance balance={balance} isAmountFirst />
             </TouchableOpacity>
           ))}
         </View>

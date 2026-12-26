@@ -3,6 +3,7 @@ import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { BudgetBird, getBirdState } from '@/components/budget-bird';
+import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Fonts, type Theme } from '@/constants/theme';
@@ -24,6 +25,8 @@ type Props = {
   onPress?: () => void;
   /** What pressing the card does, for screen readers. */
   pressHint?: string;
+  /** Shows an arrow beside the budget, when nothing else says the card can be pressed. */
+  hasArrow?: boolean;
   /** Shown below the amounts. */
   children?: ReactNode;
 };
@@ -38,6 +41,7 @@ export function BudgetCard({
   leftLabel = 'Left to spend',
   onPress,
   pressHint,
+  hasArrow = false,
   children,
 }: Props) {
   const theme = useTheme();
@@ -83,9 +87,14 @@ export function BudgetCard({
         <ThemedText style={styles.amount} numberOfLines={1} adjustsFontSizeToFit>
           {expenses ? formatCurrency(amount) : '—'}
         </ThemedText>
-        <ThemedText style={[styles.detail, budget === undefined && expenses && styles.link]}>
-          {detail}
-        </ThemedText>
+        <View style={styles.detailRow}>
+          <ThemedText style={[styles.detail, budget === undefined && expenses && styles.link]}>
+            {detail}
+          </ThemedText>
+          {hasArrow && expenses && budget !== undefined && (
+            <Icon name="chevron-right" size={18} strokeWidth={2.4} color={theme.onHero} />
+          )}
+        </View>
       </View>
       {children}
     </TouchableOpacity>
@@ -155,6 +164,11 @@ const createStyles = (theme: Theme) =>
       lineHeight: 58,
       fontWeight: '700',
       color: theme.onHero,
+    },
+    detailRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 2,
     },
     detail: {
       fontSize: 15,

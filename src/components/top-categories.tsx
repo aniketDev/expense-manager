@@ -10,15 +10,23 @@ import { useTheme } from '@/hooks/use-theme';
 import { describeBudget, getBudgetBarColor, getBudgetStatus } from '@/utils/budget';
 import { formatCurrency } from '@/utils/format';
 
-const COUNT = 4;
+const COUNT = 3;
+/** Categories to look at first. */
+const URGENCY = { over: 2, near: 1, under: 0 };
 
-type Props = { expenses: Expense[]; budgets: Budget[] };
+type Props = {
+  /** The month's. */
+  expenses: Expense[];
+  budgets: Budget[];
+  /** The current month, as `YYYY-MM-01`. */
+  month: string;
+};
 
 /**
- * The month's largest categories, with what is left of their budgets. Categories close to or over
- * their budget always get a place, however little was spent on them.
+ * Categories over their budget, then those close to it, then the month's largest, with what is left
+ * of their budgets.
  */
-export function TopCategories({ expenses, budgets }: Props) {
+export function TopCategories({ expenses, budgets, month }: Props) {
   const theme = useTheme();
   const styles = createStyles(theme);
   const router = useRouter();
@@ -32,55 +40,93 @@ export function TopCategories({ expenses, budgets }: Props) {
   const rows = [...byCategory.values()]
     .map((row) => {
       const limit = budgets.find(({ category_id }) => category_id === row.category.id)?.amount;
-      const needsAttention = limit !== undefined && getBudgetStatus(row.spent, limit) !== 'under';
-      return { ...row, limit, needsAttention };
+      const status = limit === undefined ? 'under' : getBudgetStatus(row.spent, limit);
+      return { ...row, limit, status } as const;
     })
-    .sort((a, b) => Number(b.needsAttention) - Number(a.needsAttention) || b.spent - a.spent)
-    .slice(0, COUNT)
-    .sort((a, b) => b.spent - a.spent);
+    .sort((a, b) => URGENCY[b.status] - URGENCY[a.status] || b.spent - a.spent)
+    .slice(0, COUNT);
 
-  return rows.map(({ category, spent, limit }) => (
-    <TouchableOpacity
-      key={category.id}
-      style={styles.row}
-      onPress={() => router.push('/personal/budgets')}
-      accessibilityRole="button"
-      accessibilityHint="Opens your budgets"
-    >
-      <CategoryIcon name={category.icon} size={38} />
-      <View style={styles.info}>
-        <ThemedText style={styles.name} numberOfLines={1}>
-          {category.name}
-        </ThemedText>
-        {limit !== undefined && (
-          <View style={styles.bar}>
-            <ProgressBar
-              percent={(spent / limit) * 100}
-              color={getBudgetBarColor(theme, spent, limit)}
-            />
+  return rows.map(({ category, spent, limit, status }) => {
+    const amount = <ThemedText style={styles.amount}>{formatCurrency(spent)}</ThemedText>;
+
+    return (
+      <View key={category.id} style={styles.row}>
+        <TouchableOpacity
+          style={styles.main}
+          onPress={() =>
+            router.push({
+              pathname: '/personal/search',
+              params: { category: category.id, period: 'month' },
+            })
+          }
+          accessibilityRole="button"
+          accessibilityLabel={`${category.name}, ${formatCurrency(spent)}${limit === undefined ? '' : `, ${describeBudget(spent, limit)}`}`}
+          accessibilityHint="Shows this month's expenses in it"
+        >
+          <CategoryIcon name={category.icon} size={38} />
+          <View style={styles.info}>
+            <ThemedText style={styles.name} numberOfLines={1}>
+              {category.name}
+            </ThemedText>
+            {limit !== undefined && (
+              <View style={styles.bar}>
+                <ProgressBar
+                  percent={(spent / limit) * 100}
+                  color={getBudgetBarColor(theme, spent, limit)}
+                />
+              </View>
+            )}
           </View>
+          {limit !== undefined && (
+            <View style={styles.amounts}>
+              {amount}
+              <ThemedText
+                style={[
+                  styles.left,
+                  status === 'near' && styles.near,
+                  status === 'over' && styles.over,
+                ]}
+              >
+                {describeBudget(spent, limit)}
+              </ThemedText>
+            </View>
+          )}
+        </TouchableOpacity>
+        {limit === undefined && (
+          <TouchableOpacity
+            style={[styles.amounts, styles.setBudget]}
+            onPress={() =>
+              router.push({
+                pathname: '/personal/set-budget',
+                params: { month, category: category.id },
+              })
+            }
+            accessibilityRole="button"
+            accessibilityLabel={`Set a budget for ${category.name}`}
+          >
+            {amount}
+            <ThemedText style={[styles.left, styles.link]}>Set a budget</ThemedText>
+          </TouchableOpacity>
         )}
       </View>
-      <View style={styles.amounts}>
-        <ThemedText style={styles.amount}>{formatCurrency(spent)}</ThemedText>
-        <ThemedText style={[styles.left, limit !== undefined && spent > limit && styles.over]}>
-          {limit === undefined ? 'No limit set' : describeBudget(spent, limit)}
-        </ThemedText>
-      </View>
-    </TouchableOpacity>
-  ));
+    );
+  });
 }
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
     row: {
       flexDirection: 'row',
-      alignItems: 'center',
-      gap: 14,
       minHeight: 64,
-      paddingVertical: 8,
       borderTopWidth: 1,
       borderTopColor: theme.surfaceContainerHigh,
+    },
+    main: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 14,
+      paddingVertical: 8,
     },
     info: {
       flex: 1,
@@ -96,6 +142,10 @@ const createStyles = (theme: Theme) =>
     amounts: {
       alignItems: 'flex-end',
     },
+    setBudget: {
+      justifyContent: 'center',
+      paddingLeft: 14,
+    },
     amount: {
       fontSize: 17,
       lineHeight: 23,
@@ -105,6 +155,14 @@ const createStyles = (theme: Theme) =>
       fontSize: 14,
       lineHeight: 19,
       color: theme.textSecondary,
+    },
+    link: {
+      fontWeight: '600',
+      color: theme.accent,
+    },
+    near: {
+      fontWeight: '600',
+      color: theme.budgetNearText,
     },
     over: {
       fontWeight: '600',

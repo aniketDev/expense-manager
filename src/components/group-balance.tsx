@@ -4,8 +4,14 @@ import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 import { formatCurrency } from '@/utils/format';
 
+type Props = {
+  balance: number;
+  /** Puts the amount above its label, to line up with other rows of amounts. */
+  isAmountFirst?: boolean;
+};
+
 /** What the signed-in user owes a group, or is owed by it when `balance` is positive. */
-export function GroupBalance({ balance }: { balance: number }) {
+export function GroupBalance({ balance, isAmountFirst = false }: Props) {
   const theme = useTheme();
 
   if (balance === 0) {
@@ -14,7 +20,7 @@ export function GroupBalance({ balance }: { balance: number }) {
     );
   }
   return (
-    <View style={styles.amounts}>
+    <View style={[styles.amounts, isAmountFirst && styles.amountFirst]}>
       <ThemedText style={[styles.label, { color: theme.textSecondary }]}>
         {balance > 0 ? 'You’re owed' : 'You owe'}
       </ThemedText>
@@ -28,6 +34,9 @@ export function GroupBalance({ balance }: { balance: number }) {
 const styles = StyleSheet.create({
   amounts: {
     alignItems: 'flex-end',
+  },
+  amountFirst: {
+    flexDirection: 'column-reverse',
   },
   label: {
     fontSize: 14,

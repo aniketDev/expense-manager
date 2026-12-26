@@ -14,12 +14,13 @@ import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Fonts, type Theme } from '@/constants/theme';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useBudgets } from '@/hooks/use-budgets';
+import { useGroups } from '@/hooks/use-groups';
 import { useMonthlyExpenses } from '@/hooks/use-monthly-expenses';
 import { useTheme } from '@/hooks/use-theme';
 import { getCurrentMonth, parseDateString, toDateString } from '@/utils/date';
 import { formatCurrency } from '@/utils/format';
 
-const RECENT_COUNT = 4;
+const RECENT_COUNT = 3;
 
 export default function Dashboard() {
   const theme = useTheme();
@@ -30,6 +31,7 @@ export default function Dashboard() {
   const month = getCurrentMonth();
   const { expenses, total, error, reload } = useMonthlyExpenses();
   const { budgets } = useBudgets(month);
+  const { groups, error: groupsError, reload: reloadGroups } = useGroups();
 
   const now = new Date();
   const today = toDateString(now);
@@ -87,11 +89,12 @@ export default function Dashboard() {
           leftLabel={`Left to spend in ${monthName}`}
           onPress={() => router.push('/personal/budgets')}
           pressHint="Opens your budgets"
+          hasArrow
         >
           <DailySpendingChart expenses={expenses} />
         </BudgetCard>
 
-        {session && <HomeGroups />}
+        {session && <HomeGroups groups={groups} error={groupsError} reload={reloadGroups} />}
 
         {!expenses && error && (
           <TouchableOpacity onPress={reload} accessibilityRole="button" style={styles.retry}>
@@ -113,10 +116,14 @@ export default function Dashboard() {
                 title="Categories"
                 onSeeAll={() => router.push('/personal/categories')}
               />
-              <TopCategories expenses={expenses} budgets={budgets ?? []} />
+              <TopCategories expenses={expenses} budgets={budgets ?? []} month={month} />
             </View>
             <View>
-              <SectionHeader title="Recent" onSeeAll={() => router.navigate('/expenses')} />
+              <SectionHeader
+                // Group expenses are never listed here, which only needs saying to people in groups.
+                title={groups?.length ? 'Recent personal expenses' : 'Recent'}
+                onSeeAll={() => router.navigate('/expenses')}
+              />
               {expenses.slice(0, RECENT_COUNT).map((expense) => (
                 <View key={expense.id} style={styles.divider}>
                   <ExpenseRow expense={expense} showDay />

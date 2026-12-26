@@ -41,6 +41,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
   },
   title: {
+    flexShrink: 1,
     fontFamily: Fonts.heading,
     fontSize: 21,
     lineHeight: 30,
