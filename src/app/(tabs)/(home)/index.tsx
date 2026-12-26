@@ -1,4 +1,3 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,14 +9,15 @@ import { HomeGroups } from '@/components/home-groups';
 import { useTabBarSpace } from '@/components/tab-bar';
 import { ThemedText } from '@/components/themed-text';
 import { TopCategories } from '@/components/top-categories';
+import { BirdAvatar } from '@/components/ui/BirdAvatar';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Fonts, type Theme } from '@/constants/theme';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useBudgets } from '@/hooks/use-budgets';
 import { useMonthlyExpenses } from '@/hooks/use-monthly-expenses';
 import { useTheme } from '@/hooks/use-theme';
-import { getCurrentMonth, parseDateString } from '@/utils/date';
-import { initials } from '@/utils/group';
+import { getCurrentMonth, parseDateString, toDateString } from '@/utils/date';
+import { formatCurrency } from '@/utils/format';
 
 const RECENT_COUNT = 4;
 
@@ -31,7 +31,13 @@ export default function Dashboard() {
   const { expenses, total, error, reload } = useMonthlyExpenses();
   const { budgets } = useBudgets(month);
 
-  const name: string | undefined = session?.user.user_metadata.display_name;
+  const now = new Date();
+  const today = toDateString(now);
+  const spentToday =
+    expenses?.reduce(
+      (sum, { amount, expense_date }) => (expense_date === today ? sum + amount : sum),
+      0,
+    ) ?? null;
   const monthName = parseDateString(month).toLocaleDateString(undefined, { month: 'long' });
 
   return (
@@ -41,28 +47,34 @@ export default function Dashboard() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <ThemedText style={styles.title} accessibilityRole="header">
-            {monthName}
-          </ThemedText>
+          <View style={styles.today}>
+            <ThemedText style={styles.date}>
+              {now.toLocaleDateString(undefined, {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+              })}
+            </ThemedText>
+            <ThemedText
+              style={styles.title}
+              accessibilityRole="header"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
+              {spentToday === null
+                ? 'Today'
+                : spentToday > 0
+                  ? `${formatCurrency(spentToday)} today`
+                  : 'Nothing spent today'}
+            </ThemedText>
+          </View>
           <TouchableOpacity
-            style={styles.headerButton}
-            onPress={() => router.push('/personal/search')}
-            accessibilityRole="button"
-            accessibilityLabel="Search expenses"
-          >
-            <MaterialIcons name="search" size={27} color={theme.text} />
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.headerButton, styles.profile]}
+            style={styles.profile}
             onPress={() => router.push('/profile')}
             accessibilityRole="button"
             accessibilityLabel="Profile"
           >
-            {name ? (
-              <ThemedText style={styles.initials}>{initials(name)}</ThemedText>
-            ) : (
-              <MaterialIcons name="person" size={24} color={theme.onSecondaryContainer} />
-            )}
+            <BirdAvatar size={48} />
           </TouchableOpacity>
         </View>
 
@@ -71,6 +83,8 @@ export default function Dashboard() {
           total={total}
           budget={budgets?.find((budget) => !budget.category_id)?.amount}
           error={error}
+          spentLabel={`Spent in ${monthName}`}
+          leftLabel={`Left to spend in ${monthName}`}
           onPress={() => router.push('/personal/budgets')}
           pressHint="Opens your budgets"
         >
@@ -130,30 +144,30 @@ const createStyles = (theme: Theme) =>
     header: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 4,
-      marginBottom: -4,
+      gap: 12,
+    },
+    today: {
+      flex: 1,
+    },
+    date: {
+      fontSize: 16,
+      lineHeight: 22,
+      color: theme.textSecondary,
     },
     title: {
-      flex: 1,
       fontFamily: Fonts.heading,
       fontSize: 28,
       lineHeight: 40,
       fontWeight: '700',
     },
-    headerButton: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
+    profile: {
+      width: 54,
+      height: 54,
+      borderRadius: 27,
+      borderWidth: 3,
       justifyContent: 'center',
       alignItems: 'center',
-    },
-    profile: {
-      backgroundColor: theme.secondaryContainer,
-    },
-    initials: {
-      fontSize: 16,
-      fontWeight: '700',
-      color: theme.onSecondaryContainer,
+      borderColor: theme.hero,
     },
     divider: {
       borderTopWidth: 1,

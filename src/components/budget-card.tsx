@@ -142,6 +142,8 @@ const createStyles = (theme: Theme) =>
       marginRight: 128,
     },
     title: {
+      // The bird is lower than this line, so it can be longer than the rest.
+      marginRight: -56,
       fontSize: 16,
       lineHeight: 22,
       fontWeight: '600',

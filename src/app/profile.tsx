@@ -13,7 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BirdScene } from '@/components/bird-scene';
 import { ThemedText } from '@/components/themed-text';
-import { Avatar } from '@/components/ui/Avatar';
+import { BirdAvatar } from '@/components/ui/BirdAvatar';
 import { RaisedButton } from '@/components/ui/RaisedButton';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SectionHeader } from '@/components/ui/SectionHeader';
@@ -66,9 +66,7 @@ export default function Profile() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {session ? (
           <View style={[styles.card, styles.person]}>
-            <View style={styles.ring}>
-              <Avatar name={name ?? email} size={64} isYou />
-            </View>
+            <BirdAvatar size={68} />
             <View style={styles.info}>
               {name && (
                 <ThemedText style={styles.name} numberOfLines={1}>
@@ -184,11 +182,6 @@ const createStyles = (theme: Theme) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 16,
-    },
-    ring: {
-      borderRadius: 36,
-      borderWidth: 3,
-      borderColor: theme.onHero,
     },
     guest: {
       alignItems: 'center',
