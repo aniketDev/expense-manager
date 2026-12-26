@@ -96,6 +96,7 @@ export default function SearchExpenses() {
         <Icon name="search" size={20} color={theme.textSecondary} />
         <TextInput
           style={styles.searchInput}
+          autoFocus
           accessibilityLabel="Search expenses"
           placeholder="Note or category"
           placeholderTextColor={theme.textSecondary}

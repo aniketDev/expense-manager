@@ -56,6 +56,8 @@ export const Colors = {
     error: '#b3343c',
     /** Text about a budget that is nearly used. */
     budgetNearText: '#875a06',
+    /** Behind a sheet, over the rest of the screen. */
+    scrim: 'rgba(0, 0, 0, 0.5)',
     errorContainer: '#fbdcd9',
     onError: '#ffffff',
     onErrorContainer: '#7d1d25',
@@ -151,6 +153,8 @@ export const Colors = {
     error: '#ff9f97',
     /** Text about a budget that is nearly used. */
     budgetNearText: '#f6d58a',
+    /** Behind a sheet, over the rest of the screen. */
+    scrim: 'rgba(0, 0, 0, 0.5)',
     errorContainer: '#6b3436',
     onError: '#4a1013',
     onErrorContainer: '#ffdcd9',

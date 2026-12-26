@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { MonthPicker } from '@/components/month-picker';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 import { addMonths, formatMonth, getCurrentMonth, parseDateString } from '@/utils/date';
@@ -13,9 +15,10 @@ type Props = {
   isCompact?: boolean;
 };
 
-/** Steps through months, stopping at the current one. */
+/** Steps through months, stopping at the current one. Pressing the name shows a year's months. */
 export function MonthSwitcher({ month, onChange, isCompact = false }: Props) {
   const theme = useTheme();
+  const [isChoosing, setIsChoosing] = useState(false);
   const isLatest = month >= getCurrentMonth();
   const isThisYear = month.slice(0, 4) === getCurrentMonth().slice(0, 4);
   const label = !isCompact
@@ -35,9 +38,17 @@ export function MonthSwitcher({ month, onChange, isCompact = false }: Props) {
       >
         <Icon name="chevron-left" size={28} color={theme.text} />
       </TouchableOpacity>
-      <ThemedText style={styles.label} accessibilityLiveRegion="polite">
-        {label}
-      </ThemedText>
+      <TouchableOpacity
+        style={styles.name}
+        onPress={() => setIsChoosing(true)}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityHint="Choose a month"
+        accessibilityLiveRegion="polite"
+      >
+        <ThemedText style={styles.label}>{label}</ThemedText>
+        <Icon name="chevron-down" size={18} strokeWidth={2.2} color={theme.textSecondary} />
+      </TouchableOpacity>
       <TouchableOpacity
         style={[styles.button, isLatest && styles.disabled]}
         onPress={() => onChange(addMonths(month, 1))}
@@ -48,6 +59,17 @@ export function MonthSwitcher({ month, onChange, isCompact = false }: Props) {
       >
         <Icon name="chevron-right" size={28} color={theme.text} />
       </TouchableOpacity>
+
+      {isChoosing && (
+        <MonthPicker
+          month={month}
+          onChoose={(next) => {
+            setIsChoosing(false);
+            if (next !== month) onChange(next);
+          }}
+          onClose={() => setIsChoosing(false)}
+        />
+      )}
     </View>
   );
 }
@@ -71,8 +93,15 @@ const styles = StyleSheet.create({
   disabled: {
     opacity: 0.3,
   },
-  label: {
+  name: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
     minWidth: 84,
+    minHeight: 44,
+  },
+  label: {
     textAlign: 'center',
     fontSize: 17,
     lineHeight: 24,
