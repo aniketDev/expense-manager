@@ -69,7 +69,7 @@ export default function ConfirmEmail() {
         control={control}
         name="code"
         label="Code"
-        icon="pin"
+        icon="code"
         placeholder="Enter the code"
         autoComplete="one-time-code"
         keyboardType="number-pad"

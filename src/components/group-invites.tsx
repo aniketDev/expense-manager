@@ -1,8 +1,8 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
 
+import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import type { Theme } from '@/constants/theme';
 import { useGroupInvites, type GroupInvite } from '@/hooks/use-group-invites';
@@ -65,7 +65,7 @@ export function GroupInvites({ onJoined }: { onJoined: () => void }) {
           <View key={invite.member_id} style={styles.card}>
             <View style={styles.top}>
               <View style={styles.icon}>
-                <MaterialIcons name="group-add" size={22} color={theme.onPrimary} />
+                <Icon name="person-add" size={22} color={theme.onPrimary} />
               </View>
               <View style={styles.text}>
                 <ThemedText style={styles.title}>

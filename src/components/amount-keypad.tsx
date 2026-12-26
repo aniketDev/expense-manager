@@ -1,6 +1,6 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -53,7 +53,7 @@ export function AmountKeypad({ onPress, onClear, isCompact = false }: Props) {
               accessibilityHint={key === 'back' ? 'Hold to clear the amount' : undefined}
             >
               {key === 'back' ? (
-                <MaterialIcons name="backspace" size={24} color={theme.textSecondary} />
+                <Icon name="backspace" size={24} color={theme.textSecondary} />
               ) : (
                 <ThemedText
                   style={[styles.keyText, { color: column === 3 ? theme.accent : theme.text }]}
@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
   },
   key: {
     flex: 1,
-    height: 50,
+    height: 52,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',

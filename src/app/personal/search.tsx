@@ -1,4 +1,3 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -11,6 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ExpenseList } from '@/components/expense-list';
+import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Chip } from '@/components/ui/Chip';
 import { DateField } from '@/components/ui/DateField';
@@ -92,7 +92,7 @@ export default function SearchExpenses() {
       <ScreenHeader title="Search" />
 
       <View style={styles.searchBox}>
-        <MaterialIcons name="search" size={20} color={theme.textSecondary} />
+        <Icon name="search" size={20} color={theme.textSecondary} />
         <TextInput
           style={styles.searchInput}
           accessibilityLabel="Search expenses"

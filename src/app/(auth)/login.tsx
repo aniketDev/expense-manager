@@ -57,7 +57,7 @@ export default function Login() {
         control={control}
         name="email"
         label="Email"
-        icon="mail-outline"
+        icon="mail"
         placeholder="Enter your email"
         autoCapitalize="none"
         autoComplete="email"
@@ -67,7 +67,7 @@ export default function Login() {
         control={control}
         name="password"
         label="Password"
-        icon="lock-outline"
+        icon="lock"
         placeholder="Enter your password"
         autoComplete="current-password"
         secureTextEntry

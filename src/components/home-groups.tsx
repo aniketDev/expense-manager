@@ -1,9 +1,9 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useRouter } from 'expo-router';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
 import { GroupBalance } from '@/components/group-balance';
 import { GroupInvites } from '@/components/group-invites';
+import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import type { Theme } from '@/constants/theme';
@@ -50,7 +50,7 @@ export function HomeGroups() {
               accessibilityRole="button"
             >
               <View style={styles.icon}>
-                <MaterialIcons name="groups" size={24} color={theme.onSecondaryContainer} />
+                <Icon name="groups" size={24} color={theme.onSecondaryContainer} />
               </View>
               <View style={styles.info}>
                 <ThemedText style={styles.name} numberOfLines={1}>

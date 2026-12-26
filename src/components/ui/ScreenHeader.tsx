@@ -1,13 +1,11 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useRouter } from 'expo-router';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
+import { Icon, type IconName } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-
-type IconName = ComponentProps<typeof MaterialIcons>['name'];
 
 type Props = {
   title: string;
@@ -26,7 +24,7 @@ type Props = {
 export function ScreenHeader({
   title,
   isTab = false,
-  backIcon = 'arrow-back',
+  backIcon = 'back',
   rightIcon,
   rightLabel,
   onRightPress,
@@ -45,7 +43,7 @@ export function ScreenHeader({
           accessibilityRole="button"
           accessibilityLabel={backIcon === 'close' ? 'Close' : 'Back'}
         >
-          <MaterialIcons name={backIcon} size={24} color={theme.text} />
+          <Icon name={backIcon} size={24} color={theme.text} />
         </TouchableOpacity>
       )}
       <ThemedText style={isTab ? styles.tabTitle : styles.title} accessibilityRole="header">
@@ -60,7 +58,7 @@ export function ScreenHeader({
           accessibilityRole="button"
           accessibilityLabel={rightLabel ?? rightIcon}
         >
-          <MaterialIcons name={rightIcon} size={22} color={theme.text} />
+          <Icon name={rightIcon} size={22} color={theme.text} />
         </TouchableOpacity>
       ) : (
         <View style={styles.spacer} />

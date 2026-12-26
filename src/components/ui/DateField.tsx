@@ -1,7 +1,7 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
 
+import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDayLabel, toDateString } from '@/utils/date';
@@ -35,7 +35,7 @@ export function DateField({
   const color = isCompact ? theme.onHero : theme.textSecondary;
   const content = (
     <>
-      <MaterialIcons name="calendar-today" size={isCompact ? 18 : 20} color={color} />
+      <Icon name="calendar" size={isCompact ? 18 : 20} color={color} />
       {!isCompact && <ThemedText style={styles.label}>{label}</ThemedText>}
     </>
   );
@@ -77,7 +77,9 @@ export function DateField({
       }
     >
       {content}
-      <ThemedText style={[styles.value, isCompact && { color }]}>{dayLabel}</ThemedText>
+      <ThemedText style={[styles.value, isCompact && [styles.compactValue, { color }]]}>
+        {dayLabel}
+      </ThemedText>
     </TouchableOpacity>
   );
 }
@@ -106,5 +108,9 @@ const styles = StyleSheet.create({
   value: {
     fontSize: 15,
     fontWeight: '600',
+  },
+  compactValue: {
+    fontSize: 16,
+    fontWeight: '700',
   },
 });

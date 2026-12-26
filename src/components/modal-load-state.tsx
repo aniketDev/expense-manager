@@ -11,7 +11,7 @@ type Props = {
   error: string | null;
   onRetry: () => void;
   /** Use `arrow-back` on a screen that isn't a modal. */
-  backIcon?: 'close' | 'arrow-back';
+  backIcon?: 'close' | 'back';
 };
 
 /** Stands in for a screen, usually a modal, whose data is still loading or failed to load. */

@@ -1,6 +1,6 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
+import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 import { addMonths, formatMonth, getCurrentMonth, parseDateString } from '@/utils/date';
@@ -33,7 +33,7 @@ export function MonthSwitcher({ month, onChange, isCompact = false }: Props) {
         accessibilityRole="button"
         accessibilityLabel="Previous month"
       >
-        <MaterialIcons name="chevron-left" size={28} color={theme.text} />
+        <Icon name="chevron-left" size={28} color={theme.text} />
       </TouchableOpacity>
       <ThemedText style={styles.label} accessibilityLiveRegion="polite">
         {label}
@@ -46,7 +46,7 @@ export function MonthSwitcher({ month, onChange, isCompact = false }: Props) {
         accessibilityLabel="Next month"
         accessibilityState={{ disabled: isLatest }}
       >
-        <MaterialIcons name="chevron-right" size={28} color={theme.text} />
+        <Icon name="chevron-right" size={28} color={theme.text} />
       </TouchableOpacity>
     </View>
   );

@@ -65,7 +65,7 @@ export function MonthlyTrendChart({ data, selected, onSelect, budget }: Props) {
                   styles.bar,
                   {
                     height,
-                    backgroundColor: isSelected ? theme.budgetUnder : theme.surfaceContainerHighest,
+                    backgroundColor: isSelected ? theme.trendBarSelected : theme.trendBar,
                   },
                   growing,
                 ]}

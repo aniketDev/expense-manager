@@ -45,6 +45,7 @@ export function CategoryField<T extends FieldValues>({
               value={field.value}
               onChange={field.onChange}
               onAdd={onAdd}
+              isScrolling
             />
           ) : loadError ? (
             <TouchableOpacity onPress={onRetry} accessibilityRole="button">

@@ -1,10 +1,10 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useRouter } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { Fragment, type ComponentProps } from 'react';
+import { Fragment } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Icon, type IconName } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { AddButton } from '@/components/ui/AddButton';
 import type { Theme } from '@/constants/theme';
@@ -15,13 +15,12 @@ const BAR_HEIGHT = 62;
 /** How far the add button stands above the bar. */
 const RAISED = 40;
 
-const TABS: Record<string, { label: string; icon: ComponentProps<typeof MaterialIcons>['name'] }> =
-  {
-    '(home)': { label: 'Home', icon: 'home' },
-    expenses: { label: 'Expenses', icon: 'receipt-long' },
-    insights: { label: 'Insights', icon: 'donut-large' },
-    groups: { label: 'Groups', icon: 'group' },
-  };
+const TABS: Record<string, { label: string; icon: IconName }> = {
+  '(home)': { label: 'Home', icon: 'home' },
+  expenses: { label: 'Expenses', icon: 'expenses' },
+  insights: { label: 'Insights', icon: 'insights' },
+  groups: { label: 'Groups', icon: 'groups' },
+};
 
 /** Space a tab's content needs at the bottom to scroll clear of the bar and its button. */
 export function useTabBarSpace() {
@@ -65,7 +64,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
                 accessibilityState={{ selected: isFocused }}
                 accessibilityLabel={tab.label}
               >
-                <MaterialIcons name={tab.icon} size={25} color={color} />
+                <Icon name={tab.icon} size={24} color={color} />
                 <ThemedText
                   style={[styles.label, { color }, isFocused && styles.labelFocused]}
                   numberOfLines={1}
@@ -108,15 +107,15 @@ const createStyles = (theme: Theme) =>
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 2,
+      gap: 3,
     },
     label: {
       fontSize: 12,
       lineHeight: 16,
-      fontWeight: '600',
+      fontWeight: '500',
     },
     labelFocused: {
-      fontWeight: '700',
+      fontWeight: '600',
     },
     gap: {
       width: 88,

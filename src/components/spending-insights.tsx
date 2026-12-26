@@ -1,4 +1,3 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -12,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CategoryDonut } from '@/components/category-donut';
 import { CategoryIcon } from '@/components/category-icon';
+import { Icon } from '@/components/icon';
 import { MonthlyTrendChart } from '@/components/monthly-trend-chart';
 import { useTabBarSpace } from '@/components/tab-bar';
 import { ThemedText } from '@/components/themed-text';
@@ -77,7 +77,6 @@ export function SpendingInsights({ title, isTab = false, group }: Props) {
   const totals = entries ? totalsByMonth(entries, chartEnd, TREND_MONTHS + 1) : [];
   const index = totals.findIndex((row) => row.month === month);
   const total = totals[index]?.total ?? 0;
-  const previous = index > 0 ? totals[index - 1].total : null;
   const categories = entries ? categoryBreakdown(entries, month) : [];
   const payers = group && entries ? paidByBreakdown(entries, month) : [];
 
@@ -180,7 +179,7 @@ export function SpendingInsights({ title, isTab = false, group }: Props) {
                     <Row
                       icon={<CategoryIcon name={OTHERS_ICON} size={36} />}
                       name={`${others.length} others`}
-                      nameIcon={showsOthers ? 'expand-less' : 'expand-more'}
+                      nameIcon={showsOthers ? 'chevron-up' : 'chevron-down'}
                       share={othersTotal / total}
                       amount={othersTotal}
                     />
@@ -222,9 +221,9 @@ export function SpendingInsights({ title, isTab = false, group }: Props) {
               <ThemedText style={styles.cardTitle} accessibilityRole="header">
                 Last {TREND_MONTHS} months
               </ThemedText>
-              {previous !== null && (
+              {index > 0 && (
                 <ThemedText style={styles.muted}>
-                  {compareWithPreviousMonth(total, previous, month)}
+                  {compareWithPreviousMonth(entries, month)}
                 </ThemedText>
               )}
               <MonthlyTrendChart
@@ -244,7 +243,7 @@ export function SpendingInsights({ title, isTab = false, group }: Props) {
 type RowProps = {
   icon: ReactNode;
   name: string;
-  nameIcon?: 'expand-less' | 'expand-more';
+  nameIcon?: 'chevron-up' | 'chevron-down';
   detail?: string;
   isWarning?: boolean;
   share: number;
@@ -269,7 +268,7 @@ function Row({ icon, name, nameIcon, detail, isWarning, share, amount }: RowProp
           <ThemedText style={styles.name} numberOfLines={1}>
             {name}
           </ThemedText>
-          {nameIcon && <MaterialIcons name={nameIcon} size={22} color={theme.textSecondary} />}
+          {nameIcon && <Icon name={nameIcon} size={22} color={theme.textSecondary} />}
         </View>
         {detail && (
           <ThemedText style={[styles.detail, isWarning && styles.over]}>{detail}</ThemedText>

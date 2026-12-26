@@ -1,4 +1,3 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { Link, useRouter, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import {
@@ -14,6 +13,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BirdScene, type Scene } from '@/components/bird-scene';
+import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { RaisedButton } from '@/components/ui/RaisedButton';
 import { WaveEdge } from '@/components/ui/WaveEdge';
@@ -76,7 +76,7 @@ export function AuthForm({
             accessibilityRole="button"
             accessibilityLabel="Close"
           >
-            <MaterialIcons name="close" size={26} color={theme.onHero} />
+            <Icon name="close" size={26} color={theme.onHero} />
           </TouchableOpacity>
         </View>
 

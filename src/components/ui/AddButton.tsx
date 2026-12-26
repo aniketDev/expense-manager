@@ -1,8 +1,8 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import * as Haptics from 'expo-haptics';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
+import { Icon } from '@/components/icon';
 import type { Theme } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -29,7 +29,7 @@ export function AddButton({ label, onPress }: { label: string; onPress: () => vo
     >
       <View style={styles.addEdge} />
       <Animated.View style={[styles.addFace, pressing]}>
-        <MaterialIcons name="add" size={38} color={theme.onPrimary} />
+        <Icon name="add" size={34} strokeWidth={2.8} color={theme.onPrimary} />
       </Animated.View>
     </Pressable>
   );

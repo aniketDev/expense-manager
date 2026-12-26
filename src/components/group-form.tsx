@@ -1,10 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useRouter } from 'expo-router';
 import { Controller, useFieldArray, useForm } from 'react-hook-form';
 import { Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
 
 import { FormScreen } from '@/components/form-screen';
+import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Chip } from '@/components/ui/Chip';
 import { FormInput } from '@/components/ui/FormInput';
@@ -103,7 +103,7 @@ export function GroupForm({ title, submitLabel, group, onSave, onSaved, onDelete
         control={control}
         name="budget"
         label="Group budget (optional)"
-        icon="account-balance-wallet"
+        icon="wallet"
         placeholder="e.g. 20000"
         keyboardType="decimal-pad"
       />
@@ -128,14 +128,14 @@ export function GroupForm({ title, submitLabel, group, onSave, onSaved, onDelete
                   accessibilityLabel={`Remove person ${index + 1}`}
                   hitSlop={12}
                 >
-                  <MaterialIcons name="remove-circle-outline" size={24} color={theme.error} />
+                  <Icon name="close" size={24} color={theme.text} />
                 </TouchableOpacity>
               </View>
               <FormInput
                 control={control}
                 name={`members.${index}.name`}
                 label="Name"
-                icon="person-outline"
+                icon="person"
                 placeholder="e.g. Ravi"
                 autoCapitalize="words"
                 maxLength={50}
@@ -144,7 +144,7 @@ export function GroupForm({ title, submitLabel, group, onSave, onSaved, onDelete
                 control={control}
                 name={`members.${index}.email`}
                 label="Email (optional)"
-                icon="mail-outline"
+                icon="mail"
                 placeholder="ravi@example.com"
                 keyboardType="email-address"
                 autoCapitalize="none"
@@ -158,7 +158,7 @@ export function GroupForm({ title, submitLabel, group, onSave, onSaved, onDelete
             onPress={() => append({ name: '', email: '' })}
             accessibilityRole="button"
           >
-            <MaterialIcons name="person-add-alt" size={20} color={theme.secondary} />
+            <Icon name="person-add" size={20} color={theme.secondary} />
             <ThemedText style={[styles.addText, { color: theme.secondary }]}>
               Add a person
             </ThemedText>

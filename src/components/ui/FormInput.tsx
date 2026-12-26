@@ -1,8 +1,8 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
-import { useState, type ComponentProps } from 'react';
+import { useState } from 'react';
 import { Controller, type Control, type FieldPath, type FieldValues } from 'react-hook-form';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
+import { Icon, type IconName } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -11,7 +11,7 @@ type Props<T extends FieldValues> = TextInputProps & {
   control: Control<T>;
   name: FieldPath<T>;
   label: string;
-  icon: ComponentProps<typeof MaterialIcons>['name'];
+  icon: IconName;
 };
 
 /** Text input bound to a React Hook Form field, with its label and validation error. */
@@ -41,7 +41,7 @@ export function FormInput<T extends FieldValues>({
               },
             ]}
           >
-            <MaterialIcons name={icon} size={20} color={theme.textSecondary} />
+            <Icon name={icon} size={20} color={theme.textSecondary} />
             <TextInput
               {...props}
               ref={field.ref}

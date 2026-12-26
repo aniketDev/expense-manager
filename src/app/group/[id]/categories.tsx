@@ -152,7 +152,6 @@ export default function GroupCategories() {
                           <ProgressBar
                             percent={(amount / budget_amount) * 100}
                             color={getBudgetBarColor(theme, amount, budget_amount)}
-                            trackColor={theme.progressBackgroundGroup}
                           />
                           <ThemedText style={[styles.budget, isOver && styles.over]}>
                             {isOver

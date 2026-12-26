@@ -1,8 +1,8 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Icon } from '@/components/icon';
 import { ModalLoadState } from '@/components/modal-load-state';
 import { ThemedText } from '@/components/themed-text';
 import { Avatar } from '@/components/ui/Avatar';
@@ -26,14 +26,14 @@ export default function GroupMembers() {
   const { group, error, reload, userId, isOwner } = useGroup(id);
 
   if (!group) {
-    return <ModalLoadState title="Members" error={error} onRetry={reload} backIcon="arrow-back" />;
+    return <ModalLoadState title="Members" error={error} onRetry={reload} backIcon="back" />;
   }
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ScreenHeader
         title="Members"
-        rightIcon={isOwner ? 'person-add-alt' : undefined}
+        rightIcon={isOwner ? 'person-add' : undefined}
         rightLabel="Add member"
         onRightPress={() => router.push(`/group/${id}/member`)}
       />
@@ -74,9 +74,7 @@ export default function GroupMembers() {
                   </ThemedText>
                 )}
               </View>
-              {canEdit && (
-                <MaterialIcons name="chevron-right" size={24} color={theme.textSecondary} />
-              )}
+              {canEdit && <Icon name="chevron-right" size={24} color={theme.textSecondary} />}
             </TouchableOpacity>
           );
         })}

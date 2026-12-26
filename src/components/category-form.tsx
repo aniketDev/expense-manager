@@ -105,7 +105,7 @@ export function CategoryForm({
         control={control}
         name="name"
         label="Name"
-        icon="label-outline"
+        icon="label"
         placeholder="e.g. Pets"
         autoCapitalize="words"
       />
@@ -115,7 +115,7 @@ export function CategoryForm({
           control={control}
           name="budget"
           label={budgetLabel}
-          icon="account-balance-wallet"
+          icon="wallet"
           placeholder="e.g. 5000"
           keyboardType="decimal-pad"
         />

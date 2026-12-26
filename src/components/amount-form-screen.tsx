@@ -1,4 +1,3 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState, type ReactNode, type Ref } from 'react';
 import {
@@ -19,6 +18,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { AmountKeypad } from '@/components/amount-keypad';
 import { CategoryIcon } from '@/components/category-icon';
+import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { DateField } from '@/components/ui/DateField';
 import { RaisedButton } from '@/components/ui/RaisedButton';
@@ -114,16 +114,14 @@ export function AmountFormScreen({
         <Animated.View style={[styles.band, { paddingTop: insets.top }, bandColor]}>
           <WaveEdge />
           {categoryIcon && (
-            <Animated.View
-              key={categoryIcon}
-              entering={ZoomIn.duration(220)}
-              style={styles.bandIcon}
-              pointerEvents="none"
-            >
-              <View style={styles.tilt}>
-                <CategoryIcon name={categoryIcon} size={88} />
-              </View>
-            </Animated.View>
+            <View style={styles.bandIcon} pointerEvents="none">
+              <View style={styles.dot} />
+              <Animated.View key={categoryIcon} entering={ZoomIn.duration(220)}>
+                <View style={styles.tilt}>
+                  <CategoryIcon name={categoryIcon} size={88} />
+                </View>
+              </Animated.View>
+            </View>
           )}
 
           <View style={styles.header}>
@@ -133,7 +131,7 @@ export function AmountFormScreen({
               accessibilityRole="button"
               accessibilityLabel="Close"
             >
-              <MaterialIcons name="close" size={26} color={theme.onHero} />
+              <Icon name="close" size={26} color={theme.onHero} />
             </TouchableOpacity>
             <ThemedText style={styles.title} accessibilityRole="header" numberOfLines={1}>
               {title}
@@ -154,9 +152,11 @@ export function AmountFormScreen({
                 accessibilityRole="button"
                 accessibilityLabel={deleteLabel}
               >
-                <MaterialIcons name="delete-outline" size={25} color={theme.onHero} />
+                <Icon name="delete" size={25} color={theme.onHero} />
               </TouchableOpacity>
             )}
+            {/* Keeps the title in the middle when nothing is on its right. */}
+            {!date && !onDelete && <View style={styles.headerButton} />}
           </View>
 
           <Pressable
@@ -254,8 +254,23 @@ const createStyles = (theme: Theme) =>
     },
     bandIcon: {
       position: 'absolute',
-      right: 20,
-      bottom: 30,
+      right: -2,
+      bottom: 20,
+      width: 108,
+      height: 108,
+      borderRadius: 54,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: theme.heroGlow,
+    },
+    dot: {
+      position: 'absolute',
+      left: -32,
+      top: -14,
+      width: 20,
+      height: 20,
+      borderRadius: 10,
+      backgroundColor: theme.heroGlow,
     },
     tilt: {
       transform: [{ rotate: '10deg' }],
@@ -263,6 +278,7 @@ const createStyles = (theme: Theme) =>
     header: {
       flexDirection: 'row',
       alignItems: 'center',
+      justifyContent: 'space-between',
       paddingHorizontal: 12,
       paddingTop: 6,
     },
@@ -273,8 +289,8 @@ const createStyles = (theme: Theme) =>
       justifyContent: 'center',
     },
     title: {
-      flex: 1,
-      marginLeft: 4,
+      flexShrink: 1,
+      textAlign: 'center',
       fontFamily: Fonts.heading,
       fontSize: 21,
       lineHeight: 32,
@@ -298,8 +314,8 @@ const createStyles = (theme: Theme) =>
     },
     total: {
       fontFamily: Fonts.heading,
-      fontSize: 56,
-      lineHeight: 72,
+      fontSize: 64,
+      lineHeight: 80,
       fontWeight: '700',
       color: theme.onHero,
     },

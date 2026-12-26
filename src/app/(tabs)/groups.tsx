@@ -116,9 +116,7 @@ export default function Groups() {
                 {budget_amount ? (
                   <ProgressBar
                     percent={(spent / budget_amount) * 100}
-                    height={8}
                     color={getBudgetBarColor(theme, spent, budget_amount)}
-                    trackColor={theme.surfaceContainerHighest}
                   />
                 ) : null}
                 <View style={styles.line}>

@@ -1,4 +1,3 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -13,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BudgetCard, BudgetProgress } from '@/components/budget-card';
 import { CategoryIcon } from '@/components/category-icon';
+import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { MonthSwitcher } from '@/components/ui/MonthSwitcher';
 import { ProgressBar } from '@/components/ui/ProgressBar';
@@ -124,7 +124,7 @@ export default function Budgets() {
                 disabled={isCopying}
                 accessibilityRole="button"
               >
-                <MaterialIcons name="content-copy" size={20} color={theme.secondary} />
+                <Icon name="copy" size={20} color={theme.secondary} />
                 <ThemedText style={styles.copyText}>
                   {isCopying
                     ? 'Copying…'
@@ -164,9 +164,7 @@ export default function Budgets() {
                         </View>
                         <ProgressBar
                           percent={(spent / limit) * 100}
-                          height={8}
                           color={getBudgetBarColor(theme, spent, limit)}
-                          trackColor={theme.surfaceContainerHighest}
                         />
                         <ThemedText style={styles.muted}>
                           {formatCurrency(spent)} of {formatCurrency(limit)}

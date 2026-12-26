@@ -65,7 +65,7 @@ function RequestStep({ onSent }: { onSent: (email: string) => void }) {
         control={control}
         name="email"
         label="Email"
-        icon="mail-outline"
+        icon="mail"
         placeholder="Enter your email"
         autoCapitalize="none"
         autoComplete="email"
@@ -147,7 +147,7 @@ function ResetStep({ email }: { email: string }) {
         control={control}
         name="code"
         label="Code"
-        icon="pin"
+        icon="code"
         placeholder="Enter the code"
         autoComplete="one-time-code"
         keyboardType="number-pad"
@@ -171,7 +171,7 @@ function ResetStep({ email }: { email: string }) {
         control={control}
         name="password"
         label="New password"
-        icon="lock-outline"
+        icon="lock"
         placeholder="Create a new password"
         autoComplete="new-password"
         secureTextEntry

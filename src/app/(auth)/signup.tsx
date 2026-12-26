@@ -66,7 +66,7 @@ export default function Signup() {
         control={control}
         name="name"
         label="Full Name"
-        icon="person-outline"
+        icon="person"
         placeholder="Enter your name"
         autoCapitalize="words"
         autoComplete="name"
@@ -75,7 +75,7 @@ export default function Signup() {
         control={control}
         name="email"
         label="Email"
-        icon="mail-outline"
+        icon="mail"
         placeholder="Enter your email"
         autoCapitalize="none"
         autoComplete="email"
@@ -85,7 +85,7 @@ export default function Signup() {
         control={control}
         name="password"
         label="Password"
-        icon="lock-outline"
+        icon="lock"
         placeholder="Create a password"
         autoComplete="new-password"
         secureTextEntry

@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -15,6 +14,7 @@ import { z } from 'zod';
 
 import { CategoryField } from '@/components/category-field';
 import { AmountFormScreen } from '@/components/amount-form-screen';
+import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Avatar } from '@/components/ui/Avatar';
 import { Chip } from '@/components/ui/Chip';
@@ -342,11 +342,16 @@ export function GroupExpenseForm({ title, group, userId, expense, onDelete }: Pr
                         accessibilityState={{ checked: !!field.value }}
                         accessibilityLabel={nameOf(member)}
                       >
-                        <MaterialIcons
-                          name={field.value ? 'check-box' : 'check-box-outline-blank'}
-                          size={24}
-                          color={field.value ? theme.secondary : theme.textSecondary}
-                        />
+                        <View style={[styles.checkBox, !!field.value && styles.checkBoxOn]}>
+                          {field.value && (
+                            <Icon
+                              name="check"
+                              size={18}
+                              strokeWidth={2.6}
+                              color={theme.background}
+                            />
+                          )}
+                        </View>
                         <Avatar
                           name={member.display_name}
                           size={32}
@@ -460,6 +465,19 @@ const createStyles = (theme: Theme) =>
       alignItems: 'center',
       gap: 12,
       minHeight: 52,
+    },
+    checkBox: {
+      width: 22,
+      height: 22,
+      borderRadius: 5,
+      borderWidth: 2,
+      borderColor: theme.textSecondary,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    checkBoxOn: {
+      borderColor: theme.accent,
+      backgroundColor: theme.accent,
     },
     memberMain: {
       flex: 1,

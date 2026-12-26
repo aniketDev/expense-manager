@@ -1,12 +1,11 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
-import type { ComponentProps } from 'react';
 import { StyleSheet, TouchableOpacity } from 'react-native';
 
+import { Icon, type IconName } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props = {
-  icon: ComponentProps<typeof MaterialIcons>['name'];
+  icon: IconName;
   label: string;
   onPress: () => void;
 };
@@ -24,9 +23,9 @@ export function LinkRow({ icon, label, onPress }: Props) {
       onPress={onPress}
       accessibilityRole="button"
     >
-      <MaterialIcons name={icon} size={22} color={theme.iconAccent} />
+      <Icon name={icon} size={22} color={theme.iconAccent} />
       <ThemedText style={styles.label}>{label}</ThemedText>
-      <MaterialIcons name="chevron-right" size={24} color={theme.textSecondary} />
+      <Icon name="chevron-right" size={24} color={theme.textSecondary} />
     </TouchableOpacity>
   );
 }

@@ -57,18 +57,15 @@ export function TopCategories({ expenses, budgets }: Props) {
             <ProgressBar
               percent={(spent / limit) * 100}
               color={getBudgetBarColor(theme, spent, limit)}
-              trackColor={theme.surfaceContainerHighest}
             />
           </View>
         )}
       </View>
       <View style={styles.amounts}>
         <ThemedText style={styles.amount}>{formatCurrency(spent)}</ThemedText>
-        {limit !== undefined && (
-          <ThemedText style={[styles.left, spent > limit && styles.over]}>
-            {describeBudget(spent, limit)}
-          </ThemedText>
-        )}
+        <ThemedText style={[styles.left, limit !== undefined && spent > limit && styles.over]}>
+          {limit === undefined ? 'No limit set' : describeBudget(spent, limit)}
+        </ThemedText>
       </View>
     </TouchableOpacity>
   ));
@@ -87,7 +84,7 @@ const createStyles = (theme: Theme) =>
     },
     info: {
       flex: 1,
-      gap: 7,
+      gap: 5,
     },
     name: {
       fontSize: 17,

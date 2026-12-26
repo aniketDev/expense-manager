@@ -68,12 +68,12 @@ export default function Expenses() {
             />
             <View style={styles.links}>
               <LinkRow
-                icon="savings"
+                icon="wallet"
                 label="Budgets"
                 onPress={() => router.push('/personal/budgets')}
               />
               <LinkRow
-                icon="category"
+                icon="categories"
                 label="Categories"
                 onPress={() => router.push('/personal/categories')}
               />

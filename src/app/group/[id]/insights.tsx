@@ -11,7 +11,7 @@ export default function GroupInsights() {
   const { categories } = useGroupCategories(id);
 
   if (!group || !userId) {
-    return <ModalLoadState title="Insights" error={error} onRetry={reload} backIcon="arrow-back" />;
+    return <ModalLoadState title="Insights" error={error} onRetry={reload} backIcon="back" />;
   }
 
   // Budgets for a whole trip, rather than each month, don't compare with a month's spending.

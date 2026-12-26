@@ -1,7 +1,7 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useIsOffline } from '@/hooks/use-is-offline';
@@ -27,7 +27,7 @@ export function OfflineNotice() {
       accessibilityRole="alert"
     >
       <View style={[styles.pill, { backgroundColor: theme.inverseSurface }]}>
-        <MaterialIcons name="cloud-off" size={18} color={theme.inverseOnSurface} />
+        <Icon name="offline" size={18} color={theme.inverseOnSurface} />
         <ThemedText style={[styles.text, { color: theme.inverseOnSurface }]}>
           You are offline. Your expenses will sync when you reconnect; groups need a connection.
         </ThemedText>

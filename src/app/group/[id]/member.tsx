@@ -107,7 +107,7 @@ function MemberForm({ title, groupId, member }: FormProps) {
         control={control}
         name="name"
         label="Name"
-        icon="person-outline"
+        icon="person"
         placeholder="e.g. Ravi"
         autoCapitalize="words"
         maxLength={50}
@@ -116,7 +116,7 @@ function MemberForm({ title, groupId, member }: FormProps) {
         control={control}
         name="email"
         label="Email (optional)"
-        icon="mail-outline"
+        icon="mail"
         placeholder="ravi@example.com"
         keyboardType="email-address"
         autoCapitalize="none"

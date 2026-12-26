@@ -1,10 +1,10 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BudgetCard, BudgetProgress } from '@/components/budget-card';
 import { CategoryIcon } from '@/components/category-icon';
+import { Icon } from '@/components/icon';
 import { ModalLoadState } from '@/components/modal-load-state';
 import { ThemedText } from '@/components/themed-text';
 import { AddButton } from '@/components/ui/AddButton';
@@ -52,7 +52,7 @@ export default function GroupDetail() {
   );
 
   if (!group) {
-    return <ModalLoadState title="Group" error={error} onRetry={reload} backIcon="arrow-back" />;
+    return <ModalLoadState title="Group" error={error} onRetry={reload} backIcon="back" />;
   }
 
   const openMembers = () => router.push(`/group/${id}/members`);
@@ -194,12 +194,12 @@ export default function GroupDetail() {
         )}
 
         <LinkRow
-          icon="insights"
+          icon="trend"
           label="Insights"
           onPress={() => router.push(`/group/${id}/insights`)}
         />
         <LinkRow
-          icon="category"
+          icon="categories"
           label="Categories & budgets"
           onPress={() => router.push(`/group/${id}/categories`)}
         />
@@ -262,7 +262,7 @@ export default function GroupDetail() {
                     accessibilityHint={canDelete ? 'Delete this payment' : undefined}
                   >
                     <View style={styles.paymentIcon}>
-                      <MaterialIcons name="payments" size={20} color={theme.onSecondaryContainer} />
+                      <Icon name="payment" size={20} color={theme.onSecondaryContainer} />
                     </View>
                     <View style={styles.rowText}>
                       <ThemedText style={styles.rowTitle} numberOfLines={2}>

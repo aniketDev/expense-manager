@@ -87,15 +87,21 @@ export const Colors = {
     hero: '#d3cbf5',
     heroDeep: '#c3b9ef',
     onHero: '#2b2550',
-    heroBar: '#8478c8',
+    heroBar: '#6558ae',
     heroStub: '#b0a5e2',
     heroSun: '#ffe9a8',
+    heroGlow: 'rgba(255, 255, 255, 0.55)',
 
     // ─── Raised button edge, and budget bars ─────────────
     primaryEdge: '#9d90da',
-    budgetUnder: '#a79be0',
-    budgetNear: '#f2c265',
-    budgetOver: '#f0938c',
+    budgetUnder: '#7266b8',
+    budgetNear: '#a8740f',
+    budgetOver: '#c9453f',
+    budgetOutline: '#8a877c',
+
+    // ─── Monthly trend bars ──────────────────────────────
+    trendBar: '#8d89a3',
+    trendBarSelected: '#5d55a0',
   },
 
   dark: {
@@ -174,15 +180,21 @@ export const Colors = {
     hero: '#b9afe8',
     heroDeep: '#a99ddf',
     onHero: '#231e40',
-    heroBar: '#7266b8',
+    heroBar: '#54489a',
     heroStub: '#9a8ed2',
     heroSun: '#fff0c2',
+    heroGlow: 'rgba(255, 255, 255, 0.55)',
 
     // ─── Raised button edge, and budget bars ─────────────
     primaryEdge: '#8a7dc6',
     budgetUnder: '#b9afe8',
     budgetNear: '#f6d58a',
     budgetOver: '#ffa8a0',
+    budgetOutline: '#8e8e96',
+
+    // ─── Monthly trend bars ──────────────────────────────
+    trendBar: '#92929a',
+    trendBarSelected: '#b9afe8',
   },
 } as const;
 
