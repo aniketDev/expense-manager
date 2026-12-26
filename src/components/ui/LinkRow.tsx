@@ -8,16 +8,19 @@ type Props = {
   icon: IconName;
   label: string;
   onPress: () => void;
+  /** Smaller, to share a line with another. */
+  isCompact?: boolean;
 };
 
 /** A card-style row that opens another screen. */
-export function LinkRow({ icon, label, onPress }: Props) {
+export function LinkRow({ icon, label, onPress, isCompact = false }: Props) {
   const theme = useTheme();
 
   return (
     <TouchableOpacity
       style={[
         styles.row,
+        isCompact && styles.compact,
         { borderColor: theme.surfaceContainerHigh, backgroundColor: theme.backgroundCard },
       ]}
       onPress={onPress}
@@ -38,6 +41,13 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 16,
     borderWidth: 1,
+  },
+  compact: {
+    flex: 1,
+    gap: 10,
+    paddingVertical: 13,
+    paddingLeft: 14,
+    paddingRight: 10,
   },
   label: {
     flex: 1,

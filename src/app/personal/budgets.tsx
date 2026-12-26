@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -24,7 +24,9 @@ export default function Budgets() {
   const theme = useTheme();
   const styles = createStyles(theme);
   const router = useRouter();
-  const [month, setMonth] = useState(getCurrentMonth);
+  // `month` when opened from a month in Expenses, as `YYYY-MM-01`.
+  const { month: openedMonth } = useLocalSearchParams<{ month?: string }>();
+  const [month, setMonth] = useState(openedMonth ?? getCurrentMonth());
   const isPast = month < getCurrentMonth();
 
   const { categories, error: categoriesError, reload: reloadCategories } = useCategories();

@@ -22,6 +22,7 @@ import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { useExpenseSearch } from '@/hooks/use-expense-search';
 import { useTheme } from '@/hooks/use-theme';
 import { addMonths, getCurrentMonth, parseDateString, toDateString } from '@/utils/date';
+import { formatCurrency } from '@/utils/format';
 
 const PERIODS = [
   { id: 'any', label: 'Any time' },
@@ -61,7 +62,7 @@ export default function SearchExpenses() {
 
   const searchText = useDebouncedValue(text.trim());
   const isCustom = period === 'custom';
-  const { expenses, count, error, isLoading, hasMore, loadMore, reload } = useExpenseSearch({
+  const { expenses, count, total, error, isLoading, hasMore, loadMore, reload } = useExpenseSearch({
     text: searchText,
     textCategoryIds: searchText
       ? (categories ?? [])
@@ -84,7 +85,7 @@ export default function SearchExpenses() {
   const summary = isLoading
     ? 'Searching…'
     : expenses
-      ? `${count} ${count === 1 ? 'expense' : 'expenses'}`
+      ? `${count} ${count === 1 ? 'expense' : 'expenses'}${count > 0 ? ` · ${formatCurrency(total)}` : ''}`
       : '';
 
   return (

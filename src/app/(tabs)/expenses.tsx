@@ -5,6 +5,7 @@ import {
   RefreshControl,
   StyleSheet,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,6 +18,8 @@ import { LinkRow } from '@/components/ui/LinkRow';
 import { MonthSwitcher } from '@/components/ui/MonthSwitcher';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import type { Theme } from '@/constants/theme';
+import { useBudgets } from '@/hooks/use-budgets';
+import { useGroups } from '@/hooks/use-groups';
 import { useMonthlyExpenses } from '@/hooks/use-monthly-expenses';
 import { useTheme } from '@/hooks/use-theme';
 import { formatMonth, getCurrentMonth } from '@/utils/date';
@@ -35,6 +38,11 @@ function MonthExpenses() {
   const tabBarSpace = useTabBarSpace();
   const [month, setMonth] = useState(getCurrentMonth);
   const { expenses, total, error, reload } = useMonthlyExpenses(month);
+  const { budgets } = useBudgets(month);
+  // Group expenses are never listed here, which only needs saying to people in groups.
+  const { groups } = useGroups();
+  // Larger text needs a line for each link.
+  const linksFitInLine = useWindowDimensions().fontScale <= 1.2;
   const isCurrentMonth = month === getCurrentMonth();
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -56,6 +64,7 @@ function MonthExpenses() {
 
       <ExpenseList
         expenses={expenses ?? []}
+        showDayTotals
         contentContainerStyle={[styles.content, { paddingBottom: tabBarSpace }]}
         refreshControl={
           <RefreshControl
@@ -68,20 +77,23 @@ function MonthExpenses() {
           <View style={styles.header}>
             <MonthSwitcher month={month} onChange={setMonth} />
             <PersonalSummaryCard
-              title={isCurrentMonth ? 'Spent this month' : `Spent in ${formatMonth(month)}`}
+              title={`${groups?.length ? 'Personal spending' : 'Spent'} ${isCurrentMonth ? 'this month' : `in ${formatMonth(month)}`}`}
+              budget={budgets?.find(({ category_id }) => !category_id)?.amount}
               expenses={expenses}
               total={total}
               error={error}
             />
-            <View style={styles.links}>
+            <View style={[styles.links, linksFitInLine && styles.linksInLine]}>
               <LinkRow
                 icon="wallet"
                 label="Budgets"
-                onPress={() => router.push('/personal/budgets')}
+                isCompact={linksFitInLine}
+                onPress={() => router.push({ pathname: '/personal/budgets', params: { month } })}
               />
               <LinkRow
                 icon="categories"
                 label="Categories"
+                isCompact={linksFitInLine}
                 onPress={() => router.push('/personal/categories')}
               />
             </View>
@@ -131,6 +143,9 @@ const createStyles = (theme: Theme) =>
     },
     links: {
       gap: 12,
+    },
+    linksInLine: {
+      flexDirection: 'row',
     },
     error: {
       padding: 16,
