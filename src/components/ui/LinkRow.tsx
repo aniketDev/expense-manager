@@ -8,7 +8,7 @@ type Props = {
   icon: IconName;
   label: string;
   onPress: () => void;
-  /** Smaller, to share a line with another. */
+  /** Smaller and without the arrow, to share a line with another. */
   isCompact?: boolean;
 };
 
@@ -28,7 +28,7 @@ export function LinkRow({ icon, label, onPress, isCompact = false }: Props) {
     >
       <Icon name={icon} size={22} color={theme.iconAccent} />
       <ThemedText style={styles.label}>{label}</ThemedText>
-      <Icon name="chevron-right" size={24} color={theme.textSecondary} />
+      {!isCompact && <Icon name="chevron-right" size={24} color={theme.textSecondary} />}
     </TouchableOpacity>
   );
 }
@@ -46,8 +46,7 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 10,
     paddingVertical: 13,
-    paddingLeft: 14,
-    paddingRight: 10,
+    paddingHorizontal: 14,
   },
   label: {
     flex: 1,
