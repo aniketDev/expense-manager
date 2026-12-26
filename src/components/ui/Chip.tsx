@@ -29,7 +29,9 @@ export function Chip({ label, icon, isSelected, onPress }: Props) {
       accessibilityState={{ checked: isSelected }}
     >
       {icon}
-      <ThemedText style={styles.label}>{label}</ThemedText>
+      <ThemedText style={styles.label} numberOfLines={1}>
+        {label}
+      </ThemedText>
     </TouchableOpacity>
   );
 }
@@ -45,6 +47,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   label: {
+    flexShrink: 1,
     fontSize: 14,
     fontWeight: '600',
   },

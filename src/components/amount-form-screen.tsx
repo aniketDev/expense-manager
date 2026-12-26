@@ -16,6 +16,7 @@ import {
 import Animated, { useAnimatedStyle, withTiming, ZoomIn } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AddToRow, type AddTo } from '@/components/add-to-row';
 import { AmountKeypad } from '@/components/amount-keypad';
 import { CategoryIcon } from '@/components/category-icon';
 import { Icon } from '@/components/icon';
@@ -33,6 +34,8 @@ import { formatCurrency } from '@/utils/format';
 
 /** Screens shorter than this can't show the keypad and the categories together. */
 const SHORT_SCREEN = 740;
+/** Height the row for choosing where to add an expense takes. */
+const ADD_TO_HEIGHT = 58;
 
 type Props = {
   title: string;
@@ -44,6 +47,8 @@ type Props = {
   /** Leave both out for an amount without a date. */
   date?: Date;
   onDateChange?: (date: Date) => void;
+  /** For a new expense: shows where it goes, above the fields and on the save button. */
+  addTo?: Pick<AddTo, 'places' | 'value'> & { onChange: (id: string) => void; error?: string };
   /** The chosen category's icon, which also colours the top of the screen. */
   categoryIcon?: string;
   /**
@@ -69,6 +74,7 @@ export function AmountFormScreen({
   amountError,
   date,
   onDateChange,
+  addTo,
   categoryIcon,
   isLong = false,
   isSubmitting,
@@ -82,10 +88,10 @@ export function AmountFormScreen({
   const styles = createStyles(theme);
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const isShort = useWindowDimensions().height < SHORT_SCREEN;
+  const isShort = useWindowDimensions().height < SHORT_SCREEN + (addTo ? ADD_TO_HEIGHT : 0);
   const canHideKeypad = isLong || isShort;
   const [sum, setSum] = useState(initialAmount);
-  // Editing a long form is mostly about its other fields, so it starts without the keypad.
+  // With an amount, a long form is mostly about its other fields, so it starts without the keypad.
   const [isKeypadOpen, setIsKeypadOpen] = useState(!isLong || !initialAmount);
   const isTyping = useIsKeyboardShown();
 
@@ -97,6 +103,8 @@ export function AmountFormScreen({
 
   const result = calculate(sum);
   const amount = hasOperator(sum) ? formatCurrency(result ?? 0) : `₹${sum ? formatSum(sum) : '0'}`;
+  const place = addTo?.places.find(({ id }) => id === addTo.value);
+  const saveLabel = result && result > 0 ? `Save ${formatCurrency(result)}` : 'Save';
   const icon = categoryIcon ? CATEGORY_ICONS[categoryIcon] : undefined;
   const tint = icon ? getCategoryTint(icon.color) : theme.hero;
   const bandColor = useAnimatedStyle(() => ({
@@ -197,6 +205,11 @@ export function AmountFormScreen({
           keyboardShouldPersistTaps="handled"
           onScrollBeginDrag={canHideKeypad ? () => setIsKeypadOpen(false) : undefined}
         >
+          {addTo && (
+            <View style={styles.addTo}>
+              <AddToRow {...addTo} />
+            </View>
+          )}
           {children}
         </ScrollView>
 
@@ -209,7 +222,7 @@ export function AmountFormScreen({
             />
           )}
           <RaisedButton
-            label={result && result > 0 ? `Save ${formatCurrency(result)}` : 'Save'}
+            label={place ? `${saveLabel} to ${place.name}` : saveLabel}
             onPress={() => {
               if (canHideKeypad) setIsKeypadOpen(false);
               onSubmit();
@@ -336,6 +349,10 @@ const createStyles = (theme: Theme) =>
       paddingHorizontal: 20,
       paddingBottom: 16,
       gap: 14,
+    },
+    addTo: {
+      // Joins the note's row, as one list.
+      marginBottom: -14,
     },
     footer: {
       paddingHorizontal: 20,

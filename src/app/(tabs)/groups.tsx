@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BirdScene } from '@/components/bird-scene';
 import { GroupBalance } from '@/components/group-balance';
 import { GroupInvites } from '@/components/group-invites';
+import { Icon } from '@/components/icon';
 import { useTabBarSpace } from '@/components/tab-bar';
 import { ThemedText } from '@/components/themed-text';
 import { Avatar } from '@/components/ui/Avatar';
@@ -43,7 +44,23 @@ export default function Groups() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScreenHeader title="Groups" isTab />
+      <ScreenHeader
+        title="Groups"
+        isTab
+        // Without groups, the button below creates the first one.
+        rightContent={
+          session && groups?.length ? (
+            <TouchableOpacity
+              style={styles.newGroup}
+              onPress={() => router.push('/create-group')}
+              accessibilityRole="button"
+            >
+              <Icon name="add" size={20} strokeWidth={2.2} color={theme.onSecondaryContainer} />
+              <ThemedText style={styles.newGroupText}>New group</ThemedText>
+            </TouchableOpacity>
+          ) : undefined
+        }
+      />
       <ScrollView
         contentContainerStyle={[styles.container, { paddingBottom: tabBarSpace }]}
         showsVerticalScrollIndicator={false}
@@ -161,6 +178,22 @@ const createStyles = (theme: Theme) =>
     safeArea: {
       flex: 1,
       backgroundColor: theme.background,
+    },
+    newGroup: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      minHeight: 44,
+      marginRight: 4,
+      paddingLeft: 12,
+      paddingRight: 16,
+      borderRadius: 22,
+      backgroundColor: theme.secondaryContainer,
+    },
+    newGroupText: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: theme.onSecondaryContainer,
     },
     container: {
       paddingHorizontal: 20,

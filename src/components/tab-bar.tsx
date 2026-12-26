@@ -8,7 +8,6 @@ import { Icon, type IconName } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { AddButton } from '@/components/ui/AddButton';
 import type { Theme } from '@/constants/theme';
-import { useAuthContext } from '@/hooks/use-auth-context';
 import { useTheme } from '@/hooks/use-theme';
 
 const BAR_HEIGHT = 62;
@@ -34,8 +33,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const styles = createStyles(theme);
   const { bottom } = useSafeAreaInsets();
   const router = useRouter();
-  const { session } = useAuthContext();
-  const isAddingGroup = state.routes[state.index].name === 'groups' && !!session;
+  const isOnGroups = state.routes[state.index].name === 'groups';
 
   return (
     // Only the button is drawn above the bar; touches beside it go to the screen.
@@ -79,8 +77,13 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
       </View>
       <View style={styles.add}>
         <AddButton
-          label={isAddingGroup ? 'Create group' : 'Add expense'}
-          onPress={() => router.push(isAddingGroup ? '/create-group' : '/personal/add-expense')}
+          label="Add expense"
+          onPress={() =>
+            router.push({
+              pathname: '/personal/add-expense',
+              params: isOnGroups ? { from: 'groups' } : {},
+            })
+          }
         />
       </View>
     </View>

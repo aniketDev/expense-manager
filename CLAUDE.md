@@ -46,7 +46,7 @@ src/app/
   group/[id]/
     index.tsx              # Group detail
     category-expenses.tsx  # The same for a group, from its Insights
-    add-expense.tsx        # Modal
+    add-expense.tsx        # Modal; the same form as personal/add-expense, with the group chosen
     budget.tsx
     members.tsx
 ```
@@ -116,6 +116,6 @@ Monetary amounts use `numeric(12,2)`. Timestamps use `timestamptz`.
 
 ### Forms
 
-Adding and editing expenses, personal and group, setting a personal budget and recording a group payment use `AmountFormScreen` (`src/components/amount-form-screen.tsx`): the amount with its own keypad (sums in `src/utils/calculator.ts`), with fields such as `NoteInput` and `CategoryField` below. Other forms use `FormScreen`. The note is the `title` column. Main buttons are `RaisedButton`.
+Adding and editing expenses, personal and group, setting a personal budget and recording a group payment use `AmountFormScreen` (`src/components/amount-form-screen.tsx`): the amount with its own keypad (sums in `src/utils/calculator.ts`), with fields such as `NoteInput` and `CategoryField` below. Other forms use `FormScreen`. The tab bar's + always adds an expense: `AddExpense` (`src/components/add-expense.tsx`) shows `ExpenseForm` or `GroupExpenseForm`, and its "Add to" row switches between Personal and the user's groups, carrying the amount, note, date and category (by name) over as an `ExpenseDraft`. People without groups don't see the row. The note is the `title` column. Main buttons are `RaisedButton`.
 
 Use **React Hook Form + Zod** for all form screens, with `FormInput` (`src/components/ui/FormInput.tsx`) for text fields. Schema validation goes in the same file as the screen or in a co-located `schema.ts`.

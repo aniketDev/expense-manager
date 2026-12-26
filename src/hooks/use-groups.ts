@@ -29,17 +29,23 @@ export type GroupSummary = Group & {
   balance: number;
 };
 
+/** The last groups loaded, so that a screen opened next shows them straight away. */
+let lastLoaded: { userId: string; groups: GroupSummary[] } | null = null;
+
 /** The groups the signed-in user is in, newest first, reloaded whenever the screen gains focus. */
 export function useGroups() {
   const { session } = useAuthContext();
   const userId = session?.user.id;
   // `null` until the first successful load.
-  const [groups, setGroups] = useState<GroupSummary[] | null>(null);
+  const [groups, setGroups] = useState<GroupSummary[] | null>(() =>
+    lastLoaded && lastLoaded.userId === userId ? lastLoaded.groups : null,
+  );
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     if (!userId) {
       // Signed out: forget the last user's groups.
+      lastLoaded = null;
       setGroups(null);
       setError(null);
       return;
@@ -53,18 +59,18 @@ export function useGroups() {
       .order('created_at', { ascending: false });
 
     if (data) {
-      setGroups(
-        data.map(({ expenses, settlements, ...group }) => {
-          const me = group.members.find((member) => member.user_id === userId);
-          const balances = computeBalances(expenses, settlements);
-          return {
-            ...group,
-            members: sortMembers(group.members, userId),
-            spent: groupSpent(group.budget_period, expenses),
-            balance: fromPaise((me && balances.get(me.id)) ?? 0),
-          };
-        }),
-      );
+      const loaded = data.map(({ expenses, settlements, ...group }) => {
+        const me = group.members.find((member) => member.user_id === userId);
+        const balances = computeBalances(expenses, settlements);
+        return {
+          ...group,
+          members: sortMembers(group.members, userId),
+          spent: groupSpent(group.budget_period, expenses),
+          balance: fromPaise((me && balances.get(me.id)) ?? 0),
+        };
+      });
+      lastLoaded = { userId, groups: loaded };
+      setGroups(loaded);
     }
     setError(error?.message ?? null);
   }, [userId]);

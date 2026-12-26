@@ -13,6 +13,7 @@ import {
 import { z } from 'zod';
 
 import { CategoryField } from '@/components/category-field';
+import { useDraftCategory, type AddTo, type ExpenseDraft } from '@/components/add-to-row';
 import { AmountFormScreen } from '@/components/amount-form-screen';
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
@@ -148,17 +149,18 @@ function initialValues(
   group: Group,
   myMemberId: string | undefined,
   expense?: GroupExpense,
+  draft?: ExpenseDraft,
 ): FormValues {
   const share = (id: string) => expense?.shares.find((s) => s.member_id === id);
   const record = <T,>(value: (id: string) => T) =>
     Object.fromEntries(group.members.map(({ id }) => [id, value(id)]));
 
   return {
-    amount: expense ? formatAmountInput(expense.amount) : '',
+    amount: expense ? formatAmountInput(expense.amount) : (draft?.amount ?? ''),
     categoryId: expense?.category_id ?? '',
-    title: expense?.title ?? '',
+    title: expense?.title ?? draft?.title ?? '',
     paidBy: expense?.paid_by ?? myMemberId ?? group.members[0].id,
-    date: expense ? parseDateString(expense.expense_date) : new Date(),
+    date: expense ? parseDateString(expense.expense_date) : (draft?.date ?? new Date()),
     splitType: (expense?.split_type ?? 'equal') as SplitType,
     included: record((id) => (expense ? !!share(id) : true)),
     exact: record((id) =>
@@ -174,11 +176,15 @@ type Props = {
   userId: string;
   /** The expense being edited. Only read on the first render. */
   expense?: GroupExpense;
+  /** For a new expense: where it goes, with the other places to choose from. */
+  addTo?: AddTo;
+  /** What was filled in before switching here from another place. Only read on the first render. */
+  draft?: ExpenseDraft;
   onDelete?: () => void;
 };
 
 /** Full-screen form for adding or editing a group expense and how it is split. Closes itself after saving. */
-export function GroupExpenseForm({ title, group, userId, expense, onDelete }: Props) {
+export function GroupExpenseForm({ title, group, userId, expense, addTo, draft, onDelete }: Props) {
   const theme = useTheme();
   const styles = createStyles(theme);
   const router = useRouter();
@@ -197,15 +203,19 @@ export function GroupExpenseForm({ title, group, userId, expense, onDelete }: Pr
     setError,
     clearErrors,
     setValue,
+    getValues,
     formState: { isSubmitting, isSubmitted, submitCount, errors },
   } = useForm({
     resolver: zodResolver(schema),
-    defaultValues: initialValues(group, myMemberId, expense),
+    defaultValues: initialValues(group, myMemberId, expense, draft),
   });
   const [amount, splitType, included, exact, percent, date, categoryId] = useWatch({
     control,
     name: ['amount', 'splitType', 'included', 'exact', 'percent', 'date', 'categoryId'],
   });
+  // Until the categories load, the one chosen before switching here.
+  const category = categories ? categories.find(({ id }) => id === categoryId) : draft?.category;
+  useDraftCategory(draft, categories, (id) => setValue('categoryId', id));
   const preview = previewShares({ amount, splitType, included, exact, percent }, members);
 
   const onSubmit = handleSubmit(async (values) => {
@@ -253,7 +263,7 @@ export function GroupExpenseForm({ title, group, userId, expense, onDelete }: Pr
   return (
     <AmountFormScreen
       title={title}
-      initialAmount={expense ? formatAmountInput(expense.amount) : ''}
+      initialAmount={expense ? formatAmountInput(expense.amount) : (draft?.amount ?? '')}
       onAmountChange={(amount) => {
         clearErrors('root.split');
         setValue('amount', amount, { shouldValidate: isSubmitted });
@@ -261,7 +271,16 @@ export function GroupExpenseForm({ title, group, userId, expense, onDelete }: Pr
       amountError={errors.amount?.message}
       date={date}
       onDateChange={(date) => setValue('date', date)}
-      categoryIcon={categories?.find(({ id }) => id === categoryId)?.icon}
+      addTo={
+        addTo && {
+          ...addTo,
+          onChange: (id) => {
+            const { amount, title, date } = getValues();
+            addTo.onChange(id, { amount, title, date, category });
+          },
+        }
+      }
+      categoryIcon={category?.icon}
       isLong
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
