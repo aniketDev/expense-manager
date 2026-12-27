@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { GroupExpenseDetails } from '@/components/group-expense-details';
@@ -11,7 +11,6 @@ import { supabase } from '@/utils/supabase';
 /** The form for whoever added the expense and the group's creator; its details for everyone else. */
 export default function GroupExpenseScreen() {
   const { id, expenseId } = useLocalSearchParams<{ id: string; expenseId: string }>();
-  const router = useRouter();
   const group = useGroup(id);
   const { expense, error, reload } = useGroupExpense(expenseId);
 
@@ -31,7 +30,7 @@ export default function GroupExpenseScreen() {
     return <GroupExpenseDetails expense={expense} group={group.group} userId={group.userId} />;
   }
 
-  function handleDelete() {
+  function handleDelete(close: () => void) {
     Alert.alert(
       `Delete ${expense!.title || expense!.category.name}?`,
       'Everyone’s balances change. This cannot be undone.',
@@ -46,7 +45,7 @@ export default function GroupExpenseScreen() {
               Alert.alert('Could not delete expense', error.message);
               return;
             }
-            router.back();
+            close();
           },
         },
       ],

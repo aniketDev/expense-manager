@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 
@@ -12,7 +12,6 @@ import { parseDateString } from '@/utils/date';
 
 export default function EditPersonalExpense() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const router = useRouter();
   const store = usePersonalStore();
   const [expense, setExpense] = useState<ExpenseFields | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -26,19 +25,19 @@ export default function EditPersonalExpense() {
 
   useLoadOnFocus(load);
 
-  async function deleteExpense() {
+  async function deleteExpense(close: () => void) {
     const { error } = await store.deleteExpense(id);
     if (error) {
       Alert.alert('Could not delete expense', error.message);
       return;
     }
-    router.back();
+    close();
   }
 
-  function confirmDelete() {
+  function confirmDelete(close: () => void) {
     Alert.alert('Delete this expense?', 'This cannot be undone.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: deleteExpense },
+      { text: 'Delete', style: 'destructive', onPress: () => deleteExpense(close) },
     ]);
   }
 

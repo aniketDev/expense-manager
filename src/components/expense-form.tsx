@@ -10,6 +10,7 @@ import { AmountFormScreen } from '@/components/amount-form-screen';
 import { NoteInput } from '@/components/ui/NoteInput';
 import type { ExpenseFields } from '@/data/personal/types';
 import { useCategories } from '@/hooks/use-categories';
+import { useConfirmDiscard } from '@/hooks/use-confirm-discard';
 import { amountSchema, parseAmount } from '@/utils/amount';
 import { toDateString } from '@/utils/date';
 
@@ -31,8 +32,8 @@ type Props = {
   /** What was filled in before switching here from another place. Only read on the first render. */
   draft?: ExpenseDraft;
   onSave: (fields: ExpenseFields) => PromiseLike<{ error: { message: string } | null }>;
-  /** Shows a delete button in the header. */
-  onDelete?: () => void;
+  /** Shows a delete button in the header. Call `close` once the expense is deleted. */
+  onDelete?: (close: () => void) => void;
 };
 
 /** Full-screen form for adding or editing an expense. Closes itself after saving. */
@@ -44,7 +45,7 @@ export function ExpenseForm({ title, initialValues, addTo, draft, onSave, onDele
     handleSubmit,
     setValue,
     getValues,
-    formState: { isSubmitting, isSubmitted, errors },
+    formState: { isSubmitting, isSubmitted, isDirty, errors },
   } = useForm({
     resolver: zodResolver(expenseSchema),
     defaultValues: initialValues ?? {
@@ -54,6 +55,15 @@ export function ExpenseForm({ title, initialValues, addTo, draft, onSave, onDele
       date: draft?.date ?? new Date(),
     },
   });
+
+  const [amount, note, date, categoryId] = useWatch({
+    control,
+    name: ['amount', 'title', 'date', 'categoryId'],
+  });
+  const close = useConfirmDiscard(
+    initialValues ? isDirty : !!(amount || note.trim()),
+    initialValues ? 'Discard changes?' : 'Discard this expense?',
+  );
 
   const onSubmit = handleSubmit(async ({ amount, categoryId, title, date }) => {
     const { error } = await onSave({
@@ -67,10 +77,9 @@ export function ExpenseForm({ title, initialValues, addTo, draft, onSave, onDele
       Alert.alert('Could not save expense', error.message);
       return;
     }
-    router.back();
+    close();
   });
 
-  const [date, categoryId] = useWatch({ control, name: ['date', 'categoryId'] });
   // Until the categories load, the one chosen before switching here.
   const category = categories ? categories.find(({ id }) => id === categoryId) : draft?.category;
   useDraftCategory(draft, categories, (id) => setValue('categoryId', id));
@@ -79,10 +88,12 @@ export function ExpenseForm({ title, initialValues, addTo, draft, onSave, onDele
     <AmountFormScreen
       title={title}
       initialAmount={initialValues?.amount ?? draft?.amount ?? ''}
-      onAmountChange={(amount) => setValue('amount', amount, { shouldValidate: isSubmitted })}
+      onAmountChange={(amount) =>
+        setValue('amount', amount, { shouldDirty: true, shouldValidate: isSubmitted })
+      }
       amountError={errors.amount?.message}
       date={date}
-      onDateChange={(date) => setValue('date', date)}
+      onDateChange={(date) => setValue('date', date, { shouldDirty: true })}
       addTo={
         addTo && {
           ...addTo,
@@ -96,7 +107,7 @@ export function ExpenseForm({ title, initialValues, addTo, draft, onSave, onDele
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
       deleteLabel="Delete expense"
-      onDelete={onDelete}
+      onDelete={onDelete && (() => onDelete(close))}
     >
       <NoteInput control={control} name="title" placeholder="e.g. Lunch with team" />
 

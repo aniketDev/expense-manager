@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import {
   Alert,
@@ -21,6 +21,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Chip } from '@/components/ui/Chip';
 import { NoteInput } from '@/components/ui/NoteInput';
 import { Fonts, type Theme } from '@/constants/theme';
+import { useConfirmDiscard } from '@/hooks/use-confirm-discard';
 import { useGroupCategories } from '@/hooks/use-group-categories';
 import type { GroupExpense } from '@/hooks/use-group-expenses';
 import type { Group, GroupMember } from '@/hooks/use-groups';
@@ -31,6 +32,7 @@ import { parseDateString, toDateString } from '@/utils/date';
 import { formatCurrency } from '@/utils/format';
 import {
   SPLIT_TYPES,
+  fillParts,
   fromPaise,
   splitByPercent,
   splitEqually,
@@ -58,6 +60,16 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 type Share = { member_id: string; amount: number; percent: number | null };
+
+/** The splits where each person's part is typed. */
+type PartType = Exclude<SplitType, 'equal'>;
+
+/** An amount or percentage being typed; unfinished entries count as 0. */
+const readPart = (value = '') =>
+  AMOUNT_PATTERN.test(value.trim()) ? parseAmount(value.trim()) : 0;
+
+const savedParts = (expense: GroupExpense | undefined, type: PartType) =>
+  expense?.split_type === type ? expense.shares.map(({ member_id }) => member_id) : [];
 
 /** What each member pays, in paise, for the split being typed; unfinished entries count as 0. */
 function previewShares(
@@ -102,7 +114,7 @@ function previewShares(
 function buildShares(
   values: FormValues,
   members: GroupMember[],
-): { shares: Share[] } | { error: string } {
+): { shares: Share[] } | { error: string; isSum?: boolean } {
   const nameOf = (id: string) => members.find((member) => member.id === id)?.display_name ?? '';
 
   if (values.splitType === 'exact') {
@@ -115,7 +127,7 @@ function buildShares(
   if (values.splitType === 'percent') {
     const bad = members.find(({ id }) => {
       const value = values.percent[id]?.trim() ?? '';
-      return value !== '' && (!PERCENT_PATTERN.test(value) || parseAmount(value) > 100);
+      return value !== '' && !PERCENT_PATTERN.test(value);
     });
     if (bad) return { error: `Check the percentage for ${bad.display_name}` };
   }
@@ -127,10 +139,14 @@ function buildShares(
   if (assigned !== total) {
     return {
       error: `The amounts add up to ${formatCurrency(fromPaise(assigned))}, not ${formatCurrency(fromPaise(total))}`,
+      isSum: true,
     };
   }
   if (percentAssigned !== 10000) {
-    return { error: `The percentages add up to ${percentAssigned / 100}%, not 100%` };
+    return {
+      error: `The percentages add up to ${percentAssigned / 100}%, not 100%`,
+      isSum: true,
+    };
   }
 
   const shares = [...byMember]
@@ -161,7 +177,8 @@ function initialValues(
     title: expense?.title ?? draft?.title ?? '',
     paidBy: expense?.paid_by ?? myMemberId ?? group.members[0].id,
     date: expense ? parseDateString(expense.expense_date) : (draft?.date ?? new Date()),
-    splitType: (expense?.split_type ?? 'equal') as SplitType,
+    // Alone in a group, there is nobody to split with.
+    splitType: (group.members.length > 1 && expense ? expense.split_type : 'equal') as SplitType,
     included: record((id) => (expense ? !!share(id) : true)),
     exact: record((id) =>
       expense?.split_type === 'exact' && share(id) ? formatAmountInput(share(id)!.amount) : '',
@@ -180,7 +197,8 @@ type Props = {
   addTo?: AddTo;
   /** What was filled in before switching here from another place. Only read on the first render. */
   draft?: ExpenseDraft;
-  onDelete?: () => void;
+  /** Shows a delete button in the header. Call `close` once the expense is deleted. */
+  onDelete?: (close: () => void) => void;
 };
 
 /** Full-screen form for adding or editing a group expense and how it is split. Closes itself after saving. */
@@ -204,24 +222,62 @@ export function GroupExpenseForm({ title, group, userId, expense, addTo, draft, 
     clearErrors,
     setValue,
     getValues,
-    formState: { isSubmitting, isSubmitted, submitCount, errors },
+    formState: { isSubmitting, isSubmitted, isDirty, submitCount, errors },
   } = useForm({
     resolver: zodResolver(schema),
     defaultValues: initialValues(group, myMemberId, expense, draft),
   });
-  const [amount, splitType, included, exact, percent, date, categoryId] = useWatch({
+  const [amount, note, splitType, included, exact, percent, date, categoryId] = useWatch({
     control,
-    name: ['amount', 'splitType', 'included', 'exact', 'percent', 'date', 'categoryId'],
+    name: ['amount', 'title', 'splitType', 'included', 'exact', 'percent', 'date', 'categoryId'],
   });
   // Until the categories load, the one chosen before switching here.
   const category = categories ? categories.find(({ id }) => id === categoryId) : draft?.category;
   useDraftCategory(draft, categories, (id) => setValue('categoryId', id));
+  const hasOthers = members.length > 1;
   const preview = previewShares({ amount, splitType, included, exact, percent }, members);
+
+  const close = useConfirmDiscard(
+    expense ? isDirty : !!(amount || note.trim()),
+    expense ? 'Discard changes?' : 'Discard this expense?',
+  );
+
+  // Whose parts were typed, or saved before; the others share what is left.
+  const [typed, setTyped] = useState<Record<PartType, string[]>>(() => ({
+    exact: savedParts(expense, 'exact'),
+    percent: savedParts(expense, 'percent'),
+  }));
+
+  function fillOthers(type: PartType, typedIds: string[]) {
+    const { amount, included, [type]: parts } = getValues();
+    const others = members.filter(({ id }) => !typedIds.includes(id));
+    const sharing = others.filter(({ id }) => included[id]);
+    const filled = fillParts(
+      type === 'percent' ? 10000 : toPaise(readPart(amount)),
+      typedIds.map((id) => toPaise(readPart(parts[id]))),
+      sharing.length,
+    );
+    for (const { id } of others) {
+      const part = filled[sharing.findIndex((member) => member.id === id)];
+      setValue(`${type}.${id}`, part ? formatAmountInput(fromPaise(part)) : '');
+    }
+  }
+
+  function changePart(type: PartType, id: string) {
+    const included = getValues('included');
+    const others = members.filter(
+      (member) => member.id !== id && (included[member.id] || typed[type].includes(member.id)),
+    );
+    // Between two people, the other one always pays the rest.
+    const typedIds = others.length === 1 ? [id] : [...new Set([...typed[type], id])];
+    setTyped({ ...typed, [type]: typedIds });
+    fillOthers(type, typedIds);
+  }
 
   const onSubmit = handleSubmit(async (values) => {
     const result = buildShares(values, members);
     if ('error' in result) {
-      setError('root.split', { message: result.error });
+      setError('root.split', { type: result.isSum ? 'sum' : 'split', message: result.error });
       return;
     }
     const { error } = await supabase.rpc('save_group_expense', {
@@ -249,11 +305,13 @@ export function GroupExpenseForm({ title, group, userId, expense, addTo, draft, 
       });
     }
 
-    router.back();
+    close();
   });
 
   // The split is at the end of the form, so bring what is wrong with it into view.
   const splitError = errors.root?.split?.message;
+  // Said by what is left to assign, which turns red.
+  const isSumWrong = errors.root?.split?.type === 'sum';
   useEffect(() => {
     if (splitError) scroller.current?.scrollToEnd();
   }, [splitError, submitCount]);
@@ -266,11 +324,12 @@ export function GroupExpenseForm({ title, group, userId, expense, addTo, draft, 
       initialAmount={expense ? formatAmountInput(expense.amount) : (draft?.amount ?? '')}
       onAmountChange={(amount) => {
         clearErrors('root.split');
-        setValue('amount', amount, { shouldValidate: isSubmitted });
+        setValue('amount', amount, { shouldDirty: true, shouldValidate: isSubmitted });
+        if (splitType === 'exact') fillOthers('exact', typed.exact);
       }}
       amountError={errors.amount?.message}
       date={date}
-      onDateChange={(date) => setValue('date', date)}
+      onDateChange={(date) => setValue('date', date, { shouldDirty: true })}
       addTo={
         addTo && {
           ...addTo,
@@ -281,11 +340,11 @@ export function GroupExpenseForm({ title, group, userId, expense, addTo, draft, 
         }
       }
       categoryIcon={category?.icon}
-      isLong
+      isLong={hasOthers}
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
       deleteLabel="Delete expense"
-      onDelete={onDelete}
+      onDelete={onDelete && (() => onDelete(close))}
       scrollRef={scroller}
     >
       <NoteInput control={control} name="title" placeholder="e.g. Dinner at the beach" />
@@ -299,158 +358,176 @@ export function GroupExpenseForm({ title, group, userId, expense, addTo, draft, 
         onAdd={() => router.push(`/group/${group.id}/add-category`)}
       />
 
-      <Controller
-        control={control}
-        name="paidBy"
-        render={({ field }) => (
+      {hasOthers && (
+        <>
+          <Controller
+            control={control}
+            name="paidBy"
+            render={({ field }) => (
+              <View style={styles.section}>
+                <ThemedText style={styles.label}>Paid by</ThemedText>
+                <View style={styles.chips} accessibilityRole="radiogroup">
+                  {members.map((member) => (
+                    <Chip
+                      key={member.id}
+                      label={nameOf(member)}
+                      isSelected={field.value === member.id}
+                      onPress={() => field.onChange(member.id)}
+                    />
+                  ))}
+                </View>
+              </View>
+            )}
+          />
           <View style={styles.section}>
-            <ThemedText style={styles.label}>Paid by</ThemedText>
-            <View style={styles.chips} accessibilityRole="radiogroup">
-              {members.map((member) => (
-                <Chip
-                  key={member.id}
-                  label={nameOf(member)}
-                  isSelected={field.value === member.id}
-                  onPress={() => field.onChange(member.id)}
-                />
-              ))}
-            </View>
-          </View>
-        )}
-      />
+            <ThemedText style={styles.label}>Split</ThemedText>
+            <Controller
+              control={control}
+              name="splitType"
+              render={({ field }) => (
+                <View style={styles.chips} accessibilityRole="radiogroup">
+                  {SPLIT_TYPES.map(({ value, label }) => (
+                    <Chip
+                      key={value}
+                      label={label}
+                      isSelected={field.value === value}
+                      onPress={() => {
+                        clearErrors('root.split');
+                        field.onChange(value);
+                        if (value !== 'equal') fillOthers(value, typed[value]);
+                      }}
+                    />
+                  ))}
+                </View>
+              )}
+            />
 
-      <View style={styles.section}>
-        <ThemedText style={styles.label}>Split</ThemedText>
-        <Controller
-          control={control}
-          name="splitType"
-          render={({ field }) => (
-            <View style={styles.chips} accessibilityRole="radiogroup">
-              {SPLIT_TYPES.map(({ value, label }) => (
-                <Chip
-                  key={value}
-                  label={label}
-                  isSelected={field.value === value}
-                  onPress={() => {
-                    clearErrors('root.split');
-                    field.onChange(value);
-                  }}
-                />
-              ))}
-            </View>
-          )}
-        />
-
-        <View style={styles.card}>
-          {members.map((member) => {
-            const paise = preview.byMember.get(member.id) ?? 0;
-            return (
-              <View key={member.id} style={styles.memberRow}>
-                {splitType === 'equal' ? (
-                  <Controller
-                    control={control}
-                    name={`included.${member.id}`}
-                    render={({ field }) => (
-                      <TouchableOpacity
-                        style={styles.memberMain}
-                        onPress={() => {
-                          clearErrors('root.split');
-                          field.onChange(!field.value);
-                        }}
-                        accessibilityRole="checkbox"
-                        accessibilityState={{ checked: !!field.value }}
-                        accessibilityLabel={nameOf(member)}
-                      >
-                        <View style={[styles.checkBox, !!field.value && styles.checkBoxOn]}>
-                          {field.value && (
-                            <Icon
-                              name="check"
-                              size={18}
-                              strokeWidth={2.6}
-                              color={theme.background}
+            <View style={styles.card}>
+              {members.map((member) => {
+                const paise = preview.byMember.get(member.id) ?? 0;
+                return (
+                  <View key={member.id} style={styles.memberRow}>
+                    {splitType === 'equal' ? (
+                      <Controller
+                        control={control}
+                        name={`included.${member.id}`}
+                        render={({ field }) => (
+                          <TouchableOpacity
+                            style={styles.memberMain}
+                            onPress={() => {
+                              clearErrors('root.split');
+                              field.onChange(!field.value);
+                              setTyped({ exact: [], percent: [] });
+                            }}
+                            accessibilityRole="checkbox"
+                            accessibilityState={{ checked: !!field.value }}
+                            accessibilityLabel={nameOf(member)}
+                          >
+                            <View style={[styles.checkBox, !!field.value && styles.checkBoxOn]}>
+                              {field.value && (
+                                <Icon
+                                  name="check"
+                                  size={18}
+                                  strokeWidth={2.6}
+                                  color={theme.background}
+                                />
+                              )}
+                            </View>
+                            <Avatar
+                              name={member.display_name}
+                              size={32}
+                              isYou={member.user_id === userId}
                             />
-                          )}
-                        </View>
+                            <ThemedText style={styles.memberName} numberOfLines={1}>
+                              {nameOf(member)}
+                            </ThemedText>
+                          </TouchableOpacity>
+                        )}
+                      />
+                    ) : (
+                      <View style={styles.memberMain}>
                         <Avatar
                           name={member.display_name}
                           size={32}
                           isYou={member.user_id === userId}
                         />
-                        <ThemedText style={styles.memberName} numberOfLines={1}>
-                          {nameOf(member)}
-                        </ThemedText>
-                      </TouchableOpacity>
-                    )}
-                  />
-                ) : (
-                  <View style={styles.memberMain}>
-                    <Avatar
-                      name={member.display_name}
-                      size={32}
-                      isYou={member.user_id === userId}
-                    />
-                    <View style={styles.memberText}>
-                      <ThemedText style={styles.memberName} numberOfLines={1}>
-                        {nameOf(member)}
-                      </ThemedText>
-                      {splitType === 'percent' && paise > 0 && (
-                        <ThemedText style={styles.muted}>
-                          {formatCurrency(fromPaise(paise))}
-                        </ThemedText>
-                      )}
-                    </View>
-                  </View>
-                )}
-
-                {splitType === 'equal' ? (
-                  <ThemedText style={styles.shareAmount}>
-                    {paise > 0 ? formatCurrency(fromPaise(paise)) : '—'}
-                  </ThemedText>
-                ) : (
-                  <Controller
-                    control={control}
-                    name={splitType === 'exact' ? `exact.${member.id}` : `percent.${member.id}`}
-                    render={({ field }) => (
-                      <View style={styles.shareInput}>
-                        {splitType === 'exact' && <ThemedText style={styles.muted}>₹</ThemedText>}
-                        <TextInput
-                          style={[styles.shareText, { color: theme.text }]}
-                          value={field.value}
-                          onChangeText={(text) => {
-                            clearErrors('root.split');
-                            field.onChange(text);
-                          }}
-                          placeholder="0"
-                          placeholderTextColor={theme.textSecondary}
-                          keyboardType="decimal-pad"
-                          accessibilityLabel={`${splitType === 'exact' ? 'Amount' : 'Percentage'} for ${nameOf(member)}`}
-                        />
-                        {splitType === 'percent' && <ThemedText style={styles.muted}>%</ThemedText>}
+                        <View style={styles.memberText}>
+                          <ThemedText style={styles.memberName} numberOfLines={1}>
+                            {nameOf(member)}
+                          </ThemedText>
+                          {splitType === 'percent' && paise > 0 && (
+                            <ThemedText style={styles.muted}>
+                              {formatCurrency(fromPaise(paise))}
+                            </ThemedText>
+                          )}
+                        </View>
                       </View>
                     )}
-                  />
-                )}
-              </View>
-            );
-          })}
 
-          {splitType === 'exact' && preview.total > 0 && preview.assigned !== preview.total && (
-            <ThemedText style={styles.remaining}>
-              {preview.assigned < preview.total
-                ? `${formatCurrency(fromPaise(preview.total - preview.assigned))} left to assign`
-                : `${formatCurrency(fromPaise(preview.assigned - preview.total))} too much`}
-            </ThemedText>
-          )}
-          {splitType === 'percent' && preview.percentAssigned !== 10000 && (
-            <ThemedText style={styles.remaining}>
-              {preview.percentAssigned < 10000
-                ? `${(10000 - preview.percentAssigned) / 100}% left to assign`
-                : `${(preview.percentAssigned - 10000) / 100}% too much`}
-            </ThemedText>
-          )}
-        </View>
-        {splitError && <ThemedText style={styles.error}>{splitError}</ThemedText>}
-      </View>
+                    {splitType === 'equal' ? (
+                      <ThemedText style={styles.shareAmount}>
+                        {paise > 0 ? formatCurrency(fromPaise(paise)) : '—'}
+                      </ThemedText>
+                    ) : (
+                      <Controller
+                        control={control}
+                        name={splitType === 'exact' ? `exact.${member.id}` : `percent.${member.id}`}
+                        render={({ field }) => (
+                          <View style={styles.shareInput}>
+                            {splitType === 'exact' && (
+                              <ThemedText style={styles.muted}>₹</ThemedText>
+                            )}
+                            <TextInput
+                              style={[styles.shareText, { color: theme.text }]}
+                              value={field.value}
+                              onChangeText={(text) => {
+                                clearErrors('root.split');
+                                field.onChange(text);
+                                changePart(splitType, member.id);
+                              }}
+                              placeholder="0"
+                              placeholderTextColor={theme.textSecondary}
+                              keyboardType="decimal-pad"
+                              accessibilityLabel={`${splitType === 'exact' ? 'Amount' : 'Percentage'} for ${nameOf(member)}`}
+                            />
+                            {splitType === 'percent' && (
+                              <ThemedText style={styles.muted}>%</ThemedText>
+                            )}
+                          </View>
+                        )}
+                      />
+                    )}
+                  </View>
+                );
+              })}
+
+              {splitType === 'exact' && preview.total > 0 && preview.assigned !== preview.total && (
+                <ThemedText
+                  style={[styles.remaining, isSumWrong && styles.remainingWrong]}
+                  accessibilityRole={isSumWrong ? 'alert' : undefined}
+                >
+                  {preview.assigned < preview.total
+                    ? `${formatCurrency(fromPaise(preview.total - preview.assigned))} left to assign`
+                    : `${formatCurrency(fromPaise(preview.assigned - preview.total))} too much`}
+                </ThemedText>
+              )}
+              {splitType === 'percent' && preview.percentAssigned !== 10000 && (
+                <ThemedText
+                  style={[styles.remaining, isSumWrong && styles.remainingWrong]}
+                  accessibilityRole={isSumWrong ? 'alert' : undefined}
+                >
+                  {preview.percentAssigned < 10000
+                    ? `${(10000 - preview.percentAssigned) / 100}% left to assign`
+                    : `${(preview.percentAssigned - 10000) / 100}% too much`}
+                </ThemedText>
+              )}
+            </View>
+            {splitError && !isSumWrong && (
+              <ThemedText style={styles.error}>{splitError}</ThemedText>
+            )}
+          </View>
+        </>
+      )}
     </AmountFormScreen>
   );
 }
@@ -538,6 +615,9 @@ const createStyles = (theme: Theme) =>
     },
     muted: {
       color: theme.textSecondary,
+    },
+    remainingWrong: {
+      color: theme.error,
     },
     remaining: {
       marginTop: 4,

@@ -10,6 +10,7 @@ import { ModalLoadState } from '@/components/modal-load-state';
 import { ThemedText } from '@/components/themed-text';
 import { NoteInput } from '@/components/ui/NoteInput';
 import { useAuthContext } from '@/hooks/use-auth-context';
+import { useConfirmDiscard } from '@/hooks/use-confirm-discard';
 import { useGroups } from '@/hooks/use-groups';
 import { usePersonalStore } from '@/hooks/use-personal-store';
 import { useTheme } from '@/hooks/use-theme';
@@ -107,7 +108,8 @@ function ChoosePlaceForm({ addTo }: { addTo: AddTo }) {
   const { control, getValues, setValue } = useForm({
     defaultValues: { amount: '', title: '', date: new Date() },
   });
-  const date = useWatch({ control, name: 'date' });
+  const [amount, note, date] = useWatch({ control, name: ['amount', 'title', 'date'] });
+  useConfirmDiscard(!!(amount || note.trim()), 'Discard this expense?');
 
   return (
     <AmountFormScreen

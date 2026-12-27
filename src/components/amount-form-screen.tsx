@@ -147,14 +147,18 @@ export function AmountFormScreen({
             <ThemedText style={styles.sum} numberOfLines={1} ellipsizeMode="head">
               {hasOperator(sum) ? formatSum(sum) : ' '}
             </ThemedText>
-            <ThemedText
-              style={[styles.total, isShort && styles.totalShort, !sum && styles.totalEmpty]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              maxFontSizeMultiplier={1.2}
-            >
-              {amount}
-            </ThemedText>
+            <View style={styles.totalRow}>
+              <ThemedText
+                style={[styles.total, isShort && styles.totalShort, !sum && styles.totalEmpty]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                maxFontSizeMultiplier={1.2}
+              >
+                {amount}
+              </ThemedText>
+              {/* Without the keypad in view, shows that the amount can be changed. */}
+              {!isKeypadOpen && <Icon name="edit" size={22} color={theme.onHero} />}
+            </View>
             {amountError && (
               <ThemedText style={styles.amountError} accessibilityRole="alert">
                 {amountError}
@@ -249,7 +253,13 @@ const createStyles = (theme: Theme) =>
       fontWeight: '600',
       color: theme.onHero,
     },
+    totalRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+    },
     total: {
+      flexShrink: 1,
       fontFamily: Fonts.heading,
       fontSize: 64,
       lineHeight: 80,
