@@ -9,3 +9,18 @@ export function formatCurrency(amount: number, decimals?: number) {
     maximumFractionDigits: decimals,
   })}`;
 }
+
+/** Short and without the rupee sign, for charts: 950, 28.8K, 1.2L, 3Cr. */
+export function formatShortAmount(amount: number) {
+  const [size, unit] =
+    amount >= 1e7
+      ? [1e7, 'Cr']
+      : amount >= 1e5
+        ? [1e5, 'L']
+        : amount >= 1000
+          ? [1000, 'K']
+          : [1, ''];
+  const step = unit ? 10 : 1;
+  // Rounded from the whole amount, as 3.65 is stored as slightly less than that.
+  return `${Math.round((amount * step) / size) / step}${unit}`;
+}

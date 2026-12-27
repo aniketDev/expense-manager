@@ -155,6 +155,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   label: {
+    textAlign: 'center',
     fontSize: 15,
     lineHeight: 20,
   },

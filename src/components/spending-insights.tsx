@@ -9,11 +9,12 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Line } from 'react-native-svg';
 
 import { CategoryDonut } from '@/components/category-donut';
 import { CategoryIcon } from '@/components/category-icon';
 import { Icon } from '@/components/icon';
-import { MonthlyTrendChart } from '@/components/monthly-trend-chart';
+import { hasBudgetLine, MonthlyTrendChart } from '@/components/monthly-trend-chart';
 import { useTabBarSpace } from '@/components/tab-bar';
 import { ThemedText } from '@/components/themed-text';
 import { Avatar } from '@/components/ui/Avatar';
@@ -27,7 +28,7 @@ import type { GroupMember } from '@/hooks/use-groups';
 import { useSpendingHistory } from '@/hooks/use-spending-history';
 import { useTheme } from '@/hooks/use-theme';
 import { describeBudget } from '@/utils/budget';
-import { formatMonth, getCurrentMonth } from '@/utils/date';
+import { addMonths, formatMonth, formatMonthRange, getCurrentMonth } from '@/utils/date';
 import { formatCurrency } from '@/utils/format';
 import {
   categoryBreakdown,
@@ -48,6 +49,8 @@ type Props = {
   title: string;
   /** Shown as one of the app's tabs, so without a back button. */
   isTab?: boolean;
+  /** Says what the month's total is, in place of "Spent". */
+  totalLabel?: string;
   /**
    * Shows a group's spending, with who paid, instead of the user's personal spending. `budgets`
    * are its monthly budgets, if it has them.
@@ -56,7 +59,7 @@ type Props = {
 };
 
 /** A month's spending: where it went, how it compares and its trend. */
-export function SpendingInsights({ title, isTab = false, group }: Props) {
+export function SpendingInsights({ title, isTab = false, totalLabel, group }: Props) {
   const theme = useTheme();
   const styles = createStyles(theme);
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
@@ -172,14 +175,52 @@ export function SpendingInsights({ title, isTab = false, group }: Props) {
             <CategoryDonut
               key={month}
               slices={slices}
-              label={month === getCurrentMonth() ? 'Spent so far' : 'Spent'}
+              label={totalLabel ?? (month === getCurrentMonth() ? 'Spent so far' : 'Spent')}
               total={total}
               budget={overallBudget}
             />
 
-            {categories.length === 0 ? (
-              <ThemedText style={styles.empty}>No expenses in {formatMonth(month)}.</ThemedText>
-            ) : (
+            {/* Above the categories, so that it stays in place when choosing a month in it. */}
+            <View style={styles.card}>
+              <View style={styles.cardHeader}>
+                <ThemedText style={styles.cardTitle} accessibilityRole="header">
+                  {chartEnd === getCurrentMonth()
+                    ? `Last ${TREND_MONTHS} months`
+                    : formatMonthRange(addMonths(chartEnd, 1 - TREND_MONTHS), chartEnd)}
+                </ThemedText>
+                {hasBudgetLine(totals.slice(1), overallBudget) && (
+                  <View style={styles.budgetKey}>
+                    <Svg width={18} height={2}>
+                      <Line
+                        x1="0"
+                        y1="1"
+                        x2="18"
+                        y2="1"
+                        stroke={theme.warning}
+                        strokeWidth={1.5}
+                        strokeDasharray="4 3"
+                      />
+                    </Svg>
+                    <ThemedText style={styles.budgetText}>
+                      Budget {formatCurrency(overallBudget)}
+                    </ThemedText>
+                  </View>
+                )}
+              </View>
+              <ThemedText style={styles.muted}>
+                {categories.length === 0
+                  ? `No expenses in ${formatMonth(month)}`
+                  : compareWithPreviousMonth(entries, month)}
+              </ThemedText>
+              <MonthlyTrendChart
+                data={totals.slice(1)}
+                selected={month}
+                onSelect={changeMonth}
+                budget={overallBudget}
+              />
+            </View>
+
+            {categories.length > 0 && (
               <View>
                 {top.map(renderCategory)}
                 {others.length > 0 && (
@@ -223,23 +264,6 @@ export function SpendingInsights({ title, isTab = false, group }: Props) {
                 ))}
               </View>
             )}
-
-            <View style={styles.card}>
-              <ThemedText style={styles.cardTitle} accessibilityRole="header">
-                Last {TREND_MONTHS} months
-              </ThemedText>
-              {index > 0 && (
-                <ThemedText style={styles.muted}>
-                  {compareWithPreviousMonth(entries, month)}
-                </ThemedText>
-              )}
-              <MonthlyTrendChart
-                data={totals.slice(1)}
-                selected={month}
-                onSelect={changeMonth}
-                budget={overallBudget}
-              />
-            </View>
           </>
         )}
       </ScrollView>
@@ -368,11 +392,28 @@ const createStyles = (theme: Theme) =>
     },
     card: {
       gap: 2,
-      marginTop: 8,
       paddingHorizontal: 20,
       paddingVertical: 18,
       borderRadius: 26,
       backgroundColor: theme.backgroundCard,
+    },
+    cardHeader: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      columnGap: 12,
+    },
+    budgetKey: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    budgetText: {
+      fontSize: 13,
+      lineHeight: 18,
+      fontWeight: '600',
+      color: theme.warning,
     },
     cardTitle: {
       fontFamily: Fonts.heading,
@@ -383,11 +424,6 @@ const createStyles = (theme: Theme) =>
     muted: {
       fontSize: 15,
       lineHeight: 21,
-      color: theme.textSecondary,
-    },
-    empty: {
-      textAlign: 'center',
-      marginBottom: 12,
       color: theme.textSecondary,
     },
     note: {

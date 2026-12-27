@@ -11,16 +11,24 @@ import Svg, { Line } from 'react-native-svg';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 import { formatMonth, parseDateString } from '@/utils/date';
-import { formatCurrency } from '@/utils/format';
+import { formatCurrency, formatShortAmount } from '@/utils/format';
 
 const PLOT_HEIGHT = 110;
-/** Room above the tallest bar for the budget's label. */
-const HEADROOM = 22;
+/** Room above the tallest bar. */
+const HEADROOM = 10;
 /** A budget this many times the largest month isn't drawn, since the bars would be tiny. */
 const BUDGET_LIMIT = 2.5;
 
+type Data = { month: string; total: number }[];
+
+/** Whether the budget's line is drawn, so that whoever shows the chart can say what it is. */
+export function hasBudgetLine(data: Data, budget: number | undefined): budget is number {
+  const largest = Math.max(...data.map(({ total }) => total));
+  return !!budget && largest > 0 && budget <= largest * BUDGET_LIMIT;
+}
+
 type Props = {
-  data: { month: string; total: number }[];
+  data: Data;
   /** The month drawn in full colour. */
   selected: string;
   onSelect: (month: string) => void;
@@ -28,7 +36,7 @@ type Props = {
   budget?: number;
 };
 
-/** One column per month. Tapping a column selects its month. */
+/** One column per month, with its total. Tapping a column selects its month. */
 export function MonthlyTrendChart({ data, selected, onSelect, budget }: Props) {
   const theme = useTheme();
   const grow = useSharedValue(0);
@@ -40,7 +48,7 @@ export function MonthlyTrendChart({ data, selected, onSelect, budget }: Props) {
   const growing = useAnimatedStyle(() => ({ transform: [{ scaleY: grow.get() }] }));
 
   const largest = Math.max(...data.map(({ total }) => total));
-  const hasLine = !!budget && largest > 0 && budget <= largest * BUDGET_LIMIT;
+  const hasLine = hasBudgetLine(data, budget);
   const max = hasLine ? Math.max(largest, budget) : largest;
 
   return (
@@ -80,23 +88,26 @@ export function MonthlyTrendChart({ data, selected, onSelect, budget }: Props) {
             >
               {parseDateString(month).toLocaleDateString(undefined, { month: 'short' })}
             </ThemedText>
+            <ThemedText
+              style={[
+                styles.amount,
+                { color: isSelected ? theme.text : theme.textSecondary },
+                isSelected && styles.selectedLabel,
+              ]}
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.2}
+            >
+              {total > 0 ? formatShortAmount(total) : ' '}
+            </ThemedText>
           </TouchableOpacity>
         );
       })}
 
       {hasLine && (
         <View
-          style={[styles.budget, { top: HEADROOM + (1 - budget / max) * PLOT_HEIGHT - 20 }]}
+          style={[styles.budget, { top: HEADROOM + (1 - budget / max) * PLOT_HEIGHT - 1 }]}
           pointerEvents="none"
         >
-          <ThemedText
-            style={[
-              styles.budgetLabel,
-              { color: theme.warning, backgroundColor: theme.backgroundCard },
-            ]}
-          >
-            Budget {formatCurrency(budget)}
-          </ThemedText>
           <Svg width="100%" height={2}>
             <Line
               x1="0"
@@ -136,6 +147,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 18,
   },
+  amount: {
+    marginTop: -6,
+    fontSize: 13,
+    lineHeight: 18,
+  },
   selectedLabel: {
     fontWeight: '700',
   },
@@ -143,13 +159,5 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-  },
-  budgetLabel: {
-    alignSelf: 'flex-end',
-    paddingLeft: 6,
-    marginBottom: 2,
-    fontSize: 13,
-    lineHeight: 17,
-    fontWeight: '600',
   },
 });

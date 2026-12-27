@@ -76,7 +76,6 @@ export function compareWithPreviousMonth(entries: Entry[], month: string) {
         : `1–${lastDay} ${monthName}`;
   const inPrevious = `${lastDay >= daysInPrevious ? 'in' : 'on'} ${previousName}`;
   const difference = Math.round((total - previous) * 100) / 100;
-  if (total === 0 && previous === 0) return `Nothing was spent ${inPrevious} either`;
   if (difference === 0) return `The same as ${previousName}`;
   if (previous === 0) return `Nothing was spent ${inPrevious}`;
 

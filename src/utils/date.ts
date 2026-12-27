@@ -43,3 +43,13 @@ export function formatDayLabel(value: string) {
     year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric',
   });
 }
+
+/** "Jul – Dec 2025", or with both years when they differ. */
+export function formatMonthRange(first: string, last: string) {
+  const format = (month: string, withYear: boolean) =>
+    parseDateString(month).toLocaleDateString(undefined, {
+      month: 'short',
+      year: withYear ? 'numeric' : undefined,
+    });
+  return `${format(first, first.slice(0, 4) !== last.slice(0, 4))} – ${format(last, true)}`;
+}
