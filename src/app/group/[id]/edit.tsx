@@ -38,7 +38,7 @@ export default function EditGroup() {
               Alert.alert('Could not delete group', error.message);
               return;
             }
-            router.dismissTo('/');
+            router.dismissTo('/groups');
           },
         },
       ],

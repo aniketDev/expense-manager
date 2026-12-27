@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Controller, type Control, type FieldPath, type FieldValues } from 'react-hook-form';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
@@ -12,6 +12,10 @@ type Props<T extends FieldValues> = TextInputProps & {
   name: FieldPath<T>;
   label: string;
   icon: IconName;
+  /** Leaves the label to screen readers, where the placeholder says enough. */
+  isLabelHidden?: boolean;
+  /** Shown inside the field, on its right. */
+  rightContent?: ReactNode;
 };
 
 /** Text input bound to a React Hook Form field, with its label and validation error. */
@@ -20,6 +24,8 @@ export function FormInput<T extends FieldValues>({
   name,
   label,
   icon,
+  isLabelHidden = false,
+  rightContent,
   ...props
 }: Props<T>) {
   const theme = useTheme();
@@ -31,7 +37,7 @@ export function FormInput<T extends FieldValues>({
       name={name}
       render={({ field, fieldState: { error } }) => (
         <View style={styles.container}>
-          <ThemedText style={styles.label}>{label}</ThemedText>
+          {!isLabelHidden && <ThemedText style={styles.label}>{label}</ThemedText>}
           <View
             style={[
               styles.inputWrapper,
@@ -56,6 +62,7 @@ export function FormInput<T extends FieldValues>({
                 field.onBlur();
               }}
             />
+            {rightContent}
           </View>
           {error && (
             <ThemedText style={[styles.error, { color: theme.error }]}>{error.message}</ThemedText>

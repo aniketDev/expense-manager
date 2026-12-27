@@ -62,6 +62,7 @@ export default function GroupDetail() {
   const spent = activity ? groupSpent(group.budget_period, activity.expenses) : null;
   const balances = activity ? computeBalances(activity.expenses, activity.settlements) : null;
   const myBalance = myMemberId && balances ? (balances.get(myMemberId) ?? 0) : 0;
+  const hasActivity = !!activity && activity.expenses.length + activity.settlements.length > 0;
   // Only the creator can add people.
   const isAlone = isOwner && group.members.length === 1 && myBalance === 0;
   const debts = balances ? simplifyDebts(balances) : [];
@@ -170,7 +171,7 @@ export default function GroupDetail() {
             </TouchableOpacity>
           </View>
         )}
-        {balances && !isAlone && (
+        {hasActivity && balances && !isAlone && (
           <View style={styles.card}>
             <ThemedText style={styles.balanceHeadline}>
               {myBalance > 0
@@ -228,7 +229,7 @@ export default function GroupDetail() {
         />
 
         {activity &&
-          (activity.expenses.length + activity.settlements.length === 0 ? (
+          (!hasActivity ? (
             <ThemedText style={[styles.muted, styles.empty]}>
               No expenses yet. Tap + to add the first one.
             </ThemedText>

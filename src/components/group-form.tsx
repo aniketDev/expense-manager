@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Controller, useFieldArray, useForm } from 'react-hook-form';
 import { Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
 
@@ -45,6 +46,8 @@ export function GroupForm({ title, submitLabel, group, onSave, onSaved, onDelete
     },
   });
   const { fields: members, append, remove } = useFieldArray({ control, name: 'members' });
+  // The people whose email field is open.
+  const [withEmail, setWithEmail] = useState<string[]>([]);
 
   const onSubmit = handleSubmit(async (fields) => {
     const { error } = await onSave(fields);
@@ -63,6 +66,7 @@ export function GroupForm({ title, submitLabel, group, onSave, onSaved, onDelete
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
       onDelete={onDelete}
+      deleteLabel="Delete group"
     >
       <FormInput
         control={control}
@@ -115,43 +119,62 @@ export function GroupForm({ title, submitLabel, group, onSave, onSaved, onDelete
             You are added automatically. People you add don&apos;t need an account.
           </ThemedText>
 
-          {members.map((member, index) => (
-            <View
-              key={member.id}
-              style={[styles.member, { borderColor: theme.surfaceContainerHigh }]}
-            >
-              <View style={styles.memberHeader}>
-                <ThemedText style={styles.memberTitle}>Person {index + 1}</ThemedText>
+          {members.map((member, index) => {
+            const person = `Person ${index + 1}`;
+            const hasEmail = withEmail.includes(member.id);
+            return (
+              <View key={member.id} style={styles.member}>
+                <View style={styles.memberFields}>
+                  <FormInput
+                    control={control}
+                    name={`members.${index}.name`}
+                    label={`${person}, name`}
+                    isLabelHidden
+                    icon="person"
+                    placeholder="Name"
+                    autoCapitalize="words"
+                    maxLength={50}
+                    rightContent={
+                      !hasEmail && (
+                        <TouchableOpacity
+                          style={styles.emailButton}
+                          onPress={() => setWithEmail([...withEmail, member.id])}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${person}, add email`}
+                        >
+                          <ThemedText style={[styles.emailText, { color: theme.accent }]}>
+                            Add email
+                          </ThemedText>
+                        </TouchableOpacity>
+                      )
+                    }
+                  />
+                  {hasEmail && (
+                    <FormInput
+                      control={control}
+                      name={`members.${index}.email`}
+                      label={`${person}, email, optional`}
+                      isLabelHidden
+                      icon="mail"
+                      placeholder="Email (optional)"
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      autoFocus
+                    />
+                  )}
+                </View>
                 <TouchableOpacity
+                  style={styles.removeButton}
                   onPress={() => remove(index)}
                   accessibilityRole="button"
                   accessibilityLabel={`Remove person ${index + 1}`}
-                  hitSlop={12}
                 >
-                  <Icon name="close" size={24} color={theme.text} />
+                  <Icon name="close" size={22} color={theme.textSecondary} />
                 </TouchableOpacity>
               </View>
-              <FormInput
-                control={control}
-                name={`members.${index}.name`}
-                label="Name"
-                icon="person"
-                placeholder="e.g. Ravi"
-                autoCapitalize="words"
-                maxLength={50}
-              />
-              <FormInput
-                control={control}
-                name={`members.${index}.email`}
-                label="Email (optional)"
-                icon="mail"
-                placeholder="ravi@example.com"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-            </View>
-          ))}
+            );
+          })}
 
           <TouchableOpacity
             style={[styles.addButton, { borderColor: theme.border }]}
@@ -188,19 +211,28 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   member: {
-    gap: 12,
-    padding: 16,
-    borderWidth: 1,
-    borderRadius: 16,
-  },
-  memberHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    gap: 4,
   },
-  memberTitle: {
-    fontSize: 15,
+  memberFields: {
+    flex: 1,
+    gap: 8,
+  },
+  emailButton: {
+    height: '100%',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  emailText: {
+    fontSize: 14,
     fontWeight: '700',
+  },
+  removeButton: {
+    width: 44,
+    height: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   addButton: {
     flexDirection: 'row',

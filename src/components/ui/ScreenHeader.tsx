@@ -46,7 +46,11 @@ export function ScreenHeader({
           <Icon name={backIcon} size={24} color={theme.text} />
         </TouchableOpacity>
       )}
-      <ThemedText style={isTab ? styles.tabTitle : styles.title} accessibilityRole="header">
+      <ThemedText
+        style={isTab ? styles.tabTitle : styles.title}
+        accessibilityRole="header"
+        numberOfLines={1}
+      >
         {title}
       </ThemedText>
       {rightContent ? (
@@ -72,6 +76,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
@@ -86,12 +91,15 @@ const styles = StyleSheet.create({
     width: 44,
   },
   title: {
+    // A long title is cut short, so it never pushes the buttons off the screen.
+    flexShrink: 1,
     fontFamily: Fonts.heading,
     fontSize: 20,
     lineHeight: 30,
     fontWeight: '600',
   },
   tabTitle: {
+    flexShrink: 1,
     marginLeft: 4,
     fontFamily: Fonts.heading,
     fontSize: 28,

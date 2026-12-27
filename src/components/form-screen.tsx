@@ -13,6 +13,8 @@ type Props = {
   onSubmit: () => void;
   /** Shows a delete button in the header. */
   onDelete?: () => void;
+  /** What screen readers call the delete button. */
+  deleteLabel?: string;
   children: ReactNode;
 };
 
@@ -23,6 +25,7 @@ export function FormScreen({
   isSubmitting,
   onSubmit,
   onDelete,
+  deleteLabel = 'Delete',
   children,
 }: Props) {
   const theme = useTheme();
@@ -40,6 +43,7 @@ export function FormScreen({
           title={title}
           backIcon="close"
           rightIcon={onDelete && 'delete'}
+          rightLabel={deleteLabel}
           onRightPress={onDelete}
         />
 

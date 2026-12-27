@@ -102,6 +102,7 @@ function MemberForm({ title, groupId, member }: FormProps) {
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
       onDelete={member && handleRemove}
+      deleteLabel="Remove member"
     >
       <FormInput
         control={control}

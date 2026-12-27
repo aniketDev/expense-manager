@@ -100,6 +100,7 @@ export function CategoryForm({
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
       onDelete={onDelete}
+      deleteLabel="Delete category"
     >
       <FormInput
         control={control}
