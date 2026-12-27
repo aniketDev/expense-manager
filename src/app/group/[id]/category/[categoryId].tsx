@@ -42,7 +42,7 @@ export default function EditGroupCategory() {
   if (!categories || !category) {
     return (
       <ModalLoadState
-        title="Edit Category"
+        title="Edit category"
         error={error ?? (categories ? 'This category no longer exists.' : null)}
         onRetry={reload}
       />
@@ -81,8 +81,8 @@ export default function EditGroupCategory() {
 
   return (
     <CategoryForm
-      title="Edit Category"
-      submitLabel="Save Changes"
+      title="Edit category"
+      submitLabel="Save changes"
       category={category}
       otherCategories={categories}
       budgetLabel={`${budgetLabel(group?.budget_period ?? 'monthly')} (optional)`}
@@ -138,8 +138,8 @@ function MoveExpenses({ category, categories, count }: MoveProps) {
 
   return (
     <FormScreen
-      title="Delete Category"
-      submitLabel="Move and Delete"
+      title="Delete category"
+      submitLabel="Move and delete"
       isSubmitting={isSubmitting}
       onSubmit={handleSubmit}
     >

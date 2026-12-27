@@ -70,7 +70,7 @@ export default function EditCategory() {
     ]);
   }
 
-  if (!category) return <ModalLoadState title="Edit Category" error={error} onRetry={load} />;
+  if (!category) return <ModalLoadState title="Edit category" error={error} onRetry={load} />;
 
   if (expensesToMove !== null) {
     return <MoveExpenses category={category} count={expensesToMove} />;
@@ -78,8 +78,8 @@ export default function EditCategory() {
 
   return (
     <CategoryForm
-      title="Edit Category"
-      submitLabel="Save Changes"
+      title="Edit category"
+      submitLabel="Save changes"
       category={category}
       otherCategories={categories}
       onSave={(fields) => store.updateCategory(id, fields)}
@@ -97,7 +97,7 @@ function MoveExpenses({ category, count }: { category: Category; count: number }
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!categories) {
-    return <ModalLoadState title="Delete Category" error={categoriesError} onRetry={reload} />;
+    return <ModalLoadState title="Delete category" error={categoriesError} onRetry={reload} />;
   }
   const targets = categories.filter(({ id }) => id !== category.id);
 
@@ -118,8 +118,8 @@ function MoveExpenses({ category, count }: { category: Category; count: number }
 
   return (
     <FormScreen
-      title="Delete Category"
-      submitLabel="Move and Delete"
+      title="Delete category"
+      submitLabel="Move and delete"
       isSubmitting={isSubmitting}
       onSubmit={handleSubmit}
     >

@@ -65,7 +65,7 @@ export default function Signup() {
       <FormInput
         control={control}
         name="name"
-        label="Full Name"
+        label="Full name"
         icon="person"
         placeholder="Enter your name"
         autoCapitalize="words"

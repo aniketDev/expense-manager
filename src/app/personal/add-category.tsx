@@ -8,8 +8,8 @@ export default function AddCategory() {
 
   return (
     <CategoryForm
-      title="Add Category"
-      submitLabel="Save Category"
+      title="Add category"
+      submitLabel="Save category"
       otherCategories={categories}
       onSave={(fields) => store.addCategory(fields)}
     />

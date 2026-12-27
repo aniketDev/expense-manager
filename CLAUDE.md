@@ -44,11 +44,12 @@ src/app/
   personal/
     category-expenses.tsx  # One category's expenses in a month, from Home and Insights
   group/[id]/
-    index.tsx              # Group detail
+    index.tsx              # Group detail: budget, balances, expenses and payments by day
     category-expenses.tsx  # The same for a group, from its Insights
     add-expense.tsx        # Modal; the same form as personal/add-expense, with the group chosen
     budget.tsx
-    members.tsx
+    members.tsx            # Opened from the avatars under the group's name; members leave here
+    expense/[expenseId].tsx  # The form, or read-only details for people who can't change it
 ```
 
 Only files that are screens or layouts belong in `src/app/`. Shared UI goes in `src/components/`. The tab bar floats over the screens, so tab screens pad their content with `useTabBarSpace()`. Import navigation themes from `expo-router/react-navigation`, never `@react-navigation/*`.

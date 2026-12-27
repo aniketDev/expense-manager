@@ -5,7 +5,6 @@ import {
   RefreshControl,
   StyleSheet,
   TouchableOpacity,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,7 +13,7 @@ import { ExpenseList } from '@/components/expense-list';
 import { PersonalSummaryCard } from '@/components/personal-summary-card';
 import { useTabBarSpace } from '@/components/tab-bar';
 import { ThemedText } from '@/components/themed-text';
-import { LinkRow } from '@/components/ui/LinkRow';
+import { LinkRows } from '@/components/ui/LinkRows';
 import { MonthSwitcher } from '@/components/ui/MonthSwitcher';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import type { Theme } from '@/constants/theme';
@@ -41,8 +40,6 @@ function MonthExpenses() {
   const { budgets } = useBudgets(month);
   // Group expenses are never listed here, which only needs saying to people in groups.
   const { groups } = useGroups();
-  // Larger text needs a line for each link.
-  const linksFitInLine = useWindowDimensions().fontScale <= 1.2;
   const isCurrentMonth = month === getCurrentMonth();
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -83,20 +80,20 @@ function MonthExpenses() {
               total={total}
               error={error}
             />
-            <View style={[styles.links, linksFitInLine && styles.linksInLine]}>
-              <LinkRow
-                icon="wallet"
-                label="Budgets"
-                isCompact={linksFitInLine}
-                onPress={() => router.push({ pathname: '/personal/budgets', params: { month } })}
-              />
-              <LinkRow
-                icon="categories"
-                label="Categories"
-                isCompact={linksFitInLine}
-                onPress={() => router.push('/personal/categories')}
-              />
-            </View>
+            <LinkRows
+              links={[
+                {
+                  icon: 'wallet',
+                  label: 'Budgets',
+                  onPress: () => router.push({ pathname: '/personal/budgets', params: { month } }),
+                },
+                {
+                  icon: 'categories',
+                  label: 'Categories',
+                  onPress: () => router.push('/personal/categories'),
+                },
+              ]}
+            />
             {error && (
               <View style={styles.error}>
                 <ThemedText style={styles.errorText}>
@@ -140,12 +137,6 @@ const createStyles = (theme: Theme) =>
     },
     header: {
       gap: 16,
-    },
-    links: {
-      gap: 12,
-    },
-    linksInLine: {
-      flexDirection: 'row',
     },
     error: {
       padding: 16,

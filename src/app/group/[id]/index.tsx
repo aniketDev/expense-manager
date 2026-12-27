@@ -3,29 +3,26 @@ import { Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-nat
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BudgetCard, BudgetProgress } from '@/components/budget-card';
-import { GroupExpenseRow } from '@/components/group-expense-row';
+import { GroupTimeline } from '@/components/group-timeline';
 import { Icon } from '@/components/icon';
 import { ModalLoadState } from '@/components/modal-load-state';
 import { ThemedText } from '@/components/themed-text';
 import { AddButton } from '@/components/ui/AddButton';
 import { Avatar } from '@/components/ui/Avatar';
-import { LinkRow } from '@/components/ui/LinkRow';
+import { LinkRows } from '@/components/ui/LinkRows';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Fonts, type Theme } from '@/constants/theme';
 import { useLiveReload } from '@/hooks/use-live-reload';
-import { useGroupActivity } from '@/hooks/use-group-expenses';
+import { useGroupActivity, type GroupSettlement } from '@/hooks/use-group-expenses';
 import { useGroup } from '@/hooks/use-groups';
 import { useTheme } from '@/hooks/use-theme';
-import { formatDayLabel } from '@/utils/date';
 import { formatCurrency } from '@/utils/format';
 import { formatMemberCount } from '@/utils/group';
 import { groupSpent, spentLabel } from '@/utils/group-spending';
 import { computeBalances, fromPaise, simplifyDebts } from '@/utils/split';
 import { supabase } from '@/utils/supabase';
 
-/** How many members the group screen lists before "See all". */
-const MEMBERS_SHOWN = 4;
+const AVATARS_SHOWN = 4;
 
 export default function GroupDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -55,26 +52,6 @@ export default function GroupDetail() {
     return <ModalLoadState title="Group" error={error} onRetry={reload} backIcon="back" />;
   }
 
-  const openMembers = () => router.push(`/group/${id}/members`);
-
-  function confirmLeave() {
-    Alert.alert(
-      `Leave ${group!.name}?`,
-      'The group disappears for you. Your expenses, shares and balance stay in it under your name, so its totals don’t change.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Leave',
-          style: 'destructive',
-          onPress: async () => {
-            const { error } = await supabase.rpc('leave_group', { p_group_id: id });
-            if (error) Alert.alert('Could not leave the group', error.message);
-            else router.back();
-          },
-        },
-      ],
-    );
-  }
   const addExpense = () => router.push(`/group/${id}/add-expense`);
   const myMemberId = group.members.find((member) => member.user_id === userId)?.id;
   const nameOf = (memberId: string) =>
@@ -85,6 +62,8 @@ export default function GroupDetail() {
   const spent = activity ? groupSpent(group.budget_period, activity.expenses) : null;
   const balances = activity ? computeBalances(activity.expenses, activity.settlements) : null;
   const myBalance = myMemberId && balances ? (balances.get(myMemberId) ?? 0) : 0;
+  // Only the creator can add people.
+  const isAlone = isOwner && group.members.length === 1 && myBalance === 0;
   const debts = balances ? simplifyDebts(balances) : [];
 
   function settle(from: string, to: string, paise: number) {
@@ -94,23 +73,30 @@ export default function GroupDetail() {
     });
   }
 
-  function confirmDeletePayment(paymentId: string, description: string) {
-    Alert.alert('Delete this payment?', `${description}. The balances change back.`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          const { error } = await supabase.from('group_settlements').delete().eq('id', paymentId);
-          if (error) Alert.alert('Could not delete payment', error.message);
-          reloadActivity();
-        },
-      },
-    ]);
-  }
+  const describePayment = ({ from_member, to_member }: GroupSettlement) =>
+    `${nameOf(from_member)} paid ${to_member === myMemberId ? 'you' : nameOf(to_member)}`;
 
-  const describePayment = (from: string, to: string, amount: number) =>
-    `${nameOf(from)} paid ${to === myMemberId ? 'you' : nameOf(to)} ${formatCurrency(amount)}`;
+  function confirmDeletePayment(payment: GroupSettlement) {
+    Alert.alert(
+      'Delete this payment?',
+      `${describePayment(payment)} ${formatCurrency(payment.amount)}. The balances change back.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            const { error } = await supabase
+              .from('group_settlements')
+              .delete()
+              .eq('id', payment.id);
+            if (error) Alert.alert('Could not delete payment', error.message);
+            reloadActivity();
+          },
+        },
+      ],
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -125,6 +111,25 @@ export default function GroupDetail() {
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 116 }]}
         showsVerticalScrollIndicator={false}
       >
+        <TouchableOpacity
+          style={styles.members}
+          onPress={() => router.push(`/group/${id}/members`)}
+          accessibilityRole="button"
+          accessibilityHint="Shows the members"
+        >
+          <View style={styles.avatars}>
+            {group.members.slice(0, AVATARS_SHOWN).map((member, index) => (
+              <View key={member.id} style={[styles.avatarRing, index > 0 && styles.avatarOverlap]}>
+                <Avatar name={member.display_name} size={28} isYou={member.user_id === userId} />
+              </View>
+            ))}
+          </View>
+          <ThemedText style={styles.membersText}>
+            {formatMemberCount(group.members.length)}
+          </ThemedText>
+          <Icon name="chevron-right" size={18} strokeWidth={2.2} color={theme.textSecondary} />
+        </TouchableOpacity>
+
         {activityError && (
           <TouchableOpacity
             style={styles.errorBox}
@@ -151,7 +156,21 @@ export default function GroupDetail() {
           )}
         </BudgetCard>
 
-        {balances && (
+        {balances && isAlone && (
+          <View style={styles.card}>
+            <ThemedText style={styles.balanceHeadline}>Add people to split costs</ThemedText>
+            <ThemedText style={styles.muted}>They don&apos;t need an account.</ThemedText>
+            <TouchableOpacity
+              style={[styles.settleButton, styles.addPerson]}
+              onPress={() => router.push(`/group/${id}/member`)}
+              accessibilityRole="button"
+            >
+              <Icon name="add" size={20} strokeWidth={2.2} color={theme.onSecondaryContainer} />
+              <ThemedText style={styles.settleText}>Add a person</ThemedText>
+            </TouchableOpacity>
+          </View>
+        )}
+        {balances && !isAlone && (
           <View style={styles.card}>
             <ThemedText style={styles.balanceHeadline}>
               {myBalance > 0
@@ -165,7 +184,7 @@ export default function GroupDetail() {
             ) : (
               debts.map(({ from, to, paise }) => (
                 <View key={`${from}-${to}`} style={styles.debtRow}>
-                  <ThemedText style={styles.debtText} numberOfLines={2}>
+                  <ThemedText style={styles.debtText} numberOfLines={3}>
                     {from === myMemberId
                       ? `You owe ${nameOf(to)}`
                       : `${nameOf(from)} ${to === myMemberId ? 'owes you' : `owes ${nameOf(to)}`}`}
@@ -193,96 +212,35 @@ export default function GroupDetail() {
           </View>
         )}
 
-        <LinkRow
-          icon="trend"
-          label="Insights"
-          onPress={() => router.push(`/group/${id}/insights`)}
+        <LinkRows
+          links={[
+            {
+              icon: 'trend',
+              label: 'Insights',
+              onPress: () => router.push(`/group/${id}/insights`),
+            },
+            {
+              icon: 'categories',
+              label: 'Categories',
+              onPress: () => router.push(`/group/${id}/categories`),
+            },
+          ]}
         />
-        <LinkRow
-          icon="categories"
-          label="Categories & budgets"
-          onPress={() => router.push(`/group/${id}/categories`)}
-        />
 
-        {!activity ? null : activity.expenses.length === 0 ? (
-          <ThemedText style={[styles.muted, styles.empty]}>
-            No expenses yet. Tap + to add the first one.
-          </ThemedText>
-        ) : (
-          <View>
-            <SectionHeader title="Expenses" />
-            {activity.expenses.map((expense) => (
-              <View key={expense.id} style={styles.divider}>
-                <GroupExpenseRow expense={expense} group={group} userId={userId} />
-              </View>
-            ))}
-          </View>
-        )}
-
-        {activity && activity.settlements.length > 0 && (
-          <View>
-            <SectionHeader title="Payments" />
-            {activity.settlements.map(
-              ({ id: paymentId, from_member, to_member, amount, settled_on, created_by }) => {
-                const canDelete = isOwner || created_by === userId;
-                const description = describePayment(from_member, to_member, amount);
-                return (
-                  <TouchableOpacity
-                    key={paymentId}
-                    style={styles.row}
-                    disabled={!canDelete}
-                    onPress={() => confirmDeletePayment(paymentId, description)}
-                    accessibilityRole={canDelete ? 'button' : undefined}
-                    accessibilityHint={canDelete ? 'Delete this payment' : undefined}
-                  >
-                    <View style={styles.paymentIcon}>
-                      <Icon name="payment" size={20} color={theme.onSecondaryContainer} />
-                    </View>
-                    <View style={styles.rowText}>
-                      <ThemedText style={styles.rowTitle} numberOfLines={2}>
-                        {description}
-                      </ThemedText>
-                      <ThemedText style={[styles.small, styles.muted]}>
-                        {formatDayLabel(settled_on)}
-                      </ThemedText>
-                    </View>
-                  </TouchableOpacity>
-                );
-              },
-            )}
-          </View>
-        )}
-
-        <View>
-          <SectionHeader
-            title={formatMemberCount(group.members.length)}
-            onSeeAll={openMembers}
-            linkLabel={isOwner ? 'Manage' : 'See all'}
-          />
-          {group.members.slice(0, MEMBERS_SHOWN).map((member) => {
-            const isYou = member.user_id === userId;
-            return (
-              <View key={member.id} style={styles.row}>
-                <Avatar name={member.display_name} isYou={isYou} />
-                <ThemedText style={[styles.rowTitle, styles.rowText]} numberOfLines={1}>
-                  {member.display_name}
-                  {isYou && <ThemedText style={styles.muted}> (you)</ThemedText>}
-                </ThemedText>
-              </View>
-            );
-          })}
-          {group.members.length > MEMBERS_SHOWN && (
-            <ThemedText style={[styles.muted, styles.more]}>
-              and {group.members.length - MEMBERS_SHOWN} more
+        {activity &&
+          (activity.expenses.length + activity.settlements.length === 0 ? (
+            <ThemedText style={[styles.muted, styles.empty]}>
+              No expenses yet. Tap + to add the first one.
             </ThemedText>
-          )}
-        </View>
-
-        {!isOwner && (
-          <TouchableOpacity style={styles.leave} onPress={confirmLeave} accessibilityRole="button">
-            <ThemedText style={styles.leaveText}>Leave group</ThemedText>
-          </TouchableOpacity>
-        )}
+          ) : (
+            <GroupTimeline
+              {...activity}
+              group={group}
+              userId={userId}
+              describePayment={describePayment}
+              onDeletePayment={confirmDeletePayment}
+            />
+          ))}
       </ScrollView>
 
       <View style={[styles.add, { bottom: insets.bottom + 8 }]}>
@@ -351,37 +309,39 @@ const createStyles = (theme: Theme) =>
     owed: {
       color: theme.accent,
     },
-    paymentIcon: {
-      width: 38,
-      height: 38,
-      borderRadius: 19,
-      justifyContent: 'center',
-      alignItems: 'center',
-      backgroundColor: theme.secondaryContainer,
-    },
-    divider: {
-      borderTopWidth: 1,
-      borderTopColor: theme.surfaceContainerHigh,
-    },
-    row: {
+    addPerson: {
       flexDirection: 'row',
+      alignSelf: 'flex-start',
       alignItems: 'center',
-      gap: 14,
-      minHeight: 62,
-      paddingVertical: 8,
-      borderTopWidth: 1,
-      borderTopColor: theme.surfaceContainerHigh,
+      gap: 8,
+      marginTop: 4,
+      paddingLeft: 14,
     },
-    rowText: {
-      flex: 1,
+    members: {
+      flexDirection: 'row',
+      alignSelf: 'center',
+      alignItems: 'center',
+      gap: 8,
+      minHeight: 44,
+      // Close to the group's name, as it belongs to it.
+      marginTop: -14,
+      marginBottom: -8,
     },
-    rowTitle: {
-      fontSize: 17,
-      lineHeight: 23,
+    avatars: {
+      flexDirection: 'row',
     },
-    small: {
-      fontSize: 14,
-      lineHeight: 19,
+    avatarRing: {
+      borderRadius: 16,
+      borderWidth: 2,
+      borderColor: theme.background,
+    },
+    avatarOverlap: {
+      marginLeft: -7,
+    },
+    membersText: {
+      fontSize: 15,
+      fontWeight: '600',
+      color: theme.textSecondary,
     },
     muted: {
       color: theme.textSecondary,
@@ -389,9 +349,6 @@ const createStyles = (theme: Theme) =>
     empty: {
       paddingVertical: 20,
       textAlign: 'center',
-    },
-    more: {
-      paddingVertical: 8,
     },
     errorBox: {
       padding: 16,
@@ -401,15 +358,5 @@ const createStyles = (theme: Theme) =>
     errorText: {
       fontSize: 14,
       color: theme.onErrorContainer,
-    },
-    leave: {
-      minHeight: 48,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    leaveText: {
-      fontSize: 16,
-      fontWeight: '700',
-      color: theme.error,
     },
   });

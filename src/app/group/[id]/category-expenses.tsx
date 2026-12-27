@@ -58,7 +58,7 @@ export default function GroupCategoryExpenses() {
       onRetry={reload}
       budget={(hasBudget && category.budget_amount) || undefined}
       renderExpense={(expense) => (
-        <GroupExpenseRow expense={expense} group={group} userId={userId} isBrief />
+        <GroupExpenseRow expense={expense} group={group} userId={userId} />
       )}
     />
   );

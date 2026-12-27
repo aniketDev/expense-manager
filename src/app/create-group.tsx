@@ -11,8 +11,8 @@ export default function CreateGroup() {
 
   return (
     <GroupForm
-      title="Create Group"
-      submitLabel="Create Group"
+      title="New group"
+      submitLabel="Create group"
       onSave={async ({ name, period, budget, members }) => {
         // One call creates the group, adds the user, and adds everyone else, or does nothing.
         const { data, error } = await supabase.rpc('create_group', {

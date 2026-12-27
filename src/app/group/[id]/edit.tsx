@@ -12,11 +12,11 @@ export default function EditGroup() {
   const router = useRouter();
   const { group, error, reload, isOwner } = useGroup(id);
 
-  if (!group) return <ModalLoadState title="Edit Group" error={error} onRetry={reload} />;
+  if (!group) return <ModalLoadState title="Edit group" error={error} onRetry={reload} />;
   if (!isOwner) {
     return (
       <ModalLoadState
-        title="Edit Group"
+        title="Edit group"
         error="Only the person who created this group can change it."
         onRetry={reload}
       />
@@ -47,8 +47,8 @@ export default function EditGroup() {
 
   return (
     <GroupForm
-      title="Edit Group"
-      submitLabel="Save Changes"
+      title="Edit group"
+      submitLabel="Save changes"
       group={group}
       onSave={({ name, period, budget }) =>
         supabase

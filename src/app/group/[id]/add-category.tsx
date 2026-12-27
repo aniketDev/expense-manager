@@ -13,8 +13,8 @@ export default function AddGroupCategory() {
 
   return (
     <CategoryForm
-      title="Add Category"
-      submitLabel="Save Category"
+      title="Add category"
+      submitLabel="Save category"
       otherCategories={categories}
       budgetLabel={`${budgetLabel(group?.budget_period ?? 'monthly')} (optional)`}
       onSave={(fields, budget) =>
