@@ -1,22 +1,11 @@
-import { ExpenseForm } from '@/components/expense-form';
-import { usePersonalStore } from '@/hooks/use-personal-store';
-import { warnIfOverBudget } from '@/utils/budget-warning';
+import { useLocalSearchParams } from 'expo-router';
 
-export default function AddPersonalExpense() {
-  const store = usePersonalStore();
+import { AddExpense } from '@/components/add-expense';
+import { PERSONAL } from '@/components/add-to-row';
 
-  return (
-    <ExpenseForm
-      title="Add Expense"
-      submitLabel="Save Expense"
-      onSave={async (fields) => {
-        const result = await store.addExpense(fields);
-        // Not awaited: the form closes while the check runs.
-        if (!result.error) {
-          warnIfOverBudget(store, fields);
-        }
-        return result;
-      }}
-    />
-  );
+export default function AddExpenseScreen() {
+  // `from=groups` when opened from the Groups tab.
+  const { from } = useLocalSearchParams<{ from?: string }>();
+
+  return <AddExpense start={from === 'groups' ? 'groups' : PERSONAL} />;
 }

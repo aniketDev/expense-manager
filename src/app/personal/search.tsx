@@ -1,4 +1,3 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -11,17 +10,19 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ExpenseList } from '@/components/expense-list';
+import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Chip } from '@/components/ui/Chip';
 import { DateField } from '@/components/ui/DateField';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { getCategoryIcon } from '@/constants/category-icons';
-import type { Theme } from '@/constants/theme';
+import { CategoryIcon } from '@/components/category-icon';
+import { Fonts, type Theme } from '@/constants/theme';
 import { useCategories } from '@/hooks/use-categories';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { useExpenseSearch } from '@/hooks/use-expense-search';
 import { useTheme } from '@/hooks/use-theme';
 import { addMonths, getCurrentMonth, parseDateString, toDateString } from '@/utils/date';
+import { formatCurrency } from '@/utils/format';
 
 const PERIODS = [
   { id: 'any', label: 'Any time' },
@@ -61,7 +62,7 @@ export default function SearchExpenses() {
 
   const searchText = useDebouncedValue(text.trim());
   const isCustom = period === 'custom';
-  const { expenses, count, error, isLoading, hasMore, loadMore, reload } = useExpenseSearch({
+  const { expenses, count, total, error, isLoading, hasMore, loadMore, reload } = useExpenseSearch({
     text: searchText,
     textCategoryIds: searchText
       ? (categories ?? [])
@@ -84,7 +85,7 @@ export default function SearchExpenses() {
   const summary = isLoading
     ? 'Searching…'
     : expenses
-      ? `${count} ${count === 1 ? 'expense' : 'expenses'}`
+      ? `${count} ${count === 1 ? 'expense' : 'expenses'}${count > 0 ? ` · ${formatCurrency(total)}` : ''}`
       : '';
 
   return (
@@ -92,11 +93,12 @@ export default function SearchExpenses() {
       <ScreenHeader title="Search" />
 
       <View style={styles.searchBox}>
-        <MaterialIcons name="search" size={20} color={theme.textSecondary} />
+        <Icon name="search" size={20} color={theme.textSecondary} />
         <TextInput
           style={styles.searchInput}
+          autoFocus
           accessibilityLabel="Search expenses"
-          placeholder="Title or category"
+          placeholder="Note or category"
           placeholderTextColor={theme.textSecondary}
           value={text}
           onChangeText={setText}
@@ -163,12 +165,11 @@ export default function SearchExpenses() {
                 isSelected={categoryId === null}
                 onPress={() => setCategoryId(null)}
               />
-              {categories?.map(({ id, name, icon, color }) => (
+              {categories?.map(({ id, name, icon }) => (
                 <Chip
                   key={id}
                   label={name}
-                  icon={getCategoryIcon(icon)}
-                  color={color}
+                  icon={<CategoryIcon name={icon} size={24} />}
                   isSelected={categoryId === id}
                   onPress={() => setCategoryId(id)}
                 />
@@ -198,7 +199,7 @@ export default function SearchExpenses() {
         }
         ListEmptyComponent={
           isLoading ? (
-            <ActivityIndicator color={theme.primary} style={styles.empty} />
+            <ActivityIndicator color={theme.accent} style={styles.empty} />
           ) : error ? undefined : (
             <ThemedText style={[styles.empty, styles.emptyText]}>
               {hasFilters ? 'No expenses match your search.' : 'You have no expenses yet.'}
@@ -207,7 +208,7 @@ export default function SearchExpenses() {
         }
         ListFooterComponent={
           hasMore && !error ? (
-            <ActivityIndicator color={theme.primary} style={styles.footer} />
+            <ActivityIndicator color={theme.accent} style={styles.footer} />
           ) : undefined
         }
       />
@@ -234,6 +235,7 @@ const createStyles = (theme: Theme) =>
       backgroundColor: theme.backgroundSelected,
     },
     searchInput: {
+      fontFamily: Fonts.body,
       flex: 1,
       height: '100%',
       fontSize: 16,

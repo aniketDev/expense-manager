@@ -34,17 +34,25 @@ src/app/
   _layout.tsx              # Root layout: ThemeProvider, AuthProvider, route guards, splash screen
   (auth)/                  # Signed-out screens: login, signup
   (tabs)/
-    _layout.tsx            # NativeTabs shell (expo-router/native-tabs, NOT standard Tabs)
-    (home)/index.tsx       # Dashboard
+    _layout.tsx            # Tabs from expo-router/js-tabs, drawn by src/components/tab-bar.tsx
+    (home)/index.tsx       # Dashboard: personal budget, two newest groups, categories, recent
+    expenses.tsx           # Personal expenses by month
+    insights.tsx
+    groups.tsx             # Groups list; a sign-in prompt for guests
+  profile.tsx              # Opened from the avatar on Home
   create-group.tsx         # Modal
+  personal/
+    category-expenses.tsx  # One category's expenses in a month, from Home and Insights
   group/[id]/
-    index.tsx              # Group detail
-    add-expense.tsx        # Modal
+    index.tsx              # Group detail: budget, balances, expenses and payments by day
+    category-expenses.tsx  # The same for a group, from its Insights
+    add-expense.tsx        # Modal; the same form as personal/add-expense, with the group chosen
     budget.tsx
-    members.tsx
+    members.tsx            # Opened from the avatars under the group's name; members leave here
+    expense/[expenseId].tsx  # The form, or read-only details for people who can't change it
 ```
 
-Only files that are screens or layouts belong in `src/app/`. Shared UI goes in `src/components/`. Import navigation themes from `expo-router/react-navigation`, never `@react-navigation/*`.
+Only files that are screens or layouts belong in `src/app/`. Shared UI goes in `src/components/`. The tab bar floats over the screens, so tab screens pad their content with `useTabBarSpace()`. Import navigation themes from `expo-router/react-navigation`, never `@react-navigation/*`.
 
 ### Authentication
 
@@ -52,7 +60,7 @@ Only files that are screens or layouts belong in `src/app/`. Shared UI goes in `
 
 Signing in is optional. Everyone starts on Home; personal screens work without an account, while group screens and `(auth)` sit in `Stack.Protected` blocks in `src/app/_layout.tsx` (groups need a session, `(auth)` needs none). Screens never redirect after sign-in or sign-out; the guards react to the session change. Register every new root-level screen in the right place: outside the guards if a guest can use it, inside the session guard if it needs an account.
 
-When a guest signs in, `PowerSyncProvider` (`src/providers/powersync-provider.tsx`) waits for the account's rows, then moves the guest's data into the account (`src/data/personal/move-guest-data.ts`). Signing out clears the phone's copy and leaves an empty guest mode; the Profile screen warns first if changes have not uploaded yet.
+When a guest signs in, `PowerSyncProvider` (`src/providers/powersync-provider.tsx`) waits for the account's rows, then moves the guest's data into the account (`src/data/personal/move-guest-data.ts`): nothing in the account is replaced. If the account already has expenses it asks first; after "Not now", Profile offers to add them later. Signing out clears the phone's copy of the account, never guest data that was not moved; the Profile screen warns first about that, and about changes that have not uploaded yet.
 
 ### State
 
@@ -62,13 +70,21 @@ Personal data (expenses, categories, budgets) is device-first, through PowerSync
 
 PowerSync Cloud syncs only `expenses`, `categories` and `budgets` (publication `powersync`; sync stream: rows where `user_id` is the signed-in user). A new synced column needs adding to `src/powersync/schema.ts`, the sync config and the publication. The app syncs over a WebSocket, because PowerSync's HTTP stream doesn't arrive on Android. Needs `EXPO_PUBLIC_POWERSYNC_URL`.
 
-Group data needs an account and uses Supabase directly (online only, with Realtime).
+Group data needs an account and uses Supabase directly (online only, with Realtime). The one exception is the groups list: `src/utils/saved-groups.ts` keeps its last copy on the phone, without other people's emails, so Home doesn't jump while it loads and lists still show offline. Signing out deletes it.
 
 ### Theming
 
 - **Token source**: `src/constants/theme.ts` exports `Colors` (light/dark palettes) and the `Theme` type.
 - **Usage**: always consume via `useTheme()` from `src/hooks/use-theme.ts` — never hardcode hex values in components.
-- Color palette: Deep Indigo primary (`#070235`), Teal accent (`#006a61`), cool-toned neutrals.
+- Color palette: pastel lavender on warm off-white (light) or charcoal (dark). `primary` is a pastel for fills only, with `onPrimary` on top; for text, icons, outlines and spinners use `accent`. Budget bars are `ProgressBar`, outlined unless given a `trackColor`, and use `getBudgetBarColor`; text over budget uses `error`, and nearly used `budgetNearText`.
+- **Fonts**: Nunito for text (the default in `ThemedText`; set it on every `TextInput`) and Baloo 2 for titles and large amounts, through `Fonts` in `theme.ts`. Both are embedded by the `expo-font` plugin in `app.json`, so font changes need a native rebuild. Set weights with `fontWeight`: Nunito has 400 to 700, Baloo 2 has 600 and 700.
+- **Category icons**: our own SVG drawings in `src/constants/category-icons.tsx`, keyed by the name stored in the database (never rename one). Show them with `CategoryIcon`. Each icon has its own fixed colour, with its shades in `CATEGORY_TONES` (`category-colors.ts`); people don't choose one. The `color` column is still required, so the form saves the icon's colour there, but the app doesn't read it for display.
+- **Months**: `MonthSwitcher` steps through months; pressing the name opens `MonthPicker`, a sheet with a year's months.
+- **Interface icons**: our own outline drawings in `src/components/icon.tsx`, the same as in the design mockup. Show them with `Icon`; add new ones there in the same line style.
+- **Illustrations**: `BirdScene` (`src/components/bird-scene.tsx`) draws the SpendNest bird for sign-in, welcome and empty screens; it is made for a `hero` background. `BudgetCard` shows the bird with a personal or group budget.
+- **Native colours**: `plugins/with-android-accent.js` (set in `app.json`) colours Android's own dialogs, date picker and text cursor with `accent`. The icon and splash screen show the bird in its nest; `assets/images/` has the PNGs and `assets/expo.icon` the iOS drawing. All of these need a native rebuild.
+- **Light and dark**: follows the phone unless changed in Profile. `useAppearance()` keeps the choice on the phone and applies it with `Appearance.setColorScheme`, so `useColorScheme` is always right.
+- **Motion**: Reanimated, 150–350ms, transforms and opacity only. It respects the system's reduced-motion setting.
 
 ### Backend (Supabase)
 
@@ -92,7 +108,7 @@ Group data needs an account and uses Supabase directly (online only, with Realti
 | `group_expense_shares` | One row per person in an expense, payer included; a deferred check makes them add up to the amount       |
 | `group_settlements`    | Payments between members, recorded to settle balances                                                    |
 
-Group and personal data never mix: group expenses don't count towards personal spending, budgets or categories.
+Group and personal data never mix: group expenses don't count towards personal spending, budgets or categories. Home says "personal" in its totals for people in groups. Budgets don't carry over to a new month; `CopyBudgets` offers last month's on Home and Budgets.
 
 Monetary amounts use `numeric(12,2)`. Timestamps use `timestamptz`.
 
@@ -101,5 +117,7 @@ Monetary amounts use `numeric(12,2)`. Timestamps use `timestamptz`.
 `@/*` → `src/*` and `@/assets/*` → `assets/*` (configured in `tsconfig.json`). Use these everywhere — no relative `../` imports across feature boundaries.
 
 ### Forms
+
+Adding and editing expenses, personal and group, setting a personal budget and recording a group payment use `AmountFormScreen` (`src/components/amount-form-screen.tsx`): the amount with its own keypad (sums in `src/utils/calculator.ts`), with fields such as `NoteInput` and `CategoryField` below. Other forms use `FormScreen`. The tab bar's + always adds an expense: `AddExpense` (`src/components/add-expense.tsx`) shows `ExpenseForm` or `GroupExpenseForm`, and its "Add to" row switches between Personal and the user's groups, carrying the amount, note, date and category (by name) over as an `ExpenseDraft`. People without groups don't see the row. The note is the `title` column. Main buttons are `RaisedButton`. Expense forms ask before closing with changes through `useConfirmDiscard`; close them after saving or deleting with the function it returns, not `router.back()`.
 
 Use **React Hook Form + Zod** for all form screens, with `FormInput` (`src/components/ui/FormInput.tsx`) for text fields. Schema validation goes in the same file as the screen or in a co-located `schema.ts`.

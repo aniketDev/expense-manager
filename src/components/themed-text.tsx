@@ -1,5 +1,6 @@
 import { StyleSheet, Text, type TextProps } from 'react-native';
 
+import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export function ThemedText({ style, ...props }: TextProps) {
@@ -10,6 +11,7 @@ export function ThemedText({ style, ...props }: TextProps) {
 
 const styles = StyleSheet.create({
   text: {
+    fontFamily: Fonts.body,
     fontSize: 16,
     fontWeight: 500,
   },

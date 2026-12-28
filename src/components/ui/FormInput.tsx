@@ -1,16 +1,21 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
-import { useState, type ComponentProps } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Controller, type Control, type FieldPath, type FieldValues } from 'react-hook-form';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
+import { Icon, type IconName } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
+import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props<T extends FieldValues> = TextInputProps & {
   control: Control<T>;
   name: FieldPath<T>;
   label: string;
-  icon: ComponentProps<typeof MaterialIcons>['name'];
+  icon: IconName;
+  /** Leaves the label to screen readers, where the placeholder says enough. */
+  isLabelHidden?: boolean;
+  /** Shown inside the field, on its right. */
+  rightContent?: ReactNode;
 };
 
 /** Text input bound to a React Hook Form field, with its label and validation error. */
@@ -19,6 +24,8 @@ export function FormInput<T extends FieldValues>({
   name,
   label,
   icon,
+  isLabelHidden = false,
+  rightContent,
   ...props
 }: Props<T>) {
   const theme = useTheme();
@@ -30,17 +37,17 @@ export function FormInput<T extends FieldValues>({
       name={name}
       render={({ field, fieldState: { error } }) => (
         <View style={styles.container}>
-          <ThemedText style={styles.label}>{label}</ThemedText>
+          {!isLabelHidden && <ThemedText style={styles.label}>{label}</ThemedText>}
           <View
             style={[
               styles.inputWrapper,
               {
                 backgroundColor: theme.backgroundSelected,
-                borderColor: error ? theme.error : isFocused ? theme.primary : theme.border,
+                borderColor: error ? theme.error : isFocused ? theme.accent : theme.border,
               },
             ]}
           >
-            <MaterialIcons name={icon} size={20} color={theme.textSecondary} />
+            <Icon name={icon} size={20} color={theme.textSecondary} />
             <TextInput
               {...props}
               ref={field.ref}
@@ -55,6 +62,7 @@ export function FormInput<T extends FieldValues>({
                 field.onBlur();
               }}
             />
+            {rightContent}
           </View>
           {error && (
             <ThemedText style={[styles.error, { color: theme.error }]}>{error.message}</ThemedText>
@@ -90,6 +98,7 @@ const styles = StyleSheet.create({
     height: '100%',
     paddingLeft: 12,
     paddingRight: 20,
+    fontFamily: Fonts.body,
     fontSize: 16,
   },
   error: {

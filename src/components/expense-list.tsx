@@ -5,16 +5,21 @@ import { ThemedText } from '@/components/themed-text';
 import type { Expense } from '@/hooks/use-monthly-expenses';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDayLabel } from '@/utils/date';
+import { formatCurrency } from '@/utils/format';
+import { fromPaise, toPaise } from '@/utils/split';
 
-type Section = { day: string; data: Expense[] };
+type Section<T> = { day: string; data: T[] };
 
-type Props = Omit<SectionListProps<Expense, Section>, 'sections' | 'renderItem'> & {
+type Props = Omit<SectionListProps<Expense, Section<Expense>>, 'sections' | 'renderItem'> & {
   /** Sorted by date. */
   expenses: Expense[];
+  /** Adds up days with several expenses. Only for lists that hold every expense of a day. */
+  showDayTotals?: boolean;
 };
 
-function groupByDay(expenses: Expense[]) {
-  const sections: Section[] = [];
+/** Splits expenses, sorted by date, into days. */
+export function groupByDay<T extends { expense_date: string }>(expenses: T[]) {
+  const sections: Section<T>[] = [];
   for (const expense of expenses) {
     const current = sections.at(-1);
     if (current?.day === expense.expense_date) current.data.push(expense);
@@ -24,7 +29,7 @@ function groupByDay(expenses: Expense[]) {
 }
 
 /** Expenses grouped under day headings. Takes any other `SectionList` prop. */
-export function ExpenseList({ expenses, ...props }: Props) {
+export function ExpenseList({ expenses, showDayTotals = false, ...props }: Props) {
   const theme = useTheme();
 
   return (
@@ -33,11 +38,22 @@ export function ExpenseList({ expenses, ...props }: Props) {
       keyExtractor={(expense) => expense.id}
       renderItem={({ item }) => <ExpenseRow expense={item} />}
       renderSectionHeader={({ section }) => (
-        <ThemedText style={[styles.day, { color: theme.textSecondary }]}>
-          {formatDayLabel(section.day)}
-        </ThemedText>
+        <View style={styles.day}>
+          <ThemedText style={[styles.dayText, { color: theme.textSecondary }]}>
+            {formatDayLabel(section.day)}
+          </ThemedText>
+          {showDayTotals && section.data.length > 1 && (
+            <ThemedText style={[styles.dayText, { color: theme.textSecondary }]}>
+              {formatCurrency(
+                fromPaise(section.data.reduce((sum, { amount }) => sum + toPaise(amount), 0)),
+              )}
+            </ThemedText>
+          )}
+        </View>
       )}
-      ItemSeparatorComponent={() => <View style={styles.separator} />}
+      ItemSeparatorComponent={() => (
+        <View style={[styles.separator, { backgroundColor: theme.surfaceContainerHigh }]} />
+      )}
       stickySectionHeadersEnabled={false}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
@@ -52,12 +68,16 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   day: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 24,
+    marginBottom: 4,
+  },
+  dayText: {
     fontSize: 14,
     fontWeight: '600',
-    marginTop: 24,
-    marginBottom: 12,
   },
   separator: {
-    height: 12,
+    height: 1,
   },
 });

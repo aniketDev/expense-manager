@@ -51,21 +51,21 @@ function RequestStep({ onSent }: { onSent: (email: string) => void }) {
 
   return (
     <AuthForm
-      icon="lock-reset"
-      title="Forgot Password"
+      scene="house"
+      title="Forgot password?"
       subtitle="We'll email you a code to reset it"
-      submitLabel="Send Code"
+      submitLabel="Send code"
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
       switchPrompt="Remembered it?"
-      switchLabel="Sign In"
+      switchLabel="Sign in"
       switchHref="/login"
     >
       <FormInput
         control={control}
         name="email"
         label="Email"
-        icon="mail-outline"
+        icon="mail"
         placeholder="Enter your email"
         autoCapitalize="none"
         autoComplete="email"
@@ -133,21 +133,21 @@ function ResetStep({ email }: { email: string }) {
 
   return (
     <AuthForm
-      icon="lock-reset"
-      title="Reset Password"
+      scene="house"
+      title="Reset password"
       subtitle={`If ${email} has an account, we've emailed it a code.`}
-      submitLabel="Change Password"
+      submitLabel="Change password"
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
       switchPrompt="Remembered it?"
-      switchLabel="Sign In"
+      switchLabel="Sign in"
       switchHref="/login"
     >
       <FormInput
         control={control}
         name="code"
         label="Code"
-        icon="pin"
+        icon="code"
         placeholder="Enter the code"
         autoComplete="one-time-code"
         keyboardType="number-pad"
@@ -162,7 +162,7 @@ function ResetStep({ email }: { email: string }) {
           accessibilityRole="button"
           hitSlop={8}
         >
-          <ThemedText style={[styles.resendText, { color: theme.primary }]}>
+          <ThemedText style={[styles.resendText, { color: theme.accent }]}>
             {isResending ? 'Sending…' : 'Send a new code'}
           </ThemedText>
         </TouchableOpacity>
@@ -170,8 +170,8 @@ function ResetStep({ email }: { email: string }) {
       <FormInput
         control={control}
         name="password"
-        label="New Password"
-        icon="lock-outline"
+        label="New password"
+        icon="lock"
         placeholder="Create a new password"
         autoComplete="new-password"
         secureTextEntry

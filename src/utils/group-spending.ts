@@ -1,4 +1,5 @@
 import { getCurrentMonth } from '@/utils/date';
+import { formatCurrency } from '@/utils/format';
 import { fromPaise, toPaise } from '@/utils/split';
 
 type SpendingExpense = { amount: number; expense_date: string };
@@ -27,6 +28,10 @@ export function spentByCategory(
   }
   return new Map([...paise].map(([id, total]) => [id, fromPaise(total)]));
 }
+
+/** "₹3,270 spent this month", for a group's budget period. */
+export const describeSpent = (period: string, spent: number) =>
+  `${formatCurrency(spent)} spent${period === 'monthly' ? ' this month' : ''}`;
 
 export const spentLabel = (period: string) =>
   period === 'monthly' ? 'Spent this month' : 'Spent in total';

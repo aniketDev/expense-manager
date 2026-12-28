@@ -1,16 +1,8 @@
 import type { ReactNode } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ThemedText } from '@/components/themed-text';
+import { RaisedButton } from '@/components/ui/RaisedButton';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -21,6 +13,8 @@ type Props = {
   onSubmit: () => void;
   /** Shows a delete button in the header. */
   onDelete?: () => void;
+  /** What screen readers call the delete button. */
+  deleteLabel?: string;
   children: ReactNode;
 };
 
@@ -31,6 +25,7 @@ export function FormScreen({
   isSubmitting,
   onSubmit,
   onDelete,
+  deleteLabel = 'Delete',
   children,
 }: Props) {
   const theme = useTheme();
@@ -48,6 +43,7 @@ export function FormScreen({
           title={title}
           backIcon="close"
           rightIcon={onDelete && 'delete'}
+          rightLabel={deleteLabel}
           onRightPress={onDelete}
         />
 
@@ -60,22 +56,7 @@ export function FormScreen({
         </ScrollView>
 
         <View style={styles.footer}>
-          <TouchableOpacity
-            style={[styles.submitButton, { backgroundColor: theme.primary }]}
-            activeOpacity={0.8}
-            onPress={onSubmit}
-            disabled={isSubmitting}
-            accessibilityRole="button"
-            accessibilityLabel={submitLabel}
-          >
-            {isSubmitting ? (
-              <ActivityIndicator color={theme.onPrimary} />
-            ) : (
-              <ThemedText style={[styles.submitText, { color: theme.onPrimary }]}>
-                {submitLabel}
-              </ThemedText>
-            )}
-          </TouchableOpacity>
+          <RaisedButton label={submitLabel} onPress={onSubmit} isBusy={isSubmitting} />
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -93,15 +74,5 @@ const styles = StyleSheet.create({
   footer: {
     paddingHorizontal: 24,
     paddingVertical: 12,
-  },
-  submitButton: {
-    height: 56,
-    borderRadius: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  submitText: {
-    fontSize: 17,
-    fontWeight: '700',
   },
 });

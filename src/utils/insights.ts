@@ -1,5 +1,5 @@
 import type { Category } from '@/hooks/use-categories';
-import { addMonths, formatMonth } from '@/utils/date';
+import { addMonths, getCurrentMonth, parseDateString } from '@/utils/date';
 import { formatCurrency } from '@/utils/format';
 
 type Entry = { amount: number; expense_date: string; category: Category; paid_by?: string };
@@ -45,17 +45,42 @@ export function paidByBreakdown(entries: Entry[], month: string) {
     .sort((a, b) => b.total - a.total);
 }
 
-/** "₹100.00 more than November 2026 (25%)", or how it compares otherwise. */
-export function compareWithPreviousMonth(total: number, previous: number, month: string) {
-  const previousName = formatMonth(addMonths(month, -1));
-  const difference = Math.round((total - previous) * 100) / 100;
-  if (total === 0 && previous === 0) return `Nothing was spent in ${previousName} either`;
-  if (difference === 0) return `The same as ${previousName}`;
-  if (previous === 0) return `Nothing was spent in ${previousName}`;
+/**
+ * "₹100 less than November", or how else `month` compares with the one before. The current month
+ * is compared with the same days of the last one: "₹100 less than 1–25 November".
+ */
+export function compareWithPreviousMonth(entries: Entry[], month: string) {
+  const previousMonth = addMonths(month, -1);
+  const start = parseDateString(previousMonth);
+  const daysInPrevious = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
+  const lastDay = month === getCurrentMonth() ? new Date().getDate() : daysInPrevious;
 
-  const percent = Math.round((Math.abs(difference) / previous) * 100);
+  const sumOf = (inMonth: string, untilDay = 31) =>
+    entries.reduce(
+      (sum, { amount, expense_date }) =>
+        expense_date.startsWith(inMonth.slice(0, 7)) &&
+        Number(expense_date.slice(8, 10)) <= untilDay
+          ? sum + amount
+          : sum,
+      0,
+    );
+  const total = sumOf(month);
+  const previous = sumOf(previousMonth, lastDay);
+
+  const monthName = start.toLocaleDateString(undefined, { month: 'long' });
+  const previousName =
+    lastDay >= daysInPrevious
+      ? monthName
+      : lastDay === 1
+        ? `1 ${monthName}`
+        : `1–${lastDay} ${monthName}`;
+  const inPrevious = `${lastDay >= daysInPrevious ? 'in' : 'on'} ${previousName}`;
+  const difference = Math.round((total - previous) * 100) / 100;
+  if (difference === 0) return `The same as ${previousName}`;
+  if (previous === 0) return `Nothing was spent ${inPrevious}`;
+
   const direction = difference > 0 ? 'more' : 'less';
-  return `${formatCurrency(Math.abs(difference))} ${direction} than ${previousName} (${percent}%)`;
+  return `${formatCurrency(Math.abs(difference))} ${direction} than ${previousName}`;
 }
 
 /** A share as a whole percentage, showing "<1%" rather than "0%" for small amounts. */

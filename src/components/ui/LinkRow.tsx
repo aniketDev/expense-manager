@@ -1,32 +1,34 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
-import type { ComponentProps } from 'react';
 import { StyleSheet, TouchableOpacity } from 'react-native';
 
+import { Icon, type IconName } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props = {
-  icon: ComponentProps<typeof MaterialIcons>['name'];
+  icon: IconName;
   label: string;
   onPress: () => void;
+  /** Smaller and without the arrow, to share a line with another. */
+  isCompact?: boolean;
 };
 
 /** A card-style row that opens another screen. */
-export function LinkRow({ icon, label, onPress }: Props) {
+export function LinkRow({ icon, label, onPress, isCompact = false }: Props) {
   const theme = useTheme();
 
   return (
     <TouchableOpacity
       style={[
         styles.row,
+        isCompact && styles.compact,
         { borderColor: theme.surfaceContainerHigh, backgroundColor: theme.backgroundCard },
       ]}
       onPress={onPress}
       accessibilityRole="button"
     >
-      <MaterialIcons name={icon} size={22} color={theme.iconAccent} />
+      <Icon name={icon} size={22} color={theme.iconAccent} />
       <ThemedText style={styles.label}>{label}</ThemedText>
-      <MaterialIcons name="chevron-right" size={24} color={theme.textSecondary} />
+      {!isCompact && <Icon name="chevron-right" size={24} color={theme.textSecondary} />}
     </TouchableOpacity>
   );
 }
@@ -39,6 +41,12 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 16,
     borderWidth: 1,
+  },
+  compact: {
+    flex: 1,
+    gap: 10,
+    paddingVertical: 13,
+    paddingHorizontal: 14,
   },
   label: {
     flex: 1,

@@ -23,16 +23,21 @@ type GuestExpense = {
 type GuestBudget = { category_id: string | null; year: number; month: number; amount: string };
 
 /**
- * Whether the guest recorded anything worth moving into an account: an expense, a budget, or a
- * category of their own. The default categories alone are not.
+ * What the guest recorded that is worth moving into an account: expenses, budgets, or categories
+ * of their own. `null` when there is nothing; the default categories alone don't count.
  */
-export async function hasGuestData() {
-  const row = await powersync.getOptional(
-    `SELECT 1 WHERE EXISTS (SELECT 1 FROM local_expenses)
-       OR EXISTS (SELECT 1 FROM local_budgets)
-       OR EXISTS (SELECT 1 FROM local_categories WHERE is_default = 0)`,
+export async function getGuestData() {
+  const row = await powersync.get<{ expenses: number; others: number }>(
+    `SELECT (SELECT COUNT(*) FROM local_expenses) AS expenses,
+       (SELECT COUNT(*) FROM local_budgets)
+         + (SELECT COUNT(*) FROM local_categories WHERE is_default = 0) AS others`,
   );
-  return row != null;
+  return row.expenses + row.others > 0 ? { expenses: row.expenses } : null;
+}
+
+/** Whether the signed-in account has expenses. Needs the account's rows on the phone first. */
+export async function accountHasExpenses() {
+  return (await powersync.getOptional('SELECT 1 FROM expenses LIMIT 1')) != null;
 }
 
 async function clearGuestTables(tx: Transaction) {

@@ -1,8 +1,8 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Icon } from '@/components/icon';
 import { ModalLoadState } from '@/components/modal-load-state';
 import { ThemedText } from '@/components/themed-text';
 import { Avatar } from '@/components/ui/Avatar';
@@ -10,6 +10,7 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import type { Theme } from '@/constants/theme';
 import { useGroup, type GroupMember } from '@/hooks/use-groups';
 import { useTheme } from '@/hooks/use-theme';
+import { supabase } from '@/utils/supabase';
 
 /** Whether a member has joined with their account, is invited by email, or neither. */
 function memberStatus({ user_id, email, invite_declined }: GroupMember) {
@@ -26,14 +27,33 @@ export default function GroupMembers() {
   const { group, error, reload, userId, isOwner } = useGroup(id);
 
   if (!group) {
-    return <ModalLoadState title="Members" error={error} onRetry={reload} backIcon="arrow-back" />;
+    return <ModalLoadState title="Members" error={error} onRetry={reload} backIcon="back" />;
+  }
+
+  function confirmLeave() {
+    Alert.alert(
+      `Leave ${group!.name}?`,
+      'The group disappears for you. Your expenses, shares and balance stay in it under your name, so its totals don’t change.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Leave',
+          style: 'destructive',
+          onPress: async () => {
+            const { error } = await supabase.rpc('leave_group', { p_group_id: id });
+            if (error) Alert.alert('Could not leave the group', error.message);
+            else router.dismissTo('/groups');
+          },
+        },
+      ],
+    );
   }
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ScreenHeader
         title="Members"
-        rightIcon={isOwner ? 'person-add-alt' : undefined}
+        rightIcon={isOwner ? 'person-add' : undefined}
         rightLabel="Add member"
         onRightPress={() => router.push(`/group/${id}/member`)}
       />
@@ -74,9 +94,7 @@ export default function GroupMembers() {
                   </ThemedText>
                 )}
               </View>
-              {canEdit && (
-                <MaterialIcons name="chevron-right" size={24} color={theme.textSecondary} />
-              )}
+              {canEdit && <Icon name="chevron-right" size={24} color={theme.textSecondary} />}
             </TouchableOpacity>
           );
         })}
@@ -84,6 +102,12 @@ export default function GroupMembers() {
         <ThemedText style={[styles.note, styles.muted]}>
           People added here don&apos;t need an account to share expenses.
         </ThemedText>
+
+        {!isOwner && (
+          <TouchableOpacity style={styles.leave} onPress={confirmLeave} accessibilityRole="button">
+            <ThemedText style={styles.leaveText}>Leave group</ThemedText>
+          </TouchableOpacity>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -96,38 +120,47 @@ const createStyles = (theme: Theme) =>
       backgroundColor: theme.background,
     },
     content: {
-      padding: 20,
+      paddingHorizontal: 20,
       paddingBottom: 40,
-      gap: 12,
     },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 14,
-      padding: 12,
-      paddingRight: 16,
-      borderRadius: 16,
-      borderWidth: 1,
-      borderColor: theme.surfaceContainerHigh,
-      backgroundColor: theme.backgroundCard,
+      minHeight: 68,
+      paddingVertical: 10,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.surfaceContainerHigh,
     },
     text: {
       flex: 1,
       gap: 2,
     },
     name: {
-      fontSize: 16,
-      fontWeight: '600',
+      fontSize: 17,
+      lineHeight: 23,
     },
     details: {
-      fontSize: 13,
+      fontSize: 14,
+      lineHeight: 19,
     },
     muted: {
       color: theme.textSecondary,
     },
+    leave: {
+      minHeight: 48,
+      marginTop: 16,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    leaveText: {
+      fontSize: 16,
+      fontWeight: '700',
+      color: theme.error,
+    },
     note: {
-      marginTop: 8,
-      fontSize: 13,
+      marginTop: 20,
+      fontSize: 14,
       textAlign: 'center',
     },
   });

@@ -1,7 +1,7 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 
+import { Icon } from '@/components/icon';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Height of each row. Rows must fit it, since positions are worked out from it. */
@@ -164,7 +164,7 @@ function DraggableRow({ slot, label, onStart, onMove, onEnd, onMoveBy, children 
         onResponderRelease={finish}
         onResponderTerminate={finish}
       >
-        <MaterialIcons name="drag-indicator" size={26} color={theme.textSecondary} />
+        <Icon name="drag" size={26} strokeWidth={3} color={theme.textSecondary} />
       </View>
     </Animated.View>
   );

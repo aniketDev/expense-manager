@@ -1,15 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Alert, StyleSheet, View } from 'react-native';
 import { z } from 'zod';
 
-import { FormScreen } from '@/components/form-screen';
+import { AmountFormScreen } from '@/components/amount-form-screen';
 import { ModalLoadState } from '@/components/modal-load-state';
 import { ThemedText } from '@/components/themed-text';
 import { Chip } from '@/components/ui/Chip';
-import { DateField } from '@/components/ui/DateField';
-import { FormInput } from '@/components/ui/FormInput';
 import { useGroup, type Group } from '@/hooks/use-groups';
 import { useTheme } from '@/hooks/use-theme';
 import { amountSchema, parseAmount } from '@/utils/amount';
@@ -39,7 +37,7 @@ export default function SettleUp() {
   const { group, error, reload, userId } = useGroup(id);
 
   if (!group || !userId)
-    return <ModalLoadState title="Record Payment" error={error} onRetry={reload} />;
+    return <ModalLoadState title="Record payment" error={error} onRetry={reload} />;
 
   return (
     <SettleForm
@@ -59,12 +57,15 @@ function SettleForm({ group, userId, from, to, amount }: FormProps) {
   const router = useRouter();
   const {
     control,
+    setValue,
     handleSubmit,
-    formState: { isSubmitting },
+    formState: { isSubmitting, isSubmitted, errors },
   } = useForm({
     resolver: zodResolver(schema),
     defaultValues: { from, to, amount, date: new Date() },
   });
+
+  const date = useWatch({ control, name: 'date' });
 
   const nameOf = (memberId: string) => {
     const member = group.members.find(({ id }) => id === memberId);
@@ -112,43 +113,32 @@ function SettleForm({ group, userId, from, to, amount }: FormProps) {
   );
 
   return (
-    <FormScreen
-      title="Record Payment"
-      submitLabel="Record Payment"
+    <AmountFormScreen
+      title="Record payment"
+      initialAmount={amount}
+      onAmountChange={(next) => setValue('amount', next, { shouldValidate: isSubmitted })}
+      amountError={errors.amount?.message}
+      date={date}
+      onDateChange={(next) => setValue('date', next)}
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
     >
-      <ThemedText style={{ color: theme.textSecondary }}>
+      <ThemedText style={[styles.note, { color: theme.textSecondary }]}>
         Record money paid outside the app, such as by UPI or cash. It changes the balances; no money
         is sent.
       </ThemedText>
       {memberPicker('from', 'Paid by')}
       {memberPicker('to', 'Paid to')}
-      <FormInput
-        control={control}
-        name="amount"
-        label="Amount"
-        icon="currency-rupee"
-        placeholder="0.00"
-        keyboardType="decimal-pad"
-      />
-      <Controller
-        control={control}
-        name="date"
-        render={({ field }) => (
-          <DateField
-            label="Date"
-            value={field.value}
-            onChange={field.onChange}
-            maximumDate={new Date()}
-          />
-        )}
-      />
-    </FormScreen>
+    </AmountFormScreen>
   );
 }
 
 const styles = StyleSheet.create({
+  note: {
+    paddingTop: 8,
+    fontSize: 15,
+    lineHeight: 21,
+  },
   section: {
     gap: 12,
   },

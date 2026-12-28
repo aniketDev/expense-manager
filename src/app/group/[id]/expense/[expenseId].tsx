@@ -1,22 +1,23 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Alert } from 'react-native';
 
+import { GroupExpenseDetails } from '@/components/group-expense-details';
 import { GroupExpenseForm } from '@/components/group-expense-form';
 import { ModalLoadState } from '@/components/modal-load-state';
 import { useGroupExpense } from '@/hooks/use-group-expenses';
 import { useGroup } from '@/hooks/use-groups';
 import { supabase } from '@/utils/supabase';
 
-export default function EditGroupExpense() {
+/** The form for whoever added the expense and the group's creator; its details for everyone else. */
+export default function GroupExpenseScreen() {
   const { id, expenseId } = useLocalSearchParams<{ id: string; expenseId: string }>();
-  const router = useRouter();
   const group = useGroup(id);
   const { expense, error, reload } = useGroupExpense(expenseId);
 
   if (!group.group || !group.userId || !expense) {
     return (
       <ModalLoadState
-        title="Edit Expense"
+        title="Expense"
         error={group.error ?? error}
         onRetry={() => {
           group.reload();
@@ -26,16 +27,10 @@ export default function EditGroupExpense() {
     );
   }
   if (expense.created_by !== group.userId && !group.isOwner) {
-    return (
-      <ModalLoadState
-        title="Edit Expense"
-        error="Only the person who added this expense, or the group's creator, can change it."
-        onRetry={reload}
-      />
-    );
+    return <GroupExpenseDetails expense={expense} group={group.group} userId={group.userId} />;
   }
 
-  function handleDelete() {
+  function handleDelete(close: () => void) {
     Alert.alert(
       `Delete ${expense!.title || expense!.category.name}?`,
       'Everyone’s balances change. This cannot be undone.',
@@ -50,7 +45,7 @@ export default function EditGroupExpense() {
               Alert.alert('Could not delete expense', error.message);
               return;
             }
-            router.back();
+            close();
           },
         },
       ],
@@ -59,8 +54,7 @@ export default function EditGroupExpense() {
 
   return (
     <GroupExpenseForm
-      title="Edit Expense"
-      submitLabel="Save Changes"
+      title="Edit expense"
       group={group.group}
       userId={group.userId}
       expense={expense}

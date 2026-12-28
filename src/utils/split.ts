@@ -22,6 +22,15 @@ export function splitEqually(totalPaise: number, count: number) {
 }
 
 /**
+ * Fills in the parts people haven't typed, sharing what is left of `total` equally between them.
+ * Works in hundredths, so for both paise and percentages.
+ */
+export function fillParts(total: number, typed: number[], count: number) {
+  const left = total - typed.reduce((sum, part) => sum + part, 0);
+  return count > 0 ? splitEqually(Math.max(left, 0), count) : [];
+}
+
+/**
  * Splits by percentages that add up to 100, with up to two decimals each. Paise left over
  * from rounding down go to the largest remainders, so the shares add up to the total.
  */

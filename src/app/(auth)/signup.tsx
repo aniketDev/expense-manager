@@ -52,21 +52,21 @@ export default function Signup() {
 
   return (
     <AuthForm
-      icon="person-add"
-      title="Create Account"
-      subtitle="Sign up to start tracking expenses"
-      submitLabel="Sign Up"
+      scene="flock"
+      title="Create account"
+      subtitle="Keep your expenses safe and share them in groups"
+      submitLabel="Create account"
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
       switchPrompt="Already have an account?"
-      switchLabel="Sign In"
+      switchLabel="Sign in"
       switchHref="/login"
     >
       <FormInput
         control={control}
         name="name"
-        label="Full Name"
-        icon="person-outline"
+        label="Full name"
+        icon="person"
         placeholder="Enter your name"
         autoCapitalize="words"
         autoComplete="name"
@@ -75,7 +75,7 @@ export default function Signup() {
         control={control}
         name="email"
         label="Email"
-        icon="mail-outline"
+        icon="mail"
         placeholder="Enter your email"
         autoCapitalize="none"
         autoComplete="email"
@@ -85,7 +85,7 @@ export default function Signup() {
         control={control}
         name="password"
         label="Password"
-        icon="lock-outline"
+        icon="lock"
         placeholder="Create a password"
         autoComplete="new-password"
         secureTextEntry

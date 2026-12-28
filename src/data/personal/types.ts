@@ -65,12 +65,15 @@ export type PersonalStore = {
 
   /** Newest first. `month` is `YYYY-MM-01`. */
   monthExpenses(month: string): Promise<Result<Expense[]>>;
-  /** Newest first, `size` expenses from `start`, with how many match in all. */
+  /** Newest first, `size` expenses from `start`, with how many match in all and what they add up to. */
   searchExpenses(
     filters: ExpenseFilters,
     start: number,
     size: number,
-  ): Promise<{ data: Expense[]; count: number; error: null } | { data: null; error: StoreError }>;
+  ): Promise<
+    | { data: Expense[]; count: number; total: number; error: null }
+    | { data: null; error: StoreError }
+  >;
   /** Every expense from `from` up to, not including, `to`, oldest first. */
   spending(from: string, to: string): Promise<Result<SpendingEntry[]>>;
   getExpense(id: string): Promise<Result<ExpenseFields | null>>;

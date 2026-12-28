@@ -18,7 +18,7 @@ const FOREIGN_KEY_VIOLATION = '23503';
 export default function MemberScreen() {
   const { id, memberId } = useLocalSearchParams<{ id: string; memberId?: string }>();
   const { group, error, reload, isOwner } = useGroup(id);
-  const title = memberId ? 'Edit Member' : 'Add Member';
+  const title = memberId ? 'Edit member' : 'Add member';
 
   if (!group) return <ModalLoadState title={title} error={error} onRetry={reload} />;
   if (!isOwner) {
@@ -98,16 +98,17 @@ function MemberForm({ title, groupId, member }: FormProps) {
   return (
     <FormScreen
       title={title}
-      submitLabel={member ? 'Save Changes' : 'Add Member'}
+      submitLabel={member ? 'Save changes' : 'Add member'}
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
       onDelete={member && handleRemove}
+      deleteLabel="Remove member"
     >
       <FormInput
         control={control}
         name="name"
         label="Name"
-        icon="person-outline"
+        icon="person"
         placeholder="e.g. Ravi"
         autoCapitalize="words"
         maxLength={50}
@@ -116,7 +117,7 @@ function MemberForm({ title, groupId, member }: FormProps) {
         control={control}
         name="email"
         label="Email (optional)"
-        icon="mail-outline"
+        icon="mail"
         placeholder="ravi@example.com"
         keyboardType="email-address"
         autoCapitalize="none"

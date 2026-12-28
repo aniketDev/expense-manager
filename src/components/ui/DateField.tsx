@@ -1,7 +1,7 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
 
+import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDayLabel, toDateString } from '@/utils/date';
@@ -12,32 +12,45 @@ type Props = {
   onChange: (date: Date) => void;
   minimumDate?: Date;
   maximumDate?: Date;
+  /** Only the date, without the label or a box, for a form's pastel header. */
+  isCompact?: boolean;
 };
 
 /** Date row: an inline compact picker on iOS, and the system dialog on Android. */
-export function DateField({ label, value, onChange, minimumDate, maximumDate }: Props) {
+export function DateField({
+  label,
+  value,
+  onChange,
+  minimumDate,
+  maximumDate,
+  isCompact = false,
+}: Props) {
   const theme = useTheme();
-  const rowStyle = [
-    styles.row,
-    { backgroundColor: theme.backgroundCard, borderColor: theme.surfaceContainerHigh },
-  ];
+  const rowStyle = isCompact
+    ? styles.compact
+    : [
+        styles.row,
+        { backgroundColor: theme.backgroundCard, borderColor: theme.surfaceContainerHigh },
+      ];
+  const color = isCompact ? theme.onHero : theme.textSecondary;
   const content = (
     <>
-      <MaterialIcons name="calendar-today" size={20} color={theme.textSecondary} />
-      <ThemedText style={styles.label}>{label}</ThemedText>
+      <Icon name="calendar" size={isCompact ? 18 : 20} color={color} />
+      {!isCompact && <ThemedText style={styles.label}>{label}</ThemedText>}
     </>
   );
 
   if (Platform.OS === 'ios') {
     return (
       <View style={rowStyle}>
-        {content}
+        {!isCompact && content}
         <DateTimePicker
           accessibilityLabel={label}
           value={value}
           mode="date"
           display="compact"
           accentColor={theme.secondary}
+          themeVariant={isCompact ? 'light' : undefined}
           minimumDate={minimumDate}
           maximumDate={maximumDate}
           onValueChange={(_event, date) => onChange(date)}
@@ -64,7 +77,9 @@ export function DateField({ label, value, onChange, minimumDate, maximumDate }: 
       }
     >
       {content}
-      <ThemedText style={styles.value}>{dayLabel}</ThemedText>
+      <ThemedText style={[styles.value, isCompact && [styles.compactValue, { color }]]}>
+        {dayLabel}
+      </ThemedText>
     </TouchableOpacity>
   );
 }
@@ -79,6 +94,13 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
   },
+  compact: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 44,
+    paddingHorizontal: 8,
+  },
   label: {
     flex: 1,
     fontSize: 15,
@@ -86,5 +108,9 @@ const styles = StyleSheet.create({
   value: {
     fontSize: 15,
     fontWeight: '600',
+  },
+  compactValue: {
+    fontSize: 16,
+    fontWeight: '700',
   },
 });

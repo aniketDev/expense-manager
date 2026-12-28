@@ -1,4 +1,3 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -15,13 +14,15 @@ import { ThemedText } from '@/components/themed-text';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { REORDER_ROW_HEIGHT, ReorderableList } from '@/components/ui/ReorderableList';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { getCategoryIcon } from '@/constants/category-icons';
+import { CategoryIcon } from '@/components/category-icon';
+import { SectionHeader } from '@/components/ui/SectionHeader';
 import type { Theme } from '@/constants/theme';
 import { useGroupCategories, type GroupCategory } from '@/hooks/use-group-categories';
 import { useGroupActivity } from '@/hooks/use-group-expenses';
 import { useGroup } from '@/hooks/use-groups';
 import { useLiveReload } from '@/hooks/use-live-reload';
 import { useTheme } from '@/hooks/use-theme';
+import { getBudgetBarColor } from '@/utils/budget';
 import { saveGroupCategoryOrder } from '@/utils/category-order';
 import { formatCurrency } from '@/utils/format';
 import { spentByCategory, spentLabel } from '@/utils/group-spending';
@@ -61,11 +62,50 @@ export default function GroupCategories() {
   }
 
   const loadError = error ?? activityError;
+  const withBudget = categories?.filter(({ budget_amount }) => budget_amount) ?? [];
+  const withoutBudget = categories?.filter(({ budget_amount }) => !budget_amount) ?? [];
+
+  const renderCategory = ({ id: categoryId, name, icon, budget_amount }: GroupCategory) => {
+    const amount = spent?.get(categoryId) ?? 0;
+    const isOver = !!budget_amount && amount > budget_amount;
+    return (
+      <TouchableOpacity
+        key={categoryId}
+        style={styles.row}
+        onPress={() => router.push(`/group/${id}/category/${categoryId}`)}
+        accessibilityRole="button"
+        accessibilityHint="Edit, set a budget for, or delete this category"
+      >
+        <CategoryIcon name={icon} size={38} />
+        <View style={styles.details}>
+          <View style={styles.line}>
+            <ThemedText style={styles.name} numberOfLines={1}>
+              {name}
+            </ThemedText>
+            <ThemedText style={styles.total}>{spent ? formatCurrency(amount) : '—'}</ThemedText>
+          </View>
+          {!!budget_amount && (
+            <>
+              <ProgressBar
+                percent={(amount / budget_amount) * 100}
+                color={getBudgetBarColor(theme, amount, budget_amount)}
+              />
+              <ThemedText style={[styles.budget, isOver && styles.over]}>
+                {isOver
+                  ? `${formatCurrency(amount - budget_amount)} over a budget of ${formatCurrency(budget_amount, 0)}`
+                  : `${formatCurrency(budget_amount - amount)} left of ${formatCurrency(budget_amount, 0)}`}
+              </ThemedText>
+            </>
+          )}
+        </View>
+      </TouchableOpacity>
+    );
+  };
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ScreenHeader
-        title="Categories & Budgets"
+        title="Categories & budgets"
         rightIcon="add"
         rightLabel="Add category"
         onRightPress={() => router.push(`/group/${id}/add-category`)}
@@ -92,7 +132,7 @@ export default function GroupCategories() {
         )}
 
         {!categories ? (
-          !error && <ActivityIndicator style={styles.loading} color={theme.primary} />
+          !error && <ActivityIndicator style={styles.loading} color={theme.accent} />
         ) : (
           <>
             <View style={styles.toolbar}>
@@ -116,11 +156,9 @@ export default function GroupCategories() {
                 getLabel={({ name }) => name}
                 onReorder={(next) => handleReorder(categories, next)}
                 onDragActiveChange={setIsDragging}
-                renderItem={({ name, icon, color }) => (
+                renderItem={({ name, icon }) => (
                   <View style={[styles.row, styles.reorderRow]}>
-                    <View style={[styles.icon, { backgroundColor: color + '33' }]}>
-                      <MaterialIcons name={getCategoryIcon(icon)} size={22} color={theme.text} />
-                    </View>
+                    <CategoryIcon name={icon} size={38} />
                     <ThemedText style={styles.name} numberOfLines={1}>
                       {name}
                     </ThemedText>
@@ -128,49 +166,13 @@ export default function GroupCategories() {
                 )}
               />
             ) : (
-              categories.map(({ id: categoryId, name, icon, color, budget_amount }) => {
-                const amount = spent?.get(categoryId) ?? 0;
-                const isOver = !!budget_amount && amount > budget_amount;
-                return (
-                  <TouchableOpacity
-                    key={categoryId}
-                    style={styles.row}
-                    onPress={() => router.push(`/group/${id}/category/${categoryId}`)}
-                    accessibilityRole="button"
-                    accessibilityHint="Edit, set a budget for, or delete this category"
-                  >
-                    <View style={[styles.icon, { backgroundColor: color + '33' }]}>
-                      <MaterialIcons name={getCategoryIcon(icon)} size={22} color={theme.text} />
-                    </View>
-                    <View style={styles.details}>
-                      <View style={styles.line}>
-                        <ThemedText style={styles.name} numberOfLines={1}>
-                          {name}
-                        </ThemedText>
-                        <ThemedText style={styles.total}>
-                          {spent ? formatCurrency(amount) : '—'}
-                        </ThemedText>
-                      </View>
-                      {budget_amount ? (
-                        <>
-                          <ProgressBar
-                            percent={(amount / budget_amount) * 100}
-                            color={isOver ? theme.error : theme.progressFillGroup}
-                            trackColor={theme.progressBackgroundGroup}
-                          />
-                          <ThemedText style={[styles.budget, isOver && styles.over]}>
-                            {isOver
-                              ? `${formatCurrency(amount - budget_amount)} over a budget of ${formatCurrency(budget_amount, 0)}`
-                              : `${formatCurrency(budget_amount - amount)} left of ${formatCurrency(budget_amount, 0)}`}
-                          </ThemedText>
-                        </>
-                      ) : (
-                        <ThemedText style={styles.budget}>No budget</ThemedText>
-                      )}
-                    </View>
-                  </TouchableOpacity>
-                );
-              })
+              <>
+                {withBudget.map(renderCategory)}
+                {withBudget.length > 0 && withoutBudget.length > 0 && (
+                  <SectionHeader title="No budget yet" />
+                )}
+                {withoutBudget.map(renderCategory)}
+              </>
             )}
 
             {categories.length === 0 && (

@@ -288,15 +288,22 @@ export function createPersonalStore(userId: string | null): PersonalStore {
            ORDER BY e.expense_date DESC, e.created_at DESC, e.id LIMIT ? OFFSET ?`,
           [...params, size, start],
         );
-        const { count } = await powersync.get<{ count: number }>(
-          `SELECT count(*) AS count FROM ${t.expenses} e ${where}`,
+        // Added up in paise, so that rounding can't creep in.
+        const { count, paise } = await powersync.get<{ count: number; paise: number }>(
+          `SELECT count(*) AS count, coalesce(sum(round(e.amount * 100)), 0) AS paise
+           FROM ${t.expenses} e ${where}`,
           params,
         );
-        return { expenses: rows.map(toExpense), count };
+        return { expenses: rows.map(toExpense), count, total: paise / 100 };
       });
       return result.error
         ? result
-        : { data: result.data.expenses, count: result.data.count, error: null };
+        : {
+            data: result.data.expenses,
+            count: result.data.count,
+            total: result.data.total,
+            error: null,
+          };
     },
 
     spending: (from, to) =>

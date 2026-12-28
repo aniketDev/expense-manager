@@ -1,25 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
-import { Controller, useForm } from 'react-hook-form';
-import {
-  ActivityIndicator,
-  Alert,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { useForm, useWatch } from 'react-hook-form';
+import { Alert } from 'react-native';
 import { z } from 'zod';
 
-import { CategoryPicker } from '@/components/category-picker';
-import { FormScreen } from '@/components/form-screen';
-import { ThemedText } from '@/components/themed-text';
-import { DateField } from '@/components/ui/DateField';
-import { FormInput } from '@/components/ui/FormInput';
-import type { Theme } from '@/constants/theme';
+import { CategoryField } from '@/components/category-field';
+import { useDraftCategory, type AddTo, type ExpenseDraft } from '@/components/add-to-row';
+import { AmountFormScreen } from '@/components/amount-form-screen';
+import { NoteInput } from '@/components/ui/NoteInput';
 import type { ExpenseFields } from '@/data/personal/types';
 import { useCategories } from '@/hooks/use-categories';
-import { useTheme } from '@/hooks/use-theme';
+import { useConfirmDiscard } from '@/hooks/use-confirm-discard';
 import { amountSchema, parseAmount } from '@/utils/amount';
 import { toDateString } from '@/utils/date';
 
@@ -32,37 +23,47 @@ const expenseSchema = z.object({
 
 type FormValues = z.infer<typeof expenseSchema>;
 
-/** The columns of an expense that the form edits. `description` is left alone. */
-
 type Props = {
   title: string;
-  submitLabel: string;
   /** Existing values when editing. Only read on the first render. */
   initialValues?: FormValues;
+  /** For a new expense: where it goes, with the other places to choose from. */
+  addTo?: AddTo;
+  /** What was filled in before switching here from another place. Only read on the first render. */
+  draft?: ExpenseDraft;
   onSave: (fields: ExpenseFields) => PromiseLike<{ error: { message: string } | null }>;
-  /** Shows a delete button in the header. */
-  onDelete?: () => void;
+  /** Shows a delete button in the header. Call `close` once the expense is deleted. */
+  onDelete?: (close: () => void) => void;
 };
 
 /** Full-screen form for adding or editing an expense. Closes itself after saving. */
-export function ExpenseForm({ title, submitLabel, initialValues, onSave, onDelete }: Props) {
-  const theme = useTheme();
-  const styles = createStyles(theme);
+export function ExpenseForm({ title, initialValues, addTo, draft, onSave, onDelete }: Props) {
   const router = useRouter();
   const { categories, error: categoriesError, reload } = useCategories();
   const {
     control,
     handleSubmit,
-    formState: { isSubmitting },
+    setValue,
+    getValues,
+    formState: { isSubmitting, isSubmitted, isDirty, errors },
   } = useForm({
     resolver: zodResolver(expenseSchema),
     defaultValues: initialValues ?? {
-      amount: '',
+      amount: draft?.amount ?? '',
       categoryId: '',
-      title: '',
-      date: new Date(),
+      title: draft?.title ?? '',
+      date: draft?.date ?? new Date(),
     },
   });
+
+  const [amount, note, date, categoryId] = useWatch({
+    control,
+    name: ['amount', 'title', 'date', 'categoryId'],
+  });
+  const close = useConfirmDiscard(
+    initialValues ? isDirty : !!(amount || note.trim()),
+    initialValues ? 'Discard changes?' : 'Discard this expense?',
+  );
 
   const onSubmit = handleSubmit(async ({ amount, categoryId, title, date }) => {
     const { error } = await onSave({
@@ -76,128 +77,48 @@ export function ExpenseForm({ title, submitLabel, initialValues, onSave, onDelet
       Alert.alert('Could not save expense', error.message);
       return;
     }
-    router.back();
+    close();
   });
+
+  // Until the categories load, the one chosen before switching here.
+  const category = categories ? categories.find(({ id }) => id === categoryId) : draft?.category;
+  useDraftCategory(draft, categories, (id) => setValue('categoryId', id));
 
   return (
-    <FormScreen
+    <AmountFormScreen
       title={title}
-      submitLabel={submitLabel}
+      initialAmount={initialValues?.amount ?? draft?.amount ?? ''}
+      onAmountChange={(amount) =>
+        setValue('amount', amount, { shouldDirty: true, shouldValidate: isSubmitted })
+      }
+      amountError={errors.amount?.message}
+      date={date}
+      onDateChange={(date) => setValue('date', date, { shouldDirty: true })}
+      addTo={
+        addTo && {
+          ...addTo,
+          onChange: (id) => {
+            const { amount, title, date } = getValues();
+            addTo.onChange(id, { amount, title, date, category });
+          },
+        }
+      }
+      categoryIcon={category?.icon}
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
-      onDelete={onDelete}
+      deleteLabel="Delete expense"
+      onDelete={onDelete && (() => onDelete(close))}
     >
-      <Controller
-        control={control}
-        name="amount"
-        render={({ field, fieldState: { error } }) => (
-          <View style={styles.amountSection}>
-            <ThemedText style={styles.label}>Amount</ThemedText>
-            <View style={styles.amountRow}>
-              <ThemedText style={styles.currency}>₹</ThemedText>
-              <TextInput
-                ref={field.ref}
-                style={styles.amountInput}
-                accessibilityLabel="Amount"
-                placeholder="0.00"
-                placeholderTextColor={theme.textMuted}
-                keyboardType="decimal-pad"
-                maxLength={13}
-                value={field.value}
-                onChangeText={field.onChange}
-                onBlur={field.onBlur}
-                autoFocus={!initialValues}
-              />
-            </View>
-            {error && <ThemedText style={styles.error}>{error.message}</ThemedText>}
-          </View>
-        )}
-      />
+      <NoteInput control={control} name="title" placeholder="e.g. Lunch with team" />
 
-      <Controller
+      <CategoryField
         control={control}
         name="categoryId"
-        render={({ field, fieldState: { error } }) => (
-          <View style={styles.section}>
-            <ThemedText style={styles.label}>Category</ThemedText>
-            {categories ? (
-              <CategoryPicker
-                categories={categories}
-                value={field.value}
-                onChange={field.onChange}
-              />
-            ) : categoriesError ? (
-              <TouchableOpacity onPress={reload} accessibilityRole="button">
-                <ThemedText style={styles.error}>
-                  Could not load categories. Tap to try again.
-                </ThemedText>
-              </TouchableOpacity>
-            ) : (
-              <ActivityIndicator color={theme.primary} />
-            )}
-            {error && <ThemedText style={styles.error}>{error.message}</ThemedText>}
-          </View>
-        )}
+        categories={categories}
+        loadError={categoriesError}
+        onRetry={reload}
+        onAdd={() => router.push('/personal/add-category')}
       />
-
-      <Controller
-        control={control}
-        name="date"
-        render={({ field }) => (
-          <DateField
-            label="Date"
-            value={field.value}
-            onChange={field.onChange}
-            maximumDate={new Date()}
-          />
-        )}
-      />
-
-      <FormInput
-        control={control}
-        name="title"
-        label="Title (optional)"
-        icon="title"
-        placeholder="e.g. Lunch with team"
-        maxLength={100}
-      />
-    </FormScreen>
+    </AmountFormScreen>
   );
 }
-
-const createStyles = (theme: Theme) =>
-  StyleSheet.create({
-    amountSection: {
-      alignItems: 'center',
-      gap: 8,
-    },
-    amountRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-    },
-    currency: {
-      fontSize: 36,
-      lineHeight: 44,
-      fontWeight: '600',
-      color: theme.textSecondary,
-    },
-    amountInput: {
-      minWidth: 100,
-      fontSize: 48,
-      fontWeight: '700',
-      color: theme.text,
-    },
-    section: {
-      gap: 12,
-    },
-    label: {
-      fontSize: 14,
-      fontWeight: '600',
-      color: theme.textSecondary,
-    },
-    error: {
-      fontSize: 12,
-      color: theme.error,
-    },
-  });

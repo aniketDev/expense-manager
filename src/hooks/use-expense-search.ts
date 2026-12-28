@@ -15,6 +15,8 @@ type Result = {
   expenses: Expense[] | null;
   /** How many expenses match, including those not loaded yet. */
   count: number;
+  /** What all of those add up to. */
+  total: number;
   error: string | null;
 };
 
@@ -27,6 +29,7 @@ export function useExpenseSearch(filters: ExpenseFilters) {
     key: null,
     expenses: null,
     count: 0,
+    total: 0,
     error: null,
   });
   const latestRequest = useRef(0);
@@ -43,7 +46,7 @@ export function useExpenseSearch(filters: ExpenseFilters) {
       Math.max(length, PAGE_SIZE),
     );
     const { data, error } = response;
-    const count = response.error ? null : response.count;
+    const { count, total } = response.error ? { count: null, total: null } : response;
     // A newer request has started, so this response is out of date.
     if (request !== latestRequest.current) return;
 
@@ -52,6 +55,7 @@ export function useExpenseSearch(filters: ExpenseFilters) {
       key,
       expenses: data ?? (previous.key === key ? previous.expenses : null),
       count: count ?? (previous.key === key ? previous.count : 0),
+      total: total ?? (previous.key === key ? previous.total : 0),
       error: error?.message ?? null,
     }));
   }, [store, key]);
@@ -77,7 +81,7 @@ export function useExpenseSearch(filters: ExpenseFilters) {
       setResult((previous) => ({ ...previous, error: error.message }));
       return;
     }
-    const { data, count } = response;
+    const { data, count, total } = response;
     loaded.current = { key, length: loaded.current.length + data.length };
     setResult((previous) => {
       // An expense added on another device can push one we already have onto this page.
@@ -86,6 +90,7 @@ export function useExpenseSearch(filters: ExpenseFilters) {
         key,
         expenses: [...(previous.expenses ?? []), ...data.filter(({ id }) => !known.has(id))],
         count,
+        total,
         error: null,
       };
     });
