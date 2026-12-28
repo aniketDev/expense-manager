@@ -13,6 +13,7 @@ import { useCategories } from '@/hooks/use-categories';
 import { useConfirmDiscard } from '@/hooks/use-confirm-discard';
 import { amountSchema, parseAmount } from '@/utils/amount';
 import { toDateString } from '@/utils/date';
+import { skipReminderToday } from '@/utils/reminder';
 
 const expenseSchema = z.object({
   amount: amountSchema,
@@ -77,6 +78,7 @@ export function ExpenseForm({ title, initialValues, addTo, draft, onSave, onDele
       Alert.alert('Could not save expense', error.message);
       return;
     }
+    if (!initialValues) skipReminderToday();
     close();
   });
 

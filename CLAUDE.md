@@ -40,6 +40,7 @@ src/app/
     insights.tsx
     groups.tsx             # Groups list; a sign-in prompt for guests
   profile.tsx              # Opened from the avatar on Home
+  notifications.tsx        # Daily reminder, from Profile
   create-group.tsx         # Modal
   personal/
     category-expenses.tsx  # One category's expenses in a month, from Home and Insights
@@ -111,6 +112,10 @@ Group data needs an account and uses Supabase directly (online only, with Realti
 Group and personal data never mix: group expenses don't count towards personal spending, budgets or categories. Home says "personal" in its totals for people in groups. Budgets don't carry over to a new month; `CopyBudgets` offers last month's on Home and Budgets.
 
 Monetary amounts use `numeric(12,2)`. Timestamps use `timestamptz`.
+
+### Notifications
+
+`expo-notifications`, set up as a plugin in `app.json`; changing its options needs a native rebuild. Settings are in `src/app/notifications.tsx`, opened from Profile. The daily reminder (`src/utils/reminder.ts`) is planned by the phone itself, so it works for guests and offline: one notification a day for the next 30 days, planned again each time the app opens. Call `skipReminderToday()` after adding any expense. Without the exact alarm permission, Android may deliver it up to an hour late. A notification opens the path in its `data.url` (`src/hooks/use-notification-links.ts`). Never commit Firebase's private key (`*firebase-adminsdk*.json`).
 
 ### Path Aliases
 

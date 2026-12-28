@@ -8,6 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Welcome } from '@/components/welcome';
 import { useAppearance } from '@/hooks/use-appearance';
 import { useAuthContext } from '@/hooks/use-auth-context';
+import { useNotificationLinks } from '@/hooks/use-notification-links';
 import { usePersonalSync } from '@/hooks/use-personal-sync';
 import { useTheme } from '@/hooks/use-theme';
 import { useWelcome } from '@/hooks/use-welcome';
@@ -15,6 +16,12 @@ import { AuthProvider } from '@/providers/auth-provider';
 import { PowerSyncProvider } from '@/providers/powersync-provider';
 
 SplashScreen.preventAutoHideAsync();
+
+/** Mounted only once the screens are, so that there is something to open. */
+function NotificationLinks() {
+  useNotificationLinks();
+  return null;
+}
 
 function RootNavigator() {
   const { session, isInitialized } = useAuthContext();
@@ -58,6 +65,7 @@ function RootNavigator() {
         {/* Personal tracking works without an account, on data kept on the phone. */}
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="profile" />
+        <Stack.Screen name="notifications" />
         <Stack.Screen name="personal/search" />
         <Stack.Screen name="personal/add-expense" options={{ presentation: 'modal' }} />
         <Stack.Screen name="personal/expense/[id]" options={{ presentation: 'modal' }} />
@@ -93,6 +101,7 @@ function RootNavigator() {
       </Stack>
 
       <OfflineNotice />
+      <NotificationLinks />
 
       {isMovingGuestData && (
         <View

@@ -8,6 +8,7 @@ const ICONS = {
   backspace: (
     <Path d="M9 5.5h10.5A1.5 1.5 0 0 1 21 7v10a1.5 1.5 0 0 1-1.5 1.5H9L3 12zM12 9.5l5 5M17 9.5l-5 5" />
   ),
+  bell: <Path d="M6 10a6 6 0 0 1 12 0c0 4.5 1.5 6 2 7H4c.5-1 2-2.5 2-7zM10 20a2.2 2.2 0 0 0 4 0" />,
   calendar: (
     <>
       <Rect x={4} y={5.5} width={16} height={14.5} rx={2.5} />

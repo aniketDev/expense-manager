@@ -39,6 +39,7 @@ import {
   toPaise,
   type SplitType,
 } from '@/utils/split';
+import { skipReminderToday } from '@/utils/reminder';
 import { supabase } from '@/utils/supabase';
 
 const AMOUNT_PATTERN = /^\d{1,10}([.,]\d{0,2})?$/;
@@ -297,6 +298,7 @@ export function GroupExpenseForm({ title, group, userId, expense, addTo, draft, 
       return;
     }
     if (!expense) {
+      skipReminderToday();
       // Not awaited: the form closes while the check runs.
       warnIfGroupOverBudget(group, {
         amount: parseAmount(values.amount),
