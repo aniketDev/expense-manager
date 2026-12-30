@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "SpendNest",
-    "slug": "expense-manager",
+    "slug": "spendnest",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -18,7 +18,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.spendnest.app"
+      "package": "com.spendnest.app",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "output": "single",
@@ -101,6 +102,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "90ad4349-06bc-4b54-96c1-be18d18c1ead"
+      }
+    },
+    "owner": "aniketdev"
   }
 }

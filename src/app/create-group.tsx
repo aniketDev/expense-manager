@@ -25,7 +25,7 @@ export default function CreateGroup() {
         newGroupId.current = data;
         return { error };
       }}
-      onSaved={() => router.replace(`/group/${newGroupId.current}`)}
+      onSaved={() => router.replace(`/group/${newGroupId.current}?isNew=true`)}
     />
   );
 }

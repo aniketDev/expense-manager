@@ -40,7 +40,7 @@ export function GroupInvites({ onJoined }: { onJoined: () => void }) {
     }
     if (accept) {
       onJoined();
-      router.push(`/group/${invite.group_id}`);
+      router.push(`/group/${invite.group_id}?isNew=true`);
     }
   }
 

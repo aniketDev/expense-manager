@@ -10,6 +10,7 @@ import { useAppearance } from '@/hooks/use-appearance';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useNotificationLinks } from '@/hooks/use-notification-links';
 import { usePersonalSync } from '@/hooks/use-personal-sync';
+import { usePushToken } from '@/hooks/use-push-token';
 import { useTheme } from '@/hooks/use-theme';
 import { useWelcome } from '@/hooks/use-welcome';
 import { AuthProvider } from '@/providers/auth-provider';
@@ -20,6 +21,7 @@ SplashScreen.preventAutoHideAsync();
 /** Mounted only once the screens are, so that there is something to open. */
 function NotificationLinks() {
   useNotificationLinks();
+  usePushToken();
   return null;
 }
 

@@ -2,6 +2,8 @@ import * as Notifications from 'expo-notifications';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { useAuthContext } from '@/hooks/use-auth-context';
+import { prepareGroupChannel, syncPushToken } from '@/utils/push';
 import { prepareReminderChannel } from '@/utils/reminder';
 
 type Permission = Pick<Notifications.NotificationPermissionsStatus, 'granted' | 'canAskAgain'>;
@@ -11,6 +13,7 @@ type Permission = Pick<Notifications.NotificationPermissionsStatus, 'granted' | 
  * from the phone's settings. `null` until known.
  */
 export function useNotificationPermission() {
+  const { session } = useAuthContext();
   const [permission, setPermission] = useState<Permission | null>(null);
 
   const check = useCallback(
@@ -28,9 +31,10 @@ export function useNotificationPermission() {
 
   /** Asks with the phone's own question if needed. Gives whether notifications are allowed. */
   async function request() {
-    await prepareReminderChannel();
+    await Promise.all([prepareReminderChannel(), prepareGroupChannel()]);
     const result = await Notifications.requestPermissionsAsync();
     setPermission(result);
+    if (result.granted) syncPushToken(session?.user.id);
     return result.granted;
   }
 

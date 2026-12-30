@@ -1,6 +1,7 @@
 import { Linking, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { GroupNotifications } from '@/components/group-notifications';
 import { ThemedText } from '@/components/themed-text';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SectionHeader } from '@/components/ui/SectionHeader';
@@ -80,6 +81,12 @@ export default function NotificationSettings() {
               )}
             </View>
           </View>
+
+          <GroupNotifications
+            isBlocked={isBlocked}
+            canTurnOn={!permission.granted && permission.canAskAgain}
+            onTurnOn={requestPermission}
+          />
         </ScrollView>
       )}
     </SafeAreaView>

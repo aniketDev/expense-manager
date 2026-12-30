@@ -6,6 +6,7 @@ import { BudgetCard, BudgetProgress } from '@/components/budget-card';
 import { GroupTimeline } from '@/components/group-timeline';
 import { Icon } from '@/components/icon';
 import { ModalLoadState } from '@/components/modal-load-state';
+import { NotificationAsk } from '@/components/notification-ask';
 import { ThemedText } from '@/components/themed-text';
 import { AddButton } from '@/components/ui/AddButton';
 import { Avatar } from '@/components/ui/Avatar';
@@ -25,7 +26,8 @@ import { supabase } from '@/utils/supabase';
 const AVATARS_SHOWN = 4;
 
 export default function GroupDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `isNew` when the user has just created or joined it.
+  const { id, isNew } = useLocalSearchParams<{ id: string; isNew?: string }>();
   const router = useRouter();
   const theme = useTheme();
   const styles = createStyles(theme);
@@ -101,6 +103,7 @@ export default function GroupDetail() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
+      {isNew && <NotificationAsk groupName={group.name} />}
       <ScreenHeader
         title={group.name}
         rightIcon={isOwner ? 'edit' : undefined}

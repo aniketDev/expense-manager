@@ -40,7 +40,7 @@ src/app/
     insights.tsx
     groups.tsx             # Groups list; a sign-in prompt for guests
   profile.tsx              # Opened from the avatar on Home
-  notifications.tsx        # Daily reminder, from Profile
+  notifications.tsx        # Daily reminder and group notifications, from Profile
   create-group.tsx         # Modal
   personal/
     category-expenses.tsx  # One category's expenses in a month, from Home and Insights
@@ -96,18 +96,20 @@ Group data needs an account and uses Supabase directly (online only, with Realti
 
 **Schema** (all tables with RLS):
 
-| Table                  | Notes                                                                                                    |
-| ---------------------- | -------------------------------------------------------------------------------------------------------- |
-| `profiles`             | Extends `auth.users`; auto-created on signup via DB trigger                                              |
-| `categories`           | 10 defaults seeded per user on signup                                                                    |
-| `budgets`              | Monthly/weekly, overall or per-category                                                                  |
-| `expenses`             | Core transaction table                                                                                   |
-| `groups`               | Shared groups; budget period (monthly or total) and an overall budget                                    |
-| `group_members`        | Named people in a group; `user_id` is empty for people without an account. RLS via `is_group_member()`   |
-| `group_categories`     | Each group's own categories (10 defaults seeded by `create_group`), with an optional budget each         |
-| `group_expenses`       | A group expense: payer, group category, split type; saved with its shares through `save_group_expense()` |
-| `group_expense_shares` | One row per person in an expense, payer included; a deferred check makes them add up to the amount       |
-| `group_settlements`    | Payments between members, recorded to settle balances                                                    |
+| Table                   | Notes                                                                                                    |
+| ----------------------- | -------------------------------------------------------------------------------------------------------- |
+| `profiles`              | Extends `auth.users`; auto-created on signup via DB trigger                                              |
+| `categories`            | 10 defaults seeded per user on signup                                                                    |
+| `budgets`               | Monthly/weekly, overall or per-category                                                                  |
+| `expenses`              | Core transaction table                                                                                   |
+| `groups`                | Shared groups; budget period (monthly or total) and an overall budget                                    |
+| `group_members`         | Named people in a group; `user_id` is empty for people without an account. RLS via `is_group_member()`   |
+| `group_categories`      | Each group's own categories (10 defaults seeded by `create_group`), with an optional budget each         |
+| `group_expenses`        | A group expense: payer, group category, split type; saved with its shares through `save_group_expense()` |
+| `group_expense_shares`  | One row per person in an expense, payer included; a deferred check makes them add up to the amount       |
+| `group_settlements`     | Payments between members, recorded to settle balances                                                    |
+| `notification_settings` | What each person hears about from groups; no row means everything                                        |
+| `muted_groups`          | Groups a person hears nothing from                                                                       |
 
 Group and personal data never mix: group expenses don't count towards personal spending, budgets or categories. Home says "personal" in its totals for people in groups. Budgets don't carry over to a new month; `CopyBudgets` offers last month's on Home and Budgets.
 
@@ -116,6 +118,8 @@ Monetary amounts use `numeric(12,2)`. Timestamps use `timestamptz`.
 ### Notifications
 
 `expo-notifications`, set up as a plugin in `app.json`; changing its options needs a native rebuild. Settings are in `src/app/notifications.tsx`, opened from Profile. The daily reminder (`src/utils/reminder.ts`) is planned by the phone itself, so it works for guests and offline: one notification a day for the next 30 days, planned again each time the app opens. Call `skipReminderToday()` after adding any expense. Without the exact alarm permission, Android may deliver it up to an hour late. A notification opens the path in its `data.url` (`src/hooks/use-notification-links.ts`). Never commit Firebase's private key (`*firebase-adminsdk*.json`).
+
+Group notifications are decided in the database: triggers on expenses, shares, payments and members write the message, and `private.notify` skips whoever made the change, turned that kind off or muted the group, then sends it through Expo's push service with `pg_net`. The triggers swallow their own errors, so a failed notification never stops a save. Phones are in `private.push_tokens`, which only `register_push_token()` and `remove_push_token()` change; `src/utils/push.ts` calls them as people sign in and out. It needs the Expo project ID in `app.json` (`extra.eas.projectId`) and does nothing without it. Android also needs `google-services.json` from the Firebase console in the project folder (git-ignored; prebuild fails without it). `NotificationAsk` offers notifications once, after creating or joining a group.
 
 ### Path Aliases
 
