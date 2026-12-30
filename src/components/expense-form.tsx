@@ -106,6 +106,15 @@ export function ExpenseForm({ title, initialValues, addTo, draft, onSave, onDele
         }
       }
       categoryIcon={category?.icon}
+      onRepeat={
+        initialValues
+          ? undefined
+          : ({ title, category }) => {
+              setValue('title', title ?? '', { shouldValidate: isSubmitted });
+              setValue('categoryId', category.id, { shouldValidate: isSubmitted });
+            }
+      }
+      isReady={!!categoryId}
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
       deleteLabel="Delete expense"

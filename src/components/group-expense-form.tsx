@@ -343,6 +343,7 @@ export function GroupExpenseForm({ title, group, userId, expense, addTo, draft, 
       }
       categoryIcon={category?.icon}
       isLong={hasOthers}
+      isReady={!!categoryId}
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
       deleteLabel="Delete expense"

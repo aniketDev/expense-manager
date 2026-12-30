@@ -12,10 +12,12 @@ type Props = {
   onPress: () => void;
   /** Shows a spinner and ignores presses. */
   isBusy?: boolean;
+  /** Greyed out while something is missing. Pressing it still works, to say what. */
+  isMuted?: boolean;
 };
 
 /** A screen's main button. It has a solid lower edge and presses down onto it. */
-export function RaisedButton({ label, onPress, isBusy = false }: Props) {
+export function RaisedButton({ label, onPress, isBusy = false, isMuted = false }: Props) {
   const theme = useTheme();
   const depth = useSharedValue(0);
   const pressing = useAnimatedStyle(() => ({ transform: [{ translateY: depth.get() }] }));
@@ -31,13 +33,21 @@ export function RaisedButton({ label, onPress, isBusy = false }: Props) {
       accessibilityLabel={label}
       accessibilityState={{ busy: isBusy, disabled: isBusy }}
     >
-      <View style={[styles.face, styles.edge, { backgroundColor: theme.primaryEdge }]} />
-      <Animated.View style={[styles.face, { backgroundColor: theme.primary }, pressing]}>
+      {!isMuted && (
+        <View style={[styles.face, styles.edge, { backgroundColor: theme.primaryEdge }]} />
+      )}
+      <Animated.View
+        style={[
+          styles.face,
+          { backgroundColor: isMuted ? theme.surfaceContainerHigh : theme.primary },
+          pressing,
+        ]}
+      >
         {isBusy ? (
           <ActivityIndicator color={theme.onPrimary} />
         ) : (
           <ThemedText
-            style={[styles.label, { color: theme.onPrimary }]}
+            style={[styles.label, { color: isMuted ? theme.textSecondary : theme.onPrimary }]}
             numberOfLines={1}
             maxFontSizeMultiplier={1.4}
           >

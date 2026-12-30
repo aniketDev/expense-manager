@@ -119,6 +119,7 @@ function ChoosePlaceForm({ addTo }: { addTo: AddTo }) {
       date={date}
       onDateChange={(date) => setValue('date', date)}
       addTo={{ ...addTo, onChange: (id) => addTo.onChange(id, getValues()), error }}
+      isReady={false}
       isSubmitting={false}
       onSubmit={() => setError('Choose Personal or a group first')}
     >
