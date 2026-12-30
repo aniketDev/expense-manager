@@ -43,6 +43,9 @@ export const GUEST_TABLES: Tables = {
 /** Every table personal screens read, for reloading when any of them changes. */
 export const PERSONAL_TABLES = [...Object.values(SYNCED_TABLES), ...Object.values(GUEST_TABLES)];
 
+/** How many expenses to look through for different ones to repeat. */
+const RECENT_SEARCHED = 100;
+
 /** Amounts are text with two decimals, as Postgres sends them. */
 export const toAmount = (amount: number) => amount.toFixed(2);
 export const now = () => new Date().toISOString();
@@ -317,6 +320,21 @@ export function createPersonalStore(userId: string | null): PersonalStore {
           const { amount, expense_date, category } = toExpense(row);
           return { amount, expense_date, category };
         });
+      }),
+
+    recentExpenses: (count) =>
+      read(async () => {
+        const rows = await powersync.getAll<ExpenseRow>(
+          `${EXPENSE_SELECT} WHERE trim(coalesce(e.title, '')) <> ''
+           ORDER BY e.expense_date DESC, e.created_at DESC LIMIT ?`,
+          [RECENT_SEARCHED],
+        );
+        const latest = new Map<string, ExpenseRow>();
+        for (const row of rows) {
+          const key = `${row.category_id}:${row.title!.trim().toLowerCase()}`;
+          if (!latest.has(key)) latest.set(key, row);
+        }
+        return [...latest.values()].slice(0, count).map(toExpense);
       }),
 
     getExpense: (id) =>

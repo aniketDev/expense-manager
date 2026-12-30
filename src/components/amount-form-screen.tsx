@@ -17,10 +17,12 @@ import { AddToRow, type AddTo } from '@/components/add-to-row';
 import { AmountBand } from '@/components/amount-band';
 import { AmountKeypad } from '@/components/amount-keypad';
 import { Icon } from '@/components/icon';
+import { RepeatRow } from '@/components/repeat-row';
 import { ThemedText } from '@/components/themed-text';
 import { DateField } from '@/components/ui/DateField';
 import { RaisedButton } from '@/components/ui/RaisedButton';
 import { Fonts, type Theme } from '@/constants/theme';
+import type { Expense } from '@/data/personal/types';
 import { useTheme } from '@/hooks/use-theme';
 import { formatAmountInput } from '@/utils/amount';
 import { calculate, formatSum, hasOperator, pressKey } from '@/utils/calculator';
@@ -28,6 +30,8 @@ import { formatCurrency } from '@/utils/format';
 
 /** Screens shorter than this can't show the keypad and the categories together. */
 const SHORT_SCREEN = 740;
+/** Screens shorter than this have no room for the recent expenses above the keypad. */
+const REPEAT_SCREEN = 820;
 /** Height the row for choosing where to add an expense takes. */
 const ADD_TO_HEIGHT = 58;
 
@@ -50,6 +54,13 @@ type Props = {
    * the amount brings it back.
    */
   isLong?: boolean;
+  /**
+   * For a new personal expense: offers recent ones until an amount is typed. Fill in the other
+   * fields from the chosen one; the amount is done here.
+   */
+  onRepeat?: (expense: Expense) => void;
+  /** False while something other than the amount is missing, which greys out the save button. */
+  isReady?: boolean;
   isSubmitting: boolean;
   onSubmit: () => void;
   /** Shows a delete button in the header. */
@@ -71,6 +82,8 @@ export function AmountFormScreen({
   addTo,
   categoryIcon,
   isLong = false,
+  onRepeat,
+  isReady = true,
   isSubmitting,
   onSubmit,
   onDelete,
@@ -80,7 +93,9 @@ export function AmountFormScreen({
 }: Props) {
   const theme = useTheme();
   const styles = createStyles(theme);
-  const isShort = useWindowDimensions().height < SHORT_SCREEN + (addTo ? ADD_TO_HEIGHT : 0);
+  // What is left for the rest of the form.
+  const height = useWindowDimensions().height - (addTo ? ADD_TO_HEIGHT : 0);
+  const isShort = height < SHORT_SCREEN;
   const canHideKeypad = isLong || isShort;
   const [sum, setSum] = useState(initialAmount);
   // With an amount, a long form is mostly about its other fields, so it starts without the keypad.
@@ -96,7 +111,8 @@ export function AmountFormScreen({
   const result = calculate(sum);
   const amount = hasOperator(sum) ? formatCurrency(result ?? 0) : `₹${sum ? formatSum(sum) : '0'}`;
   const place = addTo?.places.find(({ id }) => id === addTo.value);
-  const saveLabel = result && result > 0 ? `Save ${formatCurrency(result)}` : 'Save';
+  const hasAmount = !!result && result > 0;
+  const saveLabel = hasAmount ? `Save ${formatCurrency(result)}` : 'Save';
 
   return (
     <View style={styles.screen}>
@@ -184,6 +200,14 @@ export function AmountFormScreen({
         </ScrollView>
 
         <SafeAreaView edges={['bottom']} style={styles.footer}>
+          {onRepeat && !sum && isKeypadOpen && !isTyping && height >= REPEAT_SCREEN && (
+            <RepeatRow
+              onChoose={(expense) => {
+                changeSum(formatAmountInput(expense.amount));
+                onRepeat(expense);
+              }}
+            />
+          )}
           {isKeypadOpen && !isTyping && (
             <AmountKeypad
               onPress={(key) => changeSum(pressKey(sum, key))}
@@ -198,6 +222,7 @@ export function AmountFormScreen({
               onSubmit();
             }}
             isBusy={isSubmitting}
+            isMuted={!hasAmount || !isReady}
           />
         </SafeAreaView>
       </KeyboardAvoidingView>

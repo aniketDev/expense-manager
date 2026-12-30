@@ -76,6 +76,11 @@ export type PersonalStore = {
   >;
   /** Every expense from `from` up to, not including, `to`, oldest first. */
   spending(from: string, to: string): Promise<Result<SpendingEntry[]>>;
+  /**
+   * The latest expenses with a note, to add again. Those with the same note and category count as
+   * one, with the latest amount.
+   */
+  recentExpenses(count: number): Promise<Result<Expense[]>>;
   getExpense(id: string): Promise<Result<ExpenseFields | null>>;
   addExpense(fields: ExpenseFields): Promise<Done>;
   /** Fails with `NOT_FOUND` if it was deleted. */

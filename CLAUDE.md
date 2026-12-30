@@ -40,6 +40,8 @@ src/app/
     insights.tsx
     groups.tsx             # Groups list; a sign-in prompt for guests
   profile.tsx              # Opened from the avatar on Home
+  delete-account.tsx       # From Profile, for people with an account
+  reset-password.tsx       # From there, for a forgotten password; signed-out people use (auth)/forgot-password
   notifications.tsx        # Daily reminder and group notifications, from Profile
   create-group.tsx         # Modal
   personal/
@@ -62,6 +64,8 @@ Only files that are screens or layouts belong in `src/app/`. Shared UI goes in `
 Signing in is optional. Everyone starts on Home; personal screens work without an account, while group screens and `(auth)` sit in `Stack.Protected` blocks in `src/app/_layout.tsx` (groups need a session, `(auth)` needs none). Screens never redirect after sign-in or sign-out; the guards react to the session change. Register every new root-level screen in the right place: outside the guards if a guest can use it, inside the session guard if it needs an account.
 
 When a guest signs in, `PowerSyncProvider` (`src/providers/powersync-provider.tsx`) waits for the account's rows, then moves the guest's data into the account (`src/data/personal/move-guest-data.ts`): nothing in the account is replaced. If the account already has expenses it asks first; after "Not now", Profile offers to add them later. Signing out clears the phone's copy of the account, never guest data that was not moved; the Profile screen warns first about that, and about changes that have not uploaded yet.
+
+Deleting an account (`delete-account.tsx`) is done by the database, in one step: `delete_account()` removes the person's own data and groups nobody else has joined, passes their other groups to the joined member added earliest, and keeps their expenses and payments in shared groups under the name "Former member". It refuses unless the password was entered in the last five minutes, so the app signs in again on a separate client (`createRecoveryClient()`) and calls it there. `account_deletion_preview()` says what would happen to each group. A new table with a person's data must be deleted with `profiles`, or by that function.
 
 ### State
 
@@ -127,6 +131,6 @@ Group notifications are decided in the database: triggers on expenses, shares, p
 
 ### Forms
 
-Adding and editing expenses, personal and group, setting a personal budget and recording a group payment use `AmountFormScreen` (`src/components/amount-form-screen.tsx`): the amount with its own keypad (sums in `src/utils/calculator.ts`), with fields such as `NoteInput` and `CategoryField` below. Other forms use `FormScreen`. The tab bar's + always adds an expense: `AddExpense` (`src/components/add-expense.tsx`) shows `ExpenseForm` or `GroupExpenseForm`, and its "Add to" row switches between Personal and the user's groups, carrying the amount, note, date and category (by name) over as an `ExpenseDraft`. People without groups don't see the row. The note is the `title` column. Main buttons are `RaisedButton`. Expense forms ask before closing with changes through `useConfirmDiscard`; close them after saving or deleting with the function it returns, not `router.back()`.
+Adding and editing expenses, personal and group, setting a personal budget and recording a group payment use `AmountFormScreen` (`src/components/amount-form-screen.tsx`): the amount with its own keypad (sums in `src/utils/calculator.ts`), with fields such as `NoteInput` and `CategoryField` below. Other forms use `FormScreen`. The tab bar's + always adds an expense: `AddExpense` (`src/components/add-expense.tsx`) shows `ExpenseForm` or `GroupExpenseForm`, and its "Add to" row switches between Personal and the user's groups, carrying the amount, note, date and category (by name) over as an `ExpenseDraft`. People without groups don't see the row. The note is the `title` column. Main buttons are `RaisedButton`. On amount forms it is grey (`isMuted`) until there is an amount and `isReady` is true; pressing it then says what is missing, so never disable it. A new personal expense offers recent ones above the keypad (`RepeatRow`, from the store's `recentExpenses`) until an amount is typed; screens too short for it (`REPEAT_SCREEN`) leave it out. Expense forms ask before closing with changes through `useConfirmDiscard`; close them after saving or deleting with the function it returns, not `router.back()`.
 
 Use **React Hook Form + Zod** for all form screens, with `FormInput` (`src/components/ui/FormInput.tsx`) for text fields. Schema validation goes in the same file as the screen or in a co-located `schema.ts`.

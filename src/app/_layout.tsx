@@ -77,8 +77,10 @@ function RootNavigator() {
         <Stack.Screen name="personal/set-budget" options={{ presentation: 'modal' }} />
         <Stack.Screen name="personal/add-category" options={{ presentation: 'modal' }} />
         <Stack.Screen name="personal/category/[id]" options={{ presentation: 'modal' }} />
-        {/* Groups are shared with other people, so they need an account. */}
+        {/* Groups are shared with other people, so they need an account. So does deleting one. */}
         <Stack.Protected guard={!!session} redirectTo="(tabs)">
+          <Stack.Screen name="delete-account" />
+          <Stack.Screen name="reset-password" />
           <Stack.Screen name="create-group" options={{ presentation: 'modal' }} />
           <Stack.Screen name="group/[id]/index" />
           <Stack.Screen name="group/[id]/members" />

@@ -556,6 +556,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      account_deletion_preview: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          group_id: string
+          group_name: string
+          new_owner: string
+          outcome: string
+        }[]
+      }
       can_edit_group_expense: {
         Args: { p_expense_id: string }
         Returns: boolean
@@ -569,6 +578,7 @@ export type Database = {
         }
         Returns: string
       }
+      delete_account: { Args: Record<PropertyKey, never>; Returns: undefined }
       is_group_member: { Args: { p_group_id: string }; Returns: boolean }
       leave_group: { Args: { p_group_id: string }; Returns: undefined }
       my_group_invites: {

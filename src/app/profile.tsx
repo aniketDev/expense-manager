@@ -167,6 +167,16 @@ export default function Profile() {
             )}
           </TouchableOpacity>
         )}
+        {session && (
+          <TouchableOpacity
+            style={[styles.textButton, styles.deleteAccount]}
+            onPress={() => router.push('/delete-account')}
+            disabled={isSigningOut}
+            accessibilityRole="button"
+          >
+            <ThemedText style={styles.deleteAccountLabel}>Delete account</ThemedText>
+          </TouchableOpacity>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -287,6 +297,14 @@ const createStyles = (theme: Theme) =>
     },
     signOut: {
       marginTop: 16,
+    },
+    deleteAccount: {
+      marginTop: -8,
+    },
+    deleteAccountLabel: {
+      fontSize: 15,
+      fontWeight: '600',
+      color: theme.textSecondary,
     },
     choices: {
       flexDirection: 'row',

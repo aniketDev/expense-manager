@@ -8,3 +8,10 @@ export async function sendConfirmationCode(email: string) {
   if (error) Alert.alert('Could not send a code', error.message);
   return !error;
 }
+
+/** Emails a code for choosing a new password. Returns whether it was sent, as above. */
+export async function sendPasswordCode(email: string) {
+  const { error } = await supabase.auth.resetPasswordForEmail(email);
+  if (error) Alert.alert('Could not send the code', error.message);
+  return !error;
+}

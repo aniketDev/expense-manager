@@ -65,7 +65,7 @@ function SettleForm({ group, userId, from, to, amount }: FormProps) {
     defaultValues: { from, to, amount, date: new Date() },
   });
 
-  const date = useWatch({ control, name: 'date' });
+  const [date, payer, payee] = useWatch({ control, name: ['date', 'from', 'to'] });
 
   const nameOf = (memberId: string) => {
     const member = group.members.find(({ id }) => id === memberId);
@@ -120,6 +120,7 @@ function SettleForm({ group, userId, from, to, amount }: FormProps) {
       amountError={errors.amount?.message}
       date={date}
       onDateChange={(next) => setValue('date', next)}
+      isReady={!!payer && !!payee && payer !== payee}
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
     >

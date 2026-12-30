@@ -98,6 +98,7 @@ export const Colors = {
 
     // ─── Raised button edge, and budget bars ─────────────
     primaryEdge: '#9d90da',
+    errorEdge: '#86222a',
     budgetUnder: '#7266b8',
     budgetNear: '#a8740f',
     budgetOver: '#c9453f',
@@ -195,6 +196,7 @@ export const Colors = {
 
     // ─── Raised button edge, and budget bars ─────────────
     primaryEdge: '#8a7dc6',
+    errorEdge: '#c9706a',
     budgetUnder: '#b9afe8',
     budgetNear: '#f6d58a',
     budgetOver: '#ffa8a0',
