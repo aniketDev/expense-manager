@@ -1,4 +1,6 @@
-import { useCallback, useState } from 'react';
+import * as Notifications from 'expo-notifications';
+import { useCallback, useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
 import type { Database } from '@/types/database.types';
@@ -8,7 +10,8 @@ export type GroupInvite = Database['public']['Functions']['my_group_invites']['R
 
 /**
  * Groups that have added the signed-in user's confirmed email as a member, waiting for the user
- * to join or decline. Reloaded whenever the screen gains focus.
+ * to join or decline. Reloaded whenever the screen gains focus, the app returns to the foreground,
+ * or a notification arrives, as one may be about an invitation.
  */
 export function useGroupInvites() {
   const [invites, setInvites] = useState<GroupInvite[]>([]);
@@ -21,6 +24,19 @@ export function useGroupInvites() {
   }, []);
 
   useLoadOnFocus(reload);
+
+  useEffect(() => {
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') reload();
+    });
+    const received = Notifications.addNotificationReceivedListener(() => {
+      reload();
+    });
+    return () => {
+      appState.remove();
+      received.remove();
+    };
+  }, [reload]);
 
   return { invites, error, reload };
 }

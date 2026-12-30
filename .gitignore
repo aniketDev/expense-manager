@@ -15,6 +15,10 @@ expo-env.d.ts
 *.jks
 *.p8
 *.p12
+# Firebase's private key, which can send notifications as the app
+*firebase-adminsdk*.json
+# Which Firebase project Android uses; download it from the Firebase console
+google-services.json
 *.key
 *.mobileprovision
 

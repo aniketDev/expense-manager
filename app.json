@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "SpendNest",
-    "slug": "expense-manager",
+    "slug": "spendnest",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "com.anonymous.expensemanager"
+      "bundleIdentifier": "com.spendnest.app"
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +18,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.expensemanager"
+      "package": "com.spendnest.app",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "output": "single",
@@ -39,6 +40,10 @@
         }
       ],
       "@react-native-community/datetimepicker",
+      [
+        "expo-notifications",
+        { "icon": "./assets/images/notification-icon.png", "color": "#5d55a0" }
+      ],
       ["./plugins/with-android-accent", { "light": "#5d55a0", "dark": "#c3baf0" }],
       [
         "expo-font",
@@ -97,6 +102,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "90ad4349-06bc-4b54-96c1-be18d18c1ead"
+      }
+    },
+    "owner": "aniketdev"
   }
 }

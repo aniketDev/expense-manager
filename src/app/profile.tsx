@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BirdScene } from '@/components/bird-scene';
 import { ThemedText } from '@/components/themed-text';
 import { BirdAvatar } from '@/components/ui/BirdAvatar';
+import { LinkRow } from '@/components/ui/LinkRow';
 import { RaisedButton } from '@/components/ui/RaisedButton';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SectionHeader } from '@/components/ui/SectionHeader';
@@ -144,6 +145,8 @@ export default function Profile() {
             </TouchableOpacity>
           </View>
         )}
+
+        <LinkRow icon="bell" label="Notifications" onPress={() => router.push('/notifications')} />
 
         <AppearancePicker />
 

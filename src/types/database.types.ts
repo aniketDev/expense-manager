@@ -462,6 +462,70 @@ export type Database = {
           },
         ]
       }
+      muted_groups: {
+        Row: {
+          group_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          group_id: string
+          user_id?: string
+        }
+        Update: {
+          group_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "muted_groups_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "muted_groups_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_settings: {
+        Row: {
+          budgets: boolean
+          expenses: boolean
+          invitations: boolean
+          payments: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          budgets?: boolean
+          expenses?: boolean
+          invitations?: boolean
+          payments?: boolean
+          user_id?: string
+        }
+        Update: {
+          budgets?: boolean
+          expenses?: boolean
+          invitations?: boolean
+          payments?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -516,6 +580,8 @@ export type Database = {
           member_id: string
         }[]
       }
+      register_push_token: { Args: { p_token: string }; Returns: undefined }
+      remove_push_token: { Args: { p_token: string }; Returns: undefined }
       respond_to_group_invite: {
         Args: { p_accept: boolean; p_member_id: string }
         Returns: string

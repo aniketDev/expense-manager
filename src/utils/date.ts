@@ -44,6 +44,11 @@ export function formatDayLabel(value: string) {
   });
 }
 
+/** A time of day as the phone writes it, such as "8:00 pm". */
+export function formatTime(date: Date) {
+  return date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+}
+
 /** "Jul – Dec 2025", or with both years when they differ. */
 export function formatMonthRange(first: string, last: string) {
   const format = (month: string, withYear: boolean) =>
