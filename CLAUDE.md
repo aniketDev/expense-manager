@@ -40,6 +40,8 @@ src/app/
     insights.tsx
     groups.tsx             # Groups list; a sign-in prompt for guests
   profile.tsx              # Opened from the avatar on Home
+  delete-account.tsx       # From Profile, for people with an account
+  reset-password.tsx       # From there, for a forgotten password; signed-out people use (auth)/forgot-password
   notifications.tsx        # Daily reminder and group notifications, from Profile
   create-group.tsx         # Modal
   personal/
@@ -62,6 +64,8 @@ Only files that are screens or layouts belong in `src/app/`. Shared UI goes in `
 Signing in is optional. Everyone starts on Home; personal screens work without an account, while group screens and `(auth)` sit in `Stack.Protected` blocks in `src/app/_layout.tsx` (groups need a session, `(auth)` needs none). Screens never redirect after sign-in or sign-out; the guards react to the session change. Register every new root-level screen in the right place: outside the guards if a guest can use it, inside the session guard if it needs an account.
 
 When a guest signs in, `PowerSyncProvider` (`src/providers/powersync-provider.tsx`) waits for the account's rows, then moves the guest's data into the account (`src/data/personal/move-guest-data.ts`): nothing in the account is replaced. If the account already has expenses it asks first; after "Not now", Profile offers to add them later. Signing out clears the phone's copy of the account, never guest data that was not moved; the Profile screen warns first about that, and about changes that have not uploaded yet.
+
+Deleting an account (`delete-account.tsx`) is done by the database, in one step: `delete_account()` removes the person's own data and groups nobody else has joined, passes their other groups to the joined member added earliest, and keeps their expenses and payments in shared groups under the name "Former member". It refuses unless the password was entered in the last five minutes, so the app signs in again on a separate client (`createRecoveryClient()`) and calls it there. `account_deletion_preview()` says what would happen to each group. A new table with a person's data must be deleted with `profiles`, or by that function.
 
 ### State
 
