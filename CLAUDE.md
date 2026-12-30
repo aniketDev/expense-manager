@@ -23,6 +23,12 @@ Expo SDK 58. Install native packages with `npx expo install`, not `npm install`,
 
 No test suite is configured yet.
 
+### Release builds
+
+`eas.json` has two profiles, both with the `production` environment on Expo: `preview` makes an APK to install directly, `production` an app bundle for Google Play. Expo keeps the version code and raises it for each production build; the version people see is `version` in `app.json`. `.env` and `google-services.json` are git-ignored, so Expo's builds get them from its environment variables; `app.config.js` reads the file's path from `GOOGLE_SERVICES_JSON`. Update those variables when the local files change.
+
+`app.json` blocks the permissions for drawing over other apps and for shared storage, which libraries add but the app doesn't use, and turns off Android's backup: guests are told that nothing leaves their phone.
+
 ## Architecture
 
 ### Routing (Expo Router, file-based)
@@ -69,13 +75,13 @@ Deleting an account (`delete-account.tsx`) is done by the database, in one step:
 
 ### State
 
-There is no global store. Screens load data through hooks in `src/hooks/` that reload on focus (`useLoadOnFocus`).
+There is no global store. Screens load data through hooks in `src/hooks/` that reload on focus (`useLoadOnFocus`). The tabs start again when the day changes (`useToday`), as the React Compiler would otherwise keep yesterday's date on screen.
 
 Personal data (expenses, categories, budgets) is device-first, through PowerSync (`src/powersync/`). Screens use a `PersonalStore` (`src/data/personal/store.ts`), got with `usePersonalStore()`, which reads and writes the phone's PowerSync database for everyone: a guest's rows in the local-only `local_` tables, which never sync, and a signed-in user's rows in the synced tables, which upload to Supabase through `supabase-uploader.ts` when online and download changes from other devices. Never query these tables directly from a screen; add a store method. The phone's tables have no database rules, so the store checks the ones Supabase enforces (unique category names, one budget per category and month, no deleting a category with expenses). Amounts are text with two decimals, as Postgres sends `numeric`. List hooks reload on `useReloadOnPersonalChange` as well as on focus. A guest's data must never be sent to Supabase until they sign in.
 
 PowerSync Cloud syncs only `expenses`, `categories` and `budgets` (publication `powersync`; sync stream: rows where `user_id` is the signed-in user). A new synced column needs adding to `src/powersync/schema.ts`, the sync config and the publication. The app syncs over a WebSocket, because PowerSync's HTTP stream doesn't arrive on Android. Needs `EXPO_PUBLIC_POWERSYNC_URL`.
 
-Group data needs an account and uses Supabase directly (online only, with Realtime). The one exception is the groups list: `src/utils/saved-groups.ts` keeps its last copy on the phone, without other people's emails, so Home doesn't jump while it loads and lists still show offline. Signing out deletes it.
+Group data needs an account and uses Supabase directly (online only, with Realtime). Supabase returns at most 1,000 rows for a request, without an error, so load anything that is added up with `loadAll()` (`src/utils/load-all.ts`). The one exception is the groups list: `src/utils/saved-groups.ts` keeps its last copy on the phone, without other people's emails, so Home doesn't jump while it loads and lists still show offline. Signing out deletes it.
 
 ### Theming
 

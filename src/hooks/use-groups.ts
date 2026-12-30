@@ -4,6 +4,7 @@ import { useAuthContext } from '@/hooks/use-auth-context';
 import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
 import type { Tables } from '@/types/database.types';
 import { sortMembers } from '@/utils/group';
+import { loadAll, MAX_ROWS } from '@/utils/load-all';
 import { groupSpent } from '@/utils/group-spending';
 import { getSavedGroups, saveGroups } from '@/utils/saved-groups';
 import { computeBalances, fromPaise } from '@/utils/split';
@@ -21,6 +22,34 @@ export type Group = Pick<
 
 const GROUP_COLUMNS =
   'id, name, created_by, budget_period, budget_amount, members:group_members(id, display_name, email, user_id, invite_declined)';
+
+const EXPENSE_COLUMNS =
+  'amount, expense_date, paid_by, shares:group_expense_shares(member_id, amount)';
+const SETTLEMENT_COLUMNS = 'from_member, to_member, amount';
+
+/** Everything in a group with more than fits in the list's own request. */
+async function loadGroupRows(groupId: string) {
+  const [expenses, settlements] = await Promise.all([
+    loadAll((first, last) =>
+      supabase
+        .from('group_expenses')
+        .select(`id, ${EXPENSE_COLUMNS}`)
+        .eq('group_id', groupId)
+        .order('id')
+        .range(first, last),
+    ),
+    loadAll((first, last) =>
+      supabase
+        .from('group_settlements')
+        .select(`id, ${SETTLEMENT_COLUMNS}`)
+        .eq('group_id', groupId)
+        .order('id')
+        .range(first, last),
+    ),
+  ]);
+  if (!expenses.data || !settlements.data) return null;
+  return { expenses: expenses.data, settlements: settlements.data };
+}
 
 /** A group for lists. */
 export type GroupSummary = Group & {
@@ -52,12 +81,25 @@ export function useGroups() {
     const { data, error } = await supabase
       .from('groups')
       .select(
-        `${GROUP_COLUMNS}, expenses:group_expenses(amount, expense_date, paid_by, shares:group_expense_shares(member_id, amount)), settlements:group_settlements(from_member, to_member, amount)`,
+        `${GROUP_COLUMNS}, expenses:group_expenses(${EXPENSE_COLUMNS}), settlements:group_settlements(${SETTLEMENT_COLUMNS})`,
       )
       .order('created_at', { ascending: false });
 
     if (data) {
-      const loaded = data.map(({ expenses, settlements, ...group }) => {
+      const complete = await Promise.all(
+        data.map(async (group) => {
+          const isCut = Math.max(group.expenses.length, group.settlements.length) >= MAX_ROWS;
+          if (!isCut) return group;
+          const rows = await loadGroupRows(group.id);
+          return rows && { ...group, ...rows };
+        }),
+      );
+      // Better the last balances, or none, than wrong ones.
+      if (!complete.every((group) => !!group)) {
+        setError('Could not load all of your groups. Try again.');
+        return;
+      }
+      const loaded = complete.map(({ expenses, settlements, ...group }) => {
         const me = group.members.find((member) => member.user_id === userId);
         const balances = computeBalances(expenses, settlements);
         return {

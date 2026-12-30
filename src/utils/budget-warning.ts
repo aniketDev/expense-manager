@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 import type { PersonalStore } from '@/data/personal/types';
 import { addMonths, formatMonth } from '@/utils/date';
 import { formatCurrency } from '@/utils/format';
+import { loadAll } from '@/utils/load-all';
 import { supabase } from '@/utils/supabase';
 import { fromPaise, toPaise } from '@/utils/split';
 
@@ -65,14 +66,16 @@ export async function warnIfGroupOverBudget(
 
   const isMonthly = group.budget_period === 'monthly';
   const month = `${expense.expense_date.slice(0, 7)}-01`;
-  let query = supabase
-    .from('group_expenses')
-    .select('amount, category_id')
-    .eq('group_id', group.id);
-  if (isMonthly) {
-    query = query.gte('expense_date', month).lt('expense_date', addMonths(month, 1));
-  }
-  const { data: expenses } = await query;
+  const { data: expenses } = await loadAll((first, last) => {
+    let query = supabase
+      .from('group_expenses')
+      .select('id, amount, category_id')
+      .eq('group_id', group.id);
+    if (isMonthly) {
+      query = query.gte('expense_date', month).lt('expense_date', addMonths(month, 1));
+    }
+    return query.order('id').range(first, last);
+  });
   if (!expenses) return;
 
   const budgets = [

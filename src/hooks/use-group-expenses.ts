@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 
 import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
 import type { Tables } from '@/types/database.types';
+import { loadAll } from '@/utils/load-all';
 import { supabase } from '@/utils/supabase';
 
 export type GroupExpenseShare = Pick<
@@ -43,17 +44,25 @@ export function useGroupActivity(groupId: string) {
 
   const reload = useCallback(async () => {
     const [expenses, settlements] = await Promise.all([
-      supabase
-        .from('group_expenses')
-        .select(EXPENSE_COLUMNS)
-        .eq('group_id', groupId)
-        .order('expense_date', { ascending: false })
-        .order('created_at', { ascending: false }),
-      supabase
-        .from('group_settlements')
-        .select('id, from_member, to_member, amount, settled_on, created_by')
-        .eq('group_id', groupId)
-        .order('settled_on', { ascending: false }),
+      loadAll((first, last) =>
+        supabase
+          .from('group_expenses')
+          .select(EXPENSE_COLUMNS)
+          .eq('group_id', groupId)
+          .order('expense_date', { ascending: false })
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(first, last),
+      ),
+      loadAll((first, last) =>
+        supabase
+          .from('group_settlements')
+          .select('id, from_member, to_member, amount, settled_on, created_by')
+          .eq('group_id', groupId)
+          .order('settled_on', { ascending: false })
+          .order('id')
+          .range(first, last),
+      ),
     ]);
 
     if (expenses.data && settlements.data) {
