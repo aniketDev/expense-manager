@@ -16,16 +16,28 @@ npm run lint:fix        # ESLint with auto-fix
 npm run format          # Prettier write (src/**)
 npm run format:check    # Prettier check only
 npm run typecheck       # tsc --noEmit
+npm test                # Tests (Node's test runner)
 npx expo-doctor         # Check dependency versions against the Expo SDK
 ```
 
 Expo SDK 58. Install native packages with `npx expo install`, not `npm install`, so versions match the SDK. `ios/` and `android/` are generated and git-ignored; change native config in `app.json`.
 
-No test suite is configured yet.
+`npm test` runs the tests in `src/**/*.test.ts` with Node's own test runner. So far only the rules for bank messages have them. Tests import files by relative path with `.ts`, as Node doesn't know `@/`.
 
 ### Release builds
 
 `eas.json` has two profiles, both with the `production` environment on Expo: `preview` makes an APK to install directly, `production` an app bundle for Google Play. Expo keeps the version code and raises it for each production build; the version people see is `version` in `app.json`. `.env` and `google-services.json` are git-ignored, so Expo's builds get them from its environment variables; `app.config.js` reads the file's path from `GOOGLE_SERVICES_JSON`. Update those variables when the local files change.
+
+Over-the-air updates (`expo-updates`) change the JavaScript and images of an installed app without a new build:
+
+```bash
+npm run phone:update -- --message "What changed"   # Sends the code in this folder to the `preview` APK
+npm run phone:build                                # A new APK, needed when native code changed
+```
+
+`.eas/workflows/update-phone.yml` does this on Expo's servers after a push or merge to `develop`: it runs the type check, lint and tests, then sends an update, or builds an APK if none has the same native code. `npm run phone:workflow` starts it by hand with the code in this folder. Pushes start it only while the GitHub repository is connected to the Expo project.
+
+Each build profile has its own channel, `preview` or `production`, so these never reach people on Google Play. An update only reaches builds with the same native fingerprint (`runtimeVersion` in `app.json`, exceptions in `fingerprint.config.js`): after changing native packages, `app.json`, `plugins/` or `modules/`, build again. Phones download an update when the app opens and use it from the next start.
 
 `app.json` blocks the permissions for drawing over other apps and for shared storage, which libraries add but the app doesn't use, and turns off Android's backup: guests are told that nothing leaves their phone.
 
@@ -48,6 +60,8 @@ src/app/
   profile.tsx              # Opened from the avatar on Home
   delete-account.tsx       # From Profile, for people with an account
   reset-password.tsx       # From there, for a forgotten password; signed-out people use (auth)/forgot-password
+  bank-messages.tsx        # Android only: what reading bank messages means, then its settings
+  review-payments.tsx      # Modal: approve or skip each payment found in them
   notifications.tsx        # Daily reminder and group notifications, from Profile
   create-group.tsx         # Modal
   personal/
@@ -134,6 +148,16 @@ Monetary amounts use `numeric(12,2)`. Timestamps use `timestamptz`.
 `expo-notifications`, set up as a plugin in `app.json`; changing its options needs a native rebuild. Settings are in `src/app/notifications.tsx`, opened from Profile. The daily reminder (`src/utils/reminder.ts`) is planned by the phone itself, so it works for guests and offline: one notification a day for the next 30 days, planned again each time the app opens. Call `skipReminderToday()` after adding any expense. Without the exact alarm permission, Android may deliver it up to an hour late. A notification opens the path in its `data.url` (`src/hooks/use-notification-links.ts`). Never commit Firebase's private key (`*firebase-adminsdk*.json`).
 
 Group notifications are decided in the database: triggers on expenses, shares, payments and members write the message, and `private.notify` skips whoever made the change, turned that kind off or muted the group, then sends it through Expo's push service with `pg_net`. The triggers swallow their own errors, so a failed notification never stops a save. Phones are in `private.push_tokens`, which only `register_push_token()` and `remove_push_token()` change; `src/utils/push.ts` calls them as people sign in and out. It needs the Expo project ID in `app.json` (`extra.eas.projectId`) and does nothing without it. Android also needs `google-services.json` from the Firebase console in the project folder (git-ignored; prebuild fails without it). `NotificationAsk` offers notifications once, after creating or joining a group.
+
+### Bank messages (Android only)
+
+Finds payments in the phone's SMS and lets the person add or skip each one. **Private by design, and it must stay so:** message text is only held in memory on the phone. Never save, log or send it, pass it to another service, or put a real message in this public repository (tests use made-up ones). Only `READ_SMS` is allowed, never receiving or sending.
+
+- `modules/bank-messages/` is our own small Expo module in Kotlin. It gives only messages from named senders, never from phone numbers. Changing it needs a native rebuild.
+- `src/utils/bank-message.ts` holds the rules: which messages are payments, and their amount, merchant and date. It imports nothing, and tests check that it and the other files that touch messages can't send or log. Add a test with every new wording.
+- `src/utils/bank-inbox.ts` reads the inbox and keeps the settings and the IDs of reviewed messages in AsyncStorage. `BankMessagesProvider` looks for payments when the app opens or comes back; read them with `useBankMessages()`. `isAvailable` is false on iOS and in builds without the module.
+- `useBankReview` adds what is known: the category that merchant had last time, and an expense of the same amount that day ("You may have added this already"). "Add ready" leaves out payments without a category and possible repeats. Edit opens the normal form, where a group can be chosen.
+- Google Play needs its SMS permission form and a video before a release with this.
 
 ### Web pages
 

@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, withTiming, ZoomIn } from 'react-native-rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CategoryIcon } from '@/components/category-icon';
-import { Icon } from '@/components/icon';
+import { Icon, type IconName } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { WaveEdge } from '@/components/ui/WaveEdge';
 import { getCategoryTint } from '@/constants/category-colors';
@@ -17,6 +17,8 @@ type Props = {
   title: string;
   /** Colours the band, and is drawn on its right. */
   categoryIcon?: string;
+  /** Drawn on the right while there is no category. */
+  icon?: IconName;
   /** Beside the title, on its right. */
   actions?: ReactNode;
   /** For a shorter band, with a smaller picture of the category. */
@@ -26,7 +28,14 @@ type Props = {
 };
 
 /** The top of a screen about an amount: a band in the category's colour, with a close button. */
-export function AmountBand({ title, categoryIcon, actions, isCompact = false, children }: Props) {
+export function AmountBand({
+  title,
+  categoryIcon,
+  icon: plainIcon,
+  actions,
+  isCompact = false,
+  children,
+}: Props) {
   const theme = useTheme();
   const styles = createStyles(theme);
   const router = useRouter();
@@ -50,6 +59,12 @@ export function AmountBand({ title, categoryIcon, actions, isCompact = false, ch
               <CategoryIcon name={categoryIcon} size={isCompact ? 60 : 88} />
             </View>
           </Animated.View>
+        </View>
+      )}
+
+      {!categoryIcon && plainIcon && (
+        <View style={[styles.icon, styles.iconCompact]} pointerEvents="none">
+          <Icon name={plainIcon} size={44} color={theme.onHero} strokeWidth={1.6} />
         </View>
       )}
 

@@ -377,26 +377,19 @@ export function createPersonalStore(userId: string | null): PersonalStore {
         return row && { ...row, amount: Number(row.amount) };
       }),
 
-    addExpense: ({ amount, category_id, title, merchant, expense_date }) =>
-      write((tx) =>
+    async addExpense({ amount, category_id, title, merchant, expense_date }) {
+      const id = randomUUID();
+      const { error } = await write((tx) =>
         tx.execute(
           `INSERT INTO ${t.expenses}
              (id, user_id, category_id, amount, title, merchant, expense_date, is_split,
               created_at, updated_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
-          [
-            randomUUID(),
-            userId,
-            category_id,
-            toAmount(amount),
-            title,
-            merchant,
-            expense_date,
-            now(),
-            now(),
-          ],
+          [id, userId, category_id, toAmount(amount), title, merchant, expense_date, now(), now()],
         ),
-      ),
+      );
+      return error ? { data: null, error } : { data: id, error: null };
+    },
 
     updateExpense: (id, { amount, category_id, title, merchant, expense_date }) =>
       write(async (tx) => {

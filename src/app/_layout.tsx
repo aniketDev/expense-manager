@@ -16,6 +16,7 @@ import { usePushToken } from '@/hooks/use-push-token';
 import { useTheme } from '@/hooks/use-theme';
 import { useWelcome } from '@/hooks/use-welcome';
 import { AuthProvider } from '@/providers/auth-provider';
+import { BankMessagesProvider } from '@/providers/bank-messages-provider';
 import { PowerSyncProvider } from '@/providers/powersync-provider';
 
 SplashScreen.preventAutoHideAsync();
@@ -75,6 +76,8 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="profile" />
         <Stack.Screen name="notifications" />
+        <Stack.Screen name="bank-messages" />
+        <Stack.Screen name="review-payments" options={{ presentation: 'modal' }} />
         <Stack.Screen name="personal/search" />
         <Stack.Screen name="personal/add-expense" options={{ presentation: 'modal' }} />
         <Stack.Screen name="personal/expense/[id]" options={{ presentation: 'modal' }} />
@@ -148,7 +151,9 @@ export default function RootLayout() {
       <StatusBar barStyle={colorScheme === 'dark' ? 'light-content' : 'dark-content'} />
       <AuthProvider>
         <PowerSyncProvider>
-          <RootNavigator />
+          <BankMessagesProvider>
+            <RootNavigator />
+          </BankMessagesProvider>
         </PowerSyncProvider>
       </AuthProvider>
     </ThemeProvider>

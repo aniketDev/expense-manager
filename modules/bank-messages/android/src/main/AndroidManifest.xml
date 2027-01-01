@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Only reading, when the app asks. Never add permission to receive or send messages. -->
+  <uses-permission android:name="android.permission.READ_SMS" />
+  <!-- The app also works on devices that can't get messages. -->
+  <uses-feature android:name="android.hardware.telephony" android:required="false" />
+</manifest>

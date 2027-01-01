@@ -21,6 +21,7 @@ import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Fonts, type Theme } from '@/constants/theme';
 import { APPEARANCES, useAppearance } from '@/hooks/use-appearance';
 import { useAuthContext } from '@/hooks/use-auth-context';
+import { useBankMessages } from '@/hooks/use-bank-messages';
 import { usePersonalSync } from '@/hooks/use-personal-sync';
 import { useTheme } from '@/hooks/use-theme';
 import { powersync } from '@/powersync/database';
@@ -33,6 +34,7 @@ export default function Profile() {
   const router = useRouter();
   const { session } = useAuthContext();
   const { guestDataLeft, addGuestData } = usePersonalSync();
+  const { isAvailable: canReadMessages } = useBankMessages();
   const [isSigningOut, setIsSigningOut] = useState(false);
 
   const guestExpenses = guestDataLeft?.expenses ?? 0;
@@ -148,6 +150,13 @@ export default function Profile() {
         )}
 
         <LinkRow icon="bell" label="Notifications" onPress={() => router.push('/notifications')} />
+        {canReadMessages && (
+          <LinkRow
+            icon="message"
+            label="Bank messages"
+            onPress={() => router.push('/bank-messages')}
+          />
+        )}
 
         <AppearancePicker />
 
