@@ -1,8 +1,15 @@
 import type { Category } from '@/hooks/use-categories';
 import { addMonths, getCurrentMonth, parseDateString } from '@/utils/date';
 import { formatCurrency } from '@/utils/format';
+import { merchantKey } from '@/utils/merchant';
 
-type Entry = { amount: number; expense_date: string; category: Category; paid_by?: string };
+type Entry = {
+  amount: number;
+  expense_date: string;
+  merchant: string | null;
+  category: Category;
+  paid_by?: string;
+};
 
 /** Total spent in each month, oldest first, including months with nothing spent. */
 export function totalsByMonth(entries: Entry[], lastMonth: string, count: number) {
@@ -29,6 +36,28 @@ export function categoryBreakdown(entries: Entry[], month: string) {
   return [...byCategory.values()]
     .sort((a, b) => b.total - a.total || a.category.name.localeCompare(b.category.name))
     .map((row) => ({ ...row, share: total > 0 ? row.total / total : 0 }));
+}
+
+/** Spending at each merchant in `month`, largest first. Expenses without one are left out. */
+export function merchantBreakdown(entries: Entry[], month: string) {
+  const byMerchant = new Map<
+    string,
+    { key: string; name: string; category: Category; count: number; total: number }
+  >();
+  for (const { amount, expense_date, merchant, category } of entries) {
+    const key = merchantKey(merchant);
+    if (!key || !expense_date.startsWith(month.slice(0, 7))) continue;
+    const row = byMerchant.get(key);
+    // The oldest come first, so this ends with the latest spelling and category.
+    byMerchant.set(key, {
+      key,
+      name: merchant!.trim(),
+      category,
+      count: (row?.count ?? 0) + 1,
+      total: (row?.total ?? 0) + amount,
+    });
+  }
+  return [...byMerchant.values()].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
 }
 
 /** How much each member paid in `month`, largest first, with their share of the month's total. */

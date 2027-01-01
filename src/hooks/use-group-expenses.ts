@@ -14,6 +14,7 @@ export type GroupExpense = Pick<
   Tables<'group_expenses'>,
   | 'id'
   | 'title'
+  | 'merchant'
   | 'amount'
   | 'paid_by'
   | 'split_type'
@@ -31,7 +32,7 @@ export type GroupSettlement = Pick<
 >;
 
 const EXPENSE_COLUMNS =
-  'id, title, amount, paid_by, split_type, expense_date, created_by, category_id, category:group_categories(id, name, icon, color), shares:group_expense_shares(id, member_id, amount, percent)';
+  'id, title, merchant, amount, paid_by, split_type, expense_date, created_by, category_id, category:group_categories(id, name, icon, color), shares:group_expense_shares(id, member_id, amount, percent)';
 
 /** A group's expenses, newest first, and its settlements, reloaded whenever the screen gains focus. */
 export function useGroupActivity(groupId: string) {

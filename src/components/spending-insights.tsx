@@ -34,6 +34,7 @@ import {
   categoryBreakdown,
   compareWithPreviousMonth,
   formatShare,
+  merchantBreakdown,
   paidByBreakdown,
   totalsByMonth,
 } from '@/utils/insights';
@@ -41,6 +42,8 @@ import {
 const TREND_MONTHS = 6;
 /** The ring shows this many categories and puts the rest together, to stay readable. */
 const TOP_CATEGORIES = 5;
+/** How many merchants to list before the rest are put together. */
+const TOP_MERCHANTS = 5;
 const OTHERS_ICON = 'ellipsis-horizontal';
 
 type Budgets = { overall: number | null; byCategory: Map<string, number> };
@@ -69,6 +72,7 @@ export function SpendingInsights({ title, isTab = false, totalLabel, group }: Pr
   // The chart ends at the current month until the user goes further back than it shows.
   const [chartEnd, setChartEnd] = useState(getCurrentMonth);
   const [showsOthers, setShowsOthers] = useState(false);
+  const [showsMerchants, setShowsMerchants] = useState(false);
   // One extra month, so that the first month in the chart can be compared too.
   const { entries, error, reload } = useSpendingHistory(chartEnd, TREND_MONTHS + 1, group?.id);
   const { budgets: personalBudgets } = useBudgets(month);
@@ -90,6 +94,11 @@ export function SpendingInsights({ title, isTab = false, totalLabel, group }: Pr
   const top = categories.slice(0, topCount);
   const others = categories.slice(topCount);
   const othersTotal = others.reduce((sum, row) => sum + row.total, 0);
+
+  const merchants = entries ? merchantBreakdown(entries, month) : [];
+  const merchantCount = merchants.length > TOP_MERCHANTS + 1 ? TOP_MERCHANTS : merchants.length;
+  const otherMerchants = merchants.slice(merchantCount);
+
   const slices = top.map(({ category, share }) => ({
     key: category.id,
     share,
@@ -123,6 +132,25 @@ export function SpendingInsights({ title, isTab = false, totalLabel, group }: Pr
         : { pathname: '/personal/category-expenses', params },
     );
   }
+
+  const renderMerchant = ({ key, name, category, count, total }: (typeof merchants)[number]) => (
+    <Row
+      key={key}
+      icon={<CategoryIcon name={category.icon} size={36} />}
+      name={name}
+      detail={`${count} ${count === 1 ? 'expense' : 'expenses'}`}
+      amount={total}
+      onPress={() => {
+        const params = { merchant: name, icon: category.icon, month };
+        router.push(
+          group
+            ? { pathname: '/group/[id]/merchant-expenses', params: { id: group.id, ...params } }
+            : { pathname: '/personal/merchant-expenses', params },
+        );
+      }}
+      hint="Shows the expenses"
+    />
+  );
 
   const renderCategory = ({ category, total: spent, share }: (typeof categories)[number]) => {
     const budget = budgetFor(category.id);
@@ -244,6 +272,25 @@ export function SpendingInsights({ title, isTab = false, totalLabel, group }: Pr
                 </ThemedText>
               )}
 
+            {merchants.length > 0 && (
+              <View>
+                <SectionHeader title="Merchants" />
+                {merchants.slice(0, merchantCount).map(renderMerchant)}
+                {otherMerchants.length > 0 && (
+                  <Row
+                    icon={<CategoryIcon name={OTHERS_ICON} size={36} />}
+                    name={`${otherMerchants.length} others`}
+                    isExpanded={showsMerchants}
+                    amount={otherMerchants.reduce((sum, row) => sum + row.total, 0)}
+                    onPress={() => setShowsMerchants(!showsMerchants)}
+                  />
+                )}
+                {showsMerchants && (
+                  <View style={styles.others}>{otherMerchants.map(renderMerchant)}</View>
+                )}
+              </View>
+            )}
+
             {payers.length > 0 && (
               <View>
                 <SectionHeader title="Paid by" />
@@ -278,7 +325,8 @@ type RowProps = {
   isExpanded?: boolean;
   detail?: string;
   isWarning?: boolean;
-  share: number;
+  /** Its part of the month's total, when that is shown. */
+  share?: number;
   amount: number;
   onPress?: () => void;
   /** What pressing the row does, for screen readers. */
@@ -309,7 +357,7 @@ function Row({
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityHint={hint}
       accessibilityState={isExpanded === undefined ? undefined : { expanded: isExpanded }}
-      accessibilityLabel={`${name}, ${formatCurrency(amount)}, ${formatShare(share)} of the month${detail ? `, ${detail}` : ''}`}
+      accessibilityLabel={`${name}, ${formatCurrency(amount)}${share === undefined ? '' : `, ${formatShare(share)} of the month`}${detail ? `, ${detail}` : ''}`}
     >
       {icon}
       <View style={styles.info}>
@@ -329,7 +377,7 @@ function Row({
           <ThemedText style={[styles.detail, isWarning && styles.over]}>{detail}</ThemedText>
         )}
       </View>
-      <ThemedText style={styles.share}>{formatShare(share)}</ThemedText>
+      {share !== undefined && <ThemedText style={styles.share}>{formatShare(share)}</ThemedText>}
       <ThemedText style={styles.amount}>{formatCurrency(amount)}</ThemedText>
     </TouchableOpacity>
   );

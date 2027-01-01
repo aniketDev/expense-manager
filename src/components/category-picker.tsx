@@ -12,6 +12,7 @@ import { CategoryIcon } from '@/components/category-icon';
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import type { Category } from '@/hooks/use-categories';
+import { useCompactForm } from '@/hooks/use-compact-form';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props = {
@@ -29,6 +30,7 @@ const COLUMN_WIDTH = 84;
 
 export function CategoryPicker({ categories, value, onChange, onAdd, isScrolling = false }: Props) {
   const theme = useTheme();
+  const isCompact = useCompactForm();
   // The categories there were when "New" was pressed, to spot the one that was added.
   const idsBeforeAdding = useRef<Set<string> | null>(null);
 
@@ -48,6 +50,7 @@ export function CategoryPicker({ categories, value, onChange, onAdd, isScrolling
           key={id}
           style={[
             styles.option,
+            isCompact && styles.optionCompact,
             isSelected && {
               borderColor: theme.accent,
               backgroundColor: theme.backgroundCard,
@@ -58,7 +61,7 @@ export function CategoryPicker({ categories, value, onChange, onAdd, isScrolling
           accessibilityLabel={name}
           accessibilityState={{ checked: isSelected }}
         >
-          <CategoryIcon name={icon} size={40} />
+          <CategoryIcon name={icon} size={isCompact ? 36 : 40} />
           <ThemedText
             style={[
               styles.name,
@@ -78,7 +81,7 @@ export function CategoryPicker({ categories, value, onChange, onAdd, isScrolling
     onAdd && (
       <TouchableOpacity
         key="new"
-        style={styles.option}
+        style={[styles.option, isCompact && styles.optionCompact]}
         onPress={() => {
           idsBeforeAdding.current = new Set(categories.map(({ id }) => id));
           onAdd();
@@ -121,11 +124,12 @@ type ScrollingRowsProps = {
 /** Fills two rows column by column, so the first options are the first ones in view. */
 function ScrollingRows({ selected, children }: ScrollingRowsProps) {
   const { width, fontScale } = useWindowDimensions();
+  const isCompact = useCompactForm();
   const scroller = useRef<ScrollViewInstance>(null);
   const offset = useRef(0);
   const [contentWidth, setContentWidth] = useState(0);
   // Room for the icon and a name of two lines, so that the rows line up.
-  const rowHeight = 62 + 32 * Math.max(fontScale, 1);
+  const rowHeight = (isCompact ? 54 : 62) + 32 * Math.max(fontScale, 1);
 
   // Also covers opening a form with a choice, and choosing a category that was just added.
   useEffect(() => {
@@ -139,7 +143,7 @@ function ScrollingRows({ selected, children }: ScrollingRowsProps) {
   const columns = [];
   for (let i = 0; i < children.length; i += 2) {
     columns.push(
-      <View key={i} style={styles.column}>
+      <View key={i} style={[styles.column, isCompact && styles.columnCompact]}>
         {children.slice(i, i + 2).map((option, row) => (
           <View key={row} style={{ height: rowHeight }}>
             {option}
@@ -185,6 +189,9 @@ const styles = StyleSheet.create({
     width: COLUMN_WIDTH,
     gap: 6,
   },
+  columnCompact: {
+    gap: 2,
+  },
   cell: {
     width: '25%',
     padding: 2,
@@ -198,6 +205,10 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 2,
     borderColor: 'transparent',
+  },
+  optionCompact: {
+    minHeight: 80,
+    paddingVertical: 5,
   },
   name: {
     fontSize: 13,

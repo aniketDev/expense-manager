@@ -80,6 +80,7 @@ function RootNavigator() {
         <Stack.Screen name="personal/expense/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="personal/categories" />
         <Stack.Screen name="personal/category-expenses" />
+        <Stack.Screen name="personal/merchant-expenses" />
         <Stack.Screen name="personal/budgets" />
         <Stack.Screen name="personal/set-budget" options={{ presentation: 'modal' }} />
         <Stack.Screen name="personal/add-category" options={{ presentation: 'modal' }} />
@@ -98,6 +99,7 @@ function RootNavigator() {
           <Stack.Screen name="group/[id]/categories" />
           <Stack.Screen name="group/[id]/insights" />
           <Stack.Screen name="group/[id]/category-expenses" />
+          <Stack.Screen name="group/[id]/merchant-expenses" />
           <Stack.Screen name="group/[id]/settle" options={{ presentation: 'modal' }} />
           <Stack.Screen name="group/[id]/add-category" options={{ presentation: 'modal' }} />
           <Stack.Screen

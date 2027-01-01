@@ -23,6 +23,7 @@ const NEXT_SHOWN = 36;
 export type ExpenseDraft = {
   amount: string;
   title: string;
+  merchant: string;
   date: Date;
   /** Each place has its own categories, so the choice is carried over by name. */
   category?: Pick<Category, 'name' | 'icon'>;
@@ -41,21 +42,19 @@ type Props = {
   places: AddTo['places'];
   value: string | null;
   onChange: (id: string) => void;
-  error?: string;
 };
 
 /** Chooses between Personal and the user's groups for a new expense. */
-export function AddToRow({ places, value, onChange, error }: Props) {
+export function AddToRow({ places, value, onChange }: Props) {
   const theme = useTheme();
   const isOffline = useIsOffline();
   // What the form's padding and the label leave for the chips.
   const rowWidth = useWindowDimensions().width - 80;
   const scroller = useRef<ScrollViewInstance>(null);
   const message =
-    error ??
-    (isOffline && value && value !== PERSONAL
+    isOffline && value && value !== PERSONAL
       ? 'You are offline. Group expenses can only be saved with a connection.'
-      : null);
+      : null;
 
   return (
     <View>
@@ -102,7 +101,7 @@ export function AddToRow({ places, value, onChange, error }: Props) {
       </View>
       {message && (
         <ThemedText
-          style={[styles.message, { color: error ? theme.error : theme.textSecondary }]}
+          style={[styles.message, { color: theme.textSecondary }]}
           accessibilityRole="alert"
         >
           {message}

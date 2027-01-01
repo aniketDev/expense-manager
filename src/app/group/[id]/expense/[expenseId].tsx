@@ -6,6 +6,7 @@ import { GroupExpenseForm } from '@/components/group-expense-form';
 import { ModalLoadState } from '@/components/modal-load-state';
 import { useGroupExpense } from '@/hooks/use-group-expenses';
 import { useGroup } from '@/hooks/use-groups';
+import { describeExpense } from '@/utils/merchant';
 import { supabase } from '@/utils/supabase';
 
 /** The form for whoever added the expense and the group's creator; its details for everyone else. */
@@ -32,7 +33,7 @@ export default function GroupExpenseScreen() {
 
   function handleDelete(close: () => void) {
     Alert.alert(
-      `Delete ${expense!.title || expense!.category.name}?`,
+      `Delete ${describeExpense(expense!).name}?`,
       'Everyone’s balances change. This cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },

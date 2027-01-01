@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -11,7 +11,7 @@ import {
   useWindowDimensions,
   type ScrollViewInstance,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddToRow, type AddTo } from '@/components/add-to-row';
 import { AmountBand } from '@/components/amount-band';
@@ -23,15 +23,21 @@ import { DateField } from '@/components/ui/DateField';
 import { RaisedButton } from '@/components/ui/RaisedButton';
 import { Fonts, type Theme } from '@/constants/theme';
 import type { Expense } from '@/data/personal/types';
+import { CompactFormContext } from '@/hooks/use-compact-form';
 import { useTheme } from '@/hooks/use-theme';
 import { formatAmountInput } from '@/utils/amount';
 import { calculate, formatSum, hasOperator, pressKey } from '@/utils/calculator';
 import { formatCurrency } from '@/utils/format';
 
-/** Screens shorter than this can't show the keypad and the categories together. */
-const SHORT_SCREEN = 740;
-/** Screens shorter than this have no room for the recent expenses above the keypad. */
-const REPEAT_SCREEN = 820;
+/*
+ * Heights of the screen, without the system's bars and the rows only some forms have, below which:
+ * the keypad and the categories don't fit together even when compact, so scrolling hides it,
+ */
+const SHORT_SCREEN = 656;
+/** the header, keypad and fields are made more compact, */
+const COMPACT_SCREEN = 748;
+/** and there is no room for the recent expenses above the keypad. */
+const REPEAT_SCREEN = 804;
 /** Height the row for choosing where to add an expense takes. */
 const ADD_TO_HEIGHT = 58;
 
@@ -46,7 +52,7 @@ type Props = {
   date?: Date;
   onDateChange?: (date: Date) => void;
   /** For a new expense: shows where it goes, above the fields and on the save button. */
-  addTo?: Pick<AddTo, 'places' | 'value'> & { onChange: (id: string) => void; error?: string };
+  addTo?: Pick<AddTo, 'places' | 'value'> & { onChange: (id: string) => void };
   /** The chosen category's icon, which also colours the top of the screen. */
   categoryIcon?: string;
   /**
@@ -54,20 +60,25 @@ type Props = {
    * the amount brings it back.
    */
   isLong?: boolean;
+  /** Height of the rows this form has besides the merchant, note and categories. */
+  extraHeight?: number;
   /**
    * For a new personal expense: offers recent ones until an amount is typed. Fill in the other
    * fields from the chosen one; the amount is done here.
    */
   onRepeat?: (expense: Expense) => void;
-  /** False while something other than the amount is missing, which greys out the save button. */
-  isReady?: boolean;
+  /**
+   * What to do about something missing besides the amount, such as "Choose a category". The save
+   * button is grey and says this until it is done.
+   */
+  missing?: string | false;
   isSubmitting: boolean;
   onSubmit: () => void;
   /** Shows a delete button in the header. */
   onDelete?: () => void;
   /** What screen readers call the delete button. */
   deleteLabel?: string;
-  scrollRef?: Ref<ScrollViewInstance>;
+  scrollRef?: RefObject<ScrollViewInstance | null>;
   children: ReactNode;
 };
 
@@ -83,7 +94,8 @@ export function AmountFormScreen({
   categoryIcon,
   isLong = false,
   onRepeat,
-  isReady = true,
+  extraHeight = 0,
+  missing,
   isSubmitting,
   onSubmit,
   onDelete,
@@ -94,13 +106,32 @@ export function AmountFormScreen({
   const theme = useTheme();
   const styles = createStyles(theme);
   // What is left for the rest of the form.
-  const height = useWindowDimensions().height - (addTo ? ADD_TO_HEIGHT : 0);
+  const insets = useSafeAreaInsets();
+  const { height: screenHeight, fontScale } = useWindowDimensions();
+  const height =
+    screenHeight -
+    insets.top -
+    insets.bottom -
+    (addTo ? ADD_TO_HEIGHT : 0) -
+    extraHeight -
+    // Larger text makes the two rows of category names taller.
+    64 * Math.max(fontScale - 1, 0);
   const isShort = height < SHORT_SCREEN;
+  const isCompact = height < COMPACT_SCREEN;
   const canHideKeypad = isLong || isShort;
   const [sum, setSum] = useState(initialAmount);
   // With an amount, a long form is mostly about its other fields, so it starts without the keypad.
   const [isKeypadOpen, setIsKeypadOpen] = useState(!isLong || !initialAmount);
   const isTyping = useIsKeyboardShown();
+  const ownScroller = useRef<ScrollViewInstance>(null);
+  const scroller = scrollRef ?? ownScroller;
+
+  // Opening a part that makes the form long puts the keypad away, and closing it brings it back.
+  const [wasLong, setWasLong] = useState(isLong);
+  if (isLong !== wasLong) {
+    setWasLong(isLong);
+    setIsKeypadOpen(!isLong);
+  }
 
   function changeSum(next: string) {
     setSum(next);
@@ -112,7 +143,37 @@ export function AmountFormScreen({
   const amount = hasOperator(sum) ? formatCurrency(result ?? 0) : `₹${sum ? formatSum(sum) : '0'}`;
   const place = addTo?.places.find(({ id }) => id === addTo.value);
   const hasAmount = !!result && result > 0;
-  const saveLabel = hasAmount ? `Save ${formatCurrency(result)}` : 'Save';
+  const needsPlace = !!addTo && !place;
+
+  // On a short screen the form's own rows are behind the keypad, so it makes way for them once
+  // the rest is filled in.
+  const [wasMissing, setWasMissing] = useState(!!missing);
+  if (!!missing !== wasMissing) {
+    setWasMissing(!!missing);
+    if (!missing && hasAmount && isShort && extraHeight > 0) setIsKeypadOpen(false);
+  }
+
+  const nextStep = needsPlace
+    ? 'Choose where to add it'
+    : !hasAmount
+      ? 'Enter an amount'
+      : missing || null;
+
+  function pressSave() {
+    if (!nextStep) {
+      if (canHideKeypad) setIsKeypadOpen(false);
+      onSubmit();
+      return;
+    }
+    // Brings what is missing into view.
+    Keyboard.dismiss();
+    if (!needsPlace && !hasAmount) {
+      setIsKeypadOpen(true);
+    } else {
+      if (canHideKeypad) setIsKeypadOpen(false);
+      scroller.current?.scrollTo({ y: 0 });
+    }
+  }
 
   return (
     <View style={styles.screen}>
@@ -123,6 +184,7 @@ export function AmountFormScreen({
         <AmountBand
           title={title}
           categoryIcon={categoryIcon}
+          isCompact={isCompact}
           actions={
             (date || onDelete) && (
               <>
@@ -150,7 +212,7 @@ export function AmountFormScreen({
           }
         >
           <Pressable
-            style={[styles.amount, isShort && styles.amountShort]}
+            style={[styles.amount, isCompact && styles.amountCompact]}
             onPress={() => {
               Keyboard.dismiss();
               setIsKeypadOpen(true);
@@ -165,7 +227,7 @@ export function AmountFormScreen({
             </ThemedText>
             <View style={styles.totalRow}>
               <ThemedText
-                style={[styles.total, isShort && styles.totalShort, !sum && styles.totalEmpty]}
+                style={[styles.total, isCompact && styles.totalCompact, !sum && styles.totalEmpty]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 maxFontSizeMultiplier={1.2}
@@ -184,7 +246,7 @@ export function AmountFormScreen({
         </AmountBand>
 
         <ScrollView
-          ref={scrollRef}
+          ref={scroller}
           style={styles.screen}
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
@@ -196,7 +258,7 @@ export function AmountFormScreen({
               <AddToRow {...addTo} />
             </View>
           )}
-          {children}
+          <CompactFormContext value={isCompact}>{children}</CompactFormContext>
         </ScrollView>
 
         <SafeAreaView edges={['bottom']} style={styles.footer}>
@@ -212,17 +274,16 @@ export function AmountFormScreen({
             <AmountKeypad
               onPress={(key) => changeSum(pressKey(sum, key))}
               onClear={() => changeSum('')}
-              isCompact={isShort}
+              isCompact={isCompact}
             />
           )}
           <RaisedButton
-            label={place ? `${saveLabel} to ${place.name}` : saveLabel}
-            onPress={() => {
-              if (canHideKeypad) setIsKeypadOpen(false);
-              onSubmit();
-            }}
+            label={
+              nextStep ?? `Save ${formatCurrency(result ?? 0)}${place ? ` to ${place.name}` : ''}`
+            }
+            onPress={pressSave}
             isBusy={isSubmitting}
-            isMuted={!hasAmount || !isReady}
+            isMuted={!!nextStep}
           />
         </SafeAreaView>
       </KeyboardAvoidingView>
@@ -269,7 +330,7 @@ const createStyles = (theme: Theme) =>
       paddingRight: 124,
       paddingTop: 6,
     },
-    amountShort: {
+    amountCompact: {
       paddingTop: 0,
     },
     sum: {
@@ -291,7 +352,7 @@ const createStyles = (theme: Theme) =>
       fontWeight: '700',
       color: theme.onHero,
     },
-    totalShort: {
+    totalCompact: {
       fontSize: 42,
       lineHeight: 52,
     },

@@ -12,7 +12,7 @@ type Props = {
   onPress: () => void;
   /** Shows a spinner and ignores presses. */
   isBusy?: boolean;
-  /** Greyed out while something is missing. Pressing it still works, to say what. */
+  /** Greyed out while something is missing, which the label says. Pressing it still works. */
   isMuted?: boolean;
   /** Red, for something that can't be undone. */
   isDanger?: boolean;

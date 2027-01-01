@@ -52,6 +52,7 @@ export default function EditPersonalExpense() {
         amount: formatAmountInput(expense.amount),
         categoryId: expense.category_id,
         title: expense.title ?? '',
+        merchant: expense.merchant ?? '',
         date: parseDateString(expense.expense_date),
       }}
       onSave={(fields) => store.updateExpense(id, fields)}

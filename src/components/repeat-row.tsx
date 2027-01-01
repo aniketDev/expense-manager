@@ -8,6 +8,7 @@ import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
 import { usePersonalStore } from '@/hooks/use-personal-store';
 import { useTheme } from '@/hooks/use-theme';
 import { formatCurrency } from '@/utils/format';
+import { describeExpense } from '@/utils/merchant';
 
 const SHOWN = 6;
 
@@ -47,12 +48,12 @@ export function RepeatRow({ onChoose }: { onChoose: (expense: Expense) => void }
             ]}
             onPress={() => onChoose(expense)}
             accessibilityRole="button"
-            accessibilityLabel={`Repeat ${expense.title}, ${formatCurrency(expense.amount)}`}
-            accessibilityHint="Fills in the amount, note and category"
+            accessibilityLabel={`Repeat ${describeExpense(expense).name}, ${formatCurrency(expense.amount)}`}
+            accessibilityHint="Fills in the amount, merchant, note and category"
           >
             <CategoryIcon name={expense.category.icon} size={24} />
             <ThemedText style={[styles.text, styles.note]} numberOfLines={1}>
-              {expense.title}
+              {describeExpense(expense).name}
             </ThemedText>
             <ThemedText style={[styles.text, { color: theme.textSecondary }]}>
               {formatCurrency(expense.amount)}
