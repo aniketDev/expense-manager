@@ -26,8 +26,11 @@ export type BankMessagesContextType = {
   since: string | null;
   isOfferClosed: boolean;
   closeOffer: () => void;
-  /** Asks the phone for access first. Gives `false` if the person refused. */
-  turnOn: () => Promise<boolean>;
+  /**
+   * Asks the phone for access first. Gives how many payments wait for a review, or `null` if the
+   * person refused.
+   */
+  turnOn: () => Promise<number | null>;
   turnOff: () => void;
   /** Payments waiting for a review, the earliest first. */
   payments: FoundPayment[];

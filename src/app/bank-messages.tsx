@@ -35,28 +35,38 @@ const POINTS: { icon: IconName; title: string; text: string }[] = [
 /** What reading bank messages means, until it has been turned on; its settings after that. */
 export default function BankMessages() {
   const styles = createStyles(useTheme());
-  const { isAvailable, since } = useBankMessages();
+  const router = useRouter();
+  const { isAvailable, since, turnOn } = useBankMessages();
+  const [isStarting, setIsStarting] = useState(false);
+
+  async function start() {
+    setIsStarting(true);
+    const count = await turnOn();
+    // Straight to the payments. Without any, or if the phone blocks it, this page says so.
+    if (count) router.replace('/review-payments');
+    else setIsStarting(false);
+  }
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <ScreenHeader title="Bank messages" />
-      {isAvailable && (since ? <Settings since={since} /> : <Introduction />)}
+      {isAvailable &&
+        // The introduction stays until it's known where to go next.
+        (since && !isStarting ? (
+          <Settings since={since} />
+        ) : (
+          <Introduction onStart={start} isStarting={isStarting} />
+        ))}
     </SafeAreaView>
   );
 }
 
-function Introduction() {
+type IntroductionProps = { onStart: () => void; isStarting: boolean };
+
+function Introduction({ onStart, isStarting }: IntroductionProps) {
   const styles = createStyles(useTheme());
   const router = useRouter();
-  const { turnOn, closeOffer } = useBankMessages();
-  const [isAsking, setIsAsking] = useState(false);
-
-  async function start() {
-    setIsAsking(true);
-    // If refused this stays, for another try; if allowed, the settings take its place.
-    await turnOn();
-    setIsAsking(false);
-  }
+  const { closeOffer } = useBankMessages();
 
   return (
     <ScrollView contentContainerStyle={styles.introduction} showsVerticalScrollIndicator={false}>
@@ -79,7 +89,7 @@ function Introduction() {
         <ThemedText style={styles.hint}>
           Android will ask about sending and viewing SMS. SpendNest can only read them.
         </ThemedText>
-        <RaisedButton label="Continue" onPress={start} isBusy={isAsking} />
+        <RaisedButton label="Continue" onPress={onStart} isBusy={isStarting} />
         <TouchableOpacity
           style={styles.notNow}
           onPress={() => {

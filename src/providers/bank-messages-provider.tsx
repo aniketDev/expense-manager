@@ -18,6 +18,12 @@ import {
 import type { FoundPayment } from '@/utils/bank-message';
 import { getCurrentMonth } from '@/utils/date';
 
+/** A message that arrives after its payment was reviewed needs no review of its own. */
+function withoutHandled(payments: FoundPayment[], handled: string[]) {
+  const ids = new Set(handled);
+  return payments.filter((payment) => !payment.ids.some((id) => ids.has(id)));
+}
+
 /**
  * Looks for payments in the phone's bank messages when the app opens or is returned to, if the
  * person turned that on. Message text is only ever held in memory here, never saved or sent.
@@ -41,6 +47,7 @@ export function BankMessagesProvider({ children }: { children: ReactNode }) {
     if (request !== latestScan.current) return;
     setHasAccess(canRead);
     setFound(payments);
+    return payments;
   }, []);
 
   useEffect(() => {
@@ -67,11 +74,11 @@ export function BankMessagesProvider({ children }: { children: ReactNode }) {
 
   async function turnOn() {
     const answer = await askMessageAccess();
-    if (answer === 'denied') return false;
+    if (answer === 'denied') return null;
     // Kept on when blocked, so that it starts once access is allowed in the phone's settings.
     change({ isOn: true, since: getCurrentMonth(), isOfferClosed: true });
-    await scan().catch(() => {});
-    return true;
+    const payments = await scan().catch(() => undefined);
+    return payments ? withoutHandled(payments, latest.current.handled).length : 0;
   }
 
   function turnOff() {
@@ -96,7 +103,6 @@ export function BankMessagesProvider({ children }: { children: ReactNode }) {
     setActions((actions) => actions.slice(0, -1));
   }
 
-  const handled = new Set(settings?.handled);
   const isOn = !!settings?.isOn;
 
   return (
@@ -110,8 +116,7 @@ export function BankMessagesProvider({ children }: { children: ReactNode }) {
         closeOffer: () => change({ isOfferClosed: true }),
         turnOn,
         turnOff,
-        // A message that arrives after its payment was reviewed needs no review of its own.
-        payments: found.filter(({ ids }) => !ids.some((id) => handled.has(id))),
+        payments: withoutHandled(found, settings?.handled ?? []),
         actions,
         startReview,
         recordAction,
