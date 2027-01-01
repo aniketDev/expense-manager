@@ -1,11 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { useForm } from 'react-hook-form';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet, TouchableOpacity } from 'react-native';
 import { z } from 'zod';
 
 import { AuthForm } from '@/components/auth-form';
+import { ThemedText } from '@/components/themed-text';
 import { FormInput } from '@/components/ui/FormInput';
+import { useTheme } from '@/hooks/use-theme';
+import { openPrivacyPolicy } from '@/utils/privacy-policy';
 import { supabase } from '@/utils/supabase';
 
 const signupSchema = z.object({
@@ -15,6 +18,7 @@ const signupSchema = z.object({
 });
 
 export default function Signup() {
+  const theme = useTheme();
   const router = useRouter();
   const {
     control,
@@ -90,6 +94,25 @@ export default function Signup() {
         autoComplete="new-password"
         secureTextEntry
       />
+      <TouchableOpacity onPress={openPrivacyPolicy} accessibilityRole="link">
+        <ThemedText style={[styles.policy, { color: theme.textSecondary }]}>
+          Our{' '}
+          <ThemedText style={[styles.policy, styles.policyLink, { color: theme.accent }]}>
+            privacy policy
+          </ThemedText>{' '}
+          says what we store and who can see it.
+        </ThemedText>
+      </TouchableOpacity>
     </AuthForm>
   );
 }
+
+const styles = StyleSheet.create({
+  policy: {
+    fontSize: 15,
+    lineHeight: 21,
+  },
+  policyLink: {
+    fontWeight: '700',
+  },
+});
