@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
 import { useState } from 'react';
-import { Alert } from 'react-native';
+
+import { showDialog } from '@/utils/dialog';
 
 /**
  * Asks before a form with changes closes, however it is closed. Returns a function that closes it
@@ -12,7 +13,7 @@ export function useConfirmDiscard(hasChanges: boolean, question: string) {
   const [isClosing, setIsClosing] = useState(false);
 
   const stopAsking = usePreventRemove(hasChanges && !isClosing, ({ repeat }) => {
-    Alert.alert(question, 'What you entered will be lost.', [
+    showDialog(question, 'What you entered will be lost.', [
       { text: 'Keep editing', style: 'cancel' },
       {
         text: 'Discard',

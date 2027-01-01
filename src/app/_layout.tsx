@@ -3,6 +3,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-naviga
 import { useEffect, useRef } from 'react';
 import { ActivityIndicator, StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
 
+import { DialogHost } from '@/components/dialog-host';
 import { ErrorScreen } from '@/components/error-screen';
 import { OfflineNotice } from '@/components/offline-notice';
 import { screenBoundary } from '@/components/screen-boundary';
@@ -156,6 +157,7 @@ export default function RootLayout() {
           </BankMessagesProvider>
         </PowerSyncProvider>
       </AuthProvider>
+      <DialogHost />
     </ThemeProvider>
   );
 }

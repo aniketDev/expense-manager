@@ -1,13 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { useForm } from 'react-hook-form';
-import { Alert, StyleSheet, TouchableOpacity } from 'react-native';
+import { StyleSheet, TouchableOpacity } from 'react-native';
 import { z } from 'zod';
 
 import { AuthForm } from '@/components/auth-form';
 import { ThemedText } from '@/components/themed-text';
 import { FormInput } from '@/components/ui/FormInput';
 import { useTheme } from '@/hooks/use-theme';
+import { showDialog } from '@/utils/dialog';
 import { openPrivacyPolicy } from '@/utils/privacy-policy';
 import { supabase } from '@/utils/supabase';
 
@@ -37,7 +38,7 @@ export default function Signup() {
     });
 
     if (error) {
-      Alert.alert('Could not sign up', error.message);
+      showDialog('Could not sign up', error.message);
       return;
     }
 

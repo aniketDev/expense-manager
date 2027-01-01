@@ -1,13 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -24,6 +17,7 @@ import { useLiveReload } from '@/hooks/use-live-reload';
 import { useTheme } from '@/hooks/use-theme';
 import { getBudgetBarColor } from '@/utils/budget';
 import { saveGroupCategoryOrder } from '@/utils/category-order';
+import { showDialog } from '@/utils/dialog';
 import { formatCurrency } from '@/utils/format';
 import { spentByCategory, spentLabel } from '@/utils/group-spending';
 
@@ -57,7 +51,7 @@ export default function GroupCategories() {
     const { error } = await saveGroupCategoryOrder(id, next);
     if (error) {
       setCategories(previous);
-      Alert.alert('Could not save the new order', error.message);
+      showDialog('Could not save the new order', error.message);
     }
   }
 

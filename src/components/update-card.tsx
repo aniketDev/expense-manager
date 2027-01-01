@@ -1,17 +1,11 @@
 import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  AppState,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, AppState, StyleSheet, TouchableOpacity, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { IconBadge } from '@/components/ui/IconBadge';
 import { useTheme } from '@/hooks/use-theme';
 import { checkForUpdate, Updates } from '@/utils/app-updates';
+import { showDialog } from '@/utils/dialog';
 
 /** On Home: says that an update has been downloaded, and restarts the app to use it. */
 export function UpdateCard() {
@@ -44,7 +38,7 @@ function Card({ updates }: { updates: NonNullable<typeof Updates> }) {
       });
     } catch {
       setIsRestarting(false);
-      Alert.alert('Could not restart', 'Close the app fully and open it again to get the update.');
+      showDialog('Could not restart', 'Close the app fully and open it again to get the update.');
     }
   }
 

@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useFieldArray, useForm } from 'react-hook-form';
-import { Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
 import { FormScreen } from '@/components/form-screen';
 import { Icon } from '@/components/icon';
@@ -12,6 +12,7 @@ import { FormInput } from '@/components/ui/FormInput';
 import type { Group } from '@/hooks/use-groups';
 import { useTheme } from '@/hooks/use-theme';
 import { formatAmountInput } from '@/utils/amount';
+import { showDialog } from '@/utils/dialog';
 import { BUDGET_PERIODS, groupSchema, type BudgetPeriod, type GroupFields } from '@/utils/group';
 
 type Props = {
@@ -52,7 +53,7 @@ export function GroupForm({ title, submitLabel, group, onSave, onSaved, onDelete
   const onSubmit = handleSubmit(async (fields) => {
     const { error } = await onSave(fields);
     if (error) {
-      Alert.alert('Could not save group', error.message);
+      showDialog('Could not save group', error.message);
       return;
     }
     if (onSaved) onSaved();

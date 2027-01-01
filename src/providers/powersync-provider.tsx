@@ -1,7 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PowerSyncContext, SyncStreamConnectionMethod } from '@powersync/react-native';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Alert } from 'react-native';
 
 import {
   accountHasExpenses,
@@ -15,6 +14,7 @@ import { PersonalSyncContext } from '@/hooks/use-personal-sync';
 import { authenticator, POWERSYNC_URL, powersync } from '@/powersync/database';
 import { uploadToSupabase } from '@/powersync/supabase-uploader';
 import { describeRejection, onUploadRejected } from '@/powersync/upload-rejections';
+import { showDialog } from '@/utils/dialog';
 
 // Whose synced rows the database holds, kept across restarts.
 const OWNER_KEY = 'spendnest.powersync-owner';
@@ -43,7 +43,7 @@ async function waitForAccountData() {
 function askToAdd(expenses: number, email: string | undefined) {
   const what = expenses > 0 ? countExpenses(expenses) : 'your budgets and categories';
   return new Promise<boolean>((resolve) =>
-    Alert.alert(
+    showDialog(
       `Add ${what} from this phone?`,
       `You recorded ${expenses === 1 ? 'it' : 'them'} before signing in. ${email ?? 'This account'} already has expenses, and nothing in it is replaced. If you choose Not now, you can add ${expenses === 1 ? 'it' : 'them'} later from your profile.`,
       [
@@ -73,13 +73,15 @@ async function moveGuestDataOrWarn({ userId, shouldAdd }: MoveOptions) {
     }
     const count = await moveGuestData(userId);
     if (count > 0) {
-      Alert.alert(
+      showDialog(
         'Expenses added to your account',
         `${countExpenses(count)} from this phone ${count === 1 ? 'is' : 'are'} now saved in your account.`,
+        undefined,
+        { picture: 'bird' },
       );
     }
   } catch (error) {
-    Alert.alert(
+    showDialog(
       'Could not add your expenses to your account',
       `They are still on this phone, and we will try again the next time you open the app. ${error instanceof Error ? error.message : ''}`,
     );
@@ -166,9 +168,7 @@ export function PowerSyncProvider({ children }: { children: ReactNode }) {
 
   useEffect(
     () =>
-      onUploadRejected((rejection) =>
-        Alert.alert('Change not saved', describeRejection(rejection)),
-      ),
+      onUploadRejected((rejection) => showDialog('Change not saved', describeRejection(rejection))),
     [],
   );
 

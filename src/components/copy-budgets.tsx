@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, StyleSheet, TouchableOpacity } from 'react-native';
+import { StyleSheet, TouchableOpacity } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
@@ -7,6 +7,7 @@ import { useBudgets, type Budget } from '@/hooks/use-budgets';
 import { usePersonalStore } from '@/hooks/use-personal-store';
 import { useTheme } from '@/hooks/use-theme';
 import { addMonths, parseDateString } from '@/utils/date';
+import { showDialog } from '@/utils/dialog';
 
 type Props = {
   /** As `YYYY-MM-01`. */
@@ -31,7 +32,7 @@ export function CopyBudgets({ month, budgets, onCopied }: Props) {
     setIsCopying(true);
     const { error } = await store.copyBudgets(month, previous);
     setIsCopying(false);
-    if (error) Alert.alert('Could not copy budgets', error.message);
+    if (error) showDialog('Could not copy budgets', error.message);
     onCopied();
   }
 

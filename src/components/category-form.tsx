@@ -1,17 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
-import { Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { z } from 'zod';
 
 import { CategoryIcon } from '@/components/category-icon';
 import { FormScreen } from '@/components/form-screen';
 import { ThemedText } from '@/components/themed-text';
 import { FormInput } from '@/components/ui/FormInput';
-import { CATEGORY_ICONS } from '@/constants/category-icons';
+import { CATEGORY_ICON_GROUPS, CATEGORY_ICONS } from '@/constants/category-icons';
 import type { Category } from '@/hooks/use-categories';
 import { useTheme } from '@/hooks/use-theme';
 import { amountSchema, formatAmountInput, parseAmount } from '@/utils/amount';
+import { showDialog } from '@/utils/dialog';
 
 const categorySchema = z.object({
   name: z.string().trim().min(1, 'Enter a name').max(40, 'Keep it under 40 characters'),
@@ -87,7 +88,7 @@ export function CategoryForm({
     const { error } = await onSave({ ...fields, color }, budget ? parseAmount(budget) : null);
     if (error?.code === UNIQUE_VIOLATION) return showNameTaken();
     if (error) {
-      Alert.alert('Could not save category', error.message);
+      showDialog('Could not save category', error.message);
       return;
     }
     router.back();
@@ -126,33 +127,42 @@ export function CategoryForm({
         control={control}
         name="icon"
         render={({ field }) => (
-          <View style={styles.section}>
-            <ThemedText style={[styles.label, { color: theme.textSecondary }]}>Icon</ThemedText>
-            <View style={styles.options} accessibilityRole="radiogroup">
-              {Object.entries(CATEGORY_ICONS).map(([name, { label }]) => {
-                const isSelected = name === field.value;
-                return (
-                  <TouchableOpacity
-                    key={name}
-                    style={[
-                      styles.icon,
-                      {
-                        backgroundColor: isSelected
-                          ? theme.backgroundSelected
-                          : theme.backgroundCard,
-                        borderColor: isSelected ? theme.accent : 'transparent',
-                      },
-                    ]}
-                    onPress={() => field.onChange(name)}
-                    accessibilityRole="radio"
-                    accessibilityLabel={label}
-                    accessibilityState={{ checked: isSelected }}
-                  >
-                    <CategoryIcon name={name} size={34} />
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+          <View style={styles.groups} accessibilityRole="radiogroup" accessibilityLabel="Icon">
+            {CATEGORY_ICON_GROUPS.map(({ title: group, icons }) => (
+              <View key={group} style={styles.section}>
+                <ThemedText
+                  style={[styles.label, { color: theme.textSecondary }]}
+                  accessibilityRole="header"
+                >
+                  {group}
+                </ThemedText>
+                <View style={styles.options}>
+                  {icons.map((name) => {
+                    const isSelected = name === field.value;
+                    return (
+                      <TouchableOpacity
+                        key={name}
+                        style={[
+                          styles.icon,
+                          {
+                            backgroundColor: isSelected
+                              ? theme.backgroundSelected
+                              : theme.backgroundCard,
+                            borderColor: isSelected ? theme.accent : 'transparent',
+                          },
+                        ]}
+                        onPress={() => field.onChange(name)}
+                        accessibilityRole="radio"
+                        accessibilityLabel={CATEGORY_ICONS[name].label}
+                        accessibilityState={{ checked: isSelected }}
+                      >
+                        <CategoryIcon name={name} size={34} />
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            ))}
           </View>
         )}
       />
@@ -161,6 +171,9 @@ export function CategoryForm({
 }
 
 const styles = StyleSheet.create({
+  groups: {
+    gap: 18,
+  },
   section: {
     gap: 12,
   },

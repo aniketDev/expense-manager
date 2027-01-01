@@ -2,7 +2,6 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -26,6 +25,7 @@ import { usePersonalSync } from '@/hooks/use-personal-sync';
 import { useTheme } from '@/hooks/use-theme';
 import { powersync } from '@/powersync/database';
 import { describeAppVersion } from '@/utils/app-version';
+import { showDialog } from '@/utils/dialog';
 import { openPrivacyPolicy } from '@/utils/privacy-policy';
 import { supabase } from '@/utils/supabase';
 
@@ -51,18 +51,19 @@ export default function Profile() {
     // Signing out clears the phone's copy, so changes not yet uploaded would be lost.
     const { count } = await powersync.getUploadQueueStats();
     if (count > 0) {
-      Alert.alert(
+      showDialog(
         'Some changes are not saved to your account yet',
         `${count} ${count === 1 ? 'change' : 'changes'} made on this phone ${count === 1 ? 'has' : 'have'} not reached your account, usually because you are offline. If you sign out now, ${count === 1 ? 'it' : 'they'} will be lost.`,
         [
           { text: 'Stay signed in', style: 'cancel' },
           { text: 'Sign out anyway', style: 'destructive', onPress: signOut },
         ],
+        { picture: 'alert' },
       );
       return;
     }
     if (guestDataLeft) {
-      Alert.alert(
+      showDialog(
         `${guestDataName} on this phone ${guestExpenses === 1 ? 'is' : 'are'} not in your account`,
         `${guestExpenses === 1 ? 'It stays' : 'They stay'} on this phone after you sign out. To keep ${guestExpenses === 1 ? 'it' : 'them'} safe in your account, add ${guestExpenses === 1 ? 'it' : 'them'} first.`,
         [
@@ -73,7 +74,7 @@ export default function Profile() {
       return;
     }
     // Always asks, as the button is easy to touch while scrolling.
-    Alert.alert('Sign out?', 'Your expenses stay safe in your account.', [
+    showDialog('Sign out?', 'Your expenses stay safe in your account.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Sign out', onPress: signOut },
     ]);
@@ -84,7 +85,7 @@ export default function Profile() {
     // The default scope would also sign the user out on their other devices.
     const { error } = await supabase.auth.signOut({ scope: 'local' });
     setIsSigningOut(false);
-    if (error) Alert.alert('Could not sign out', error.message);
+    if (error) showDialog('Could not sign out', error.message);
   }
 
   return (

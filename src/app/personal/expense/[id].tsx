@@ -1,6 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert } from 'react-native';
 
 import { ExpenseForm } from '@/components/expense-form';
 import { ModalLoadState } from '@/components/modal-load-state';
@@ -9,6 +8,7 @@ import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
 import { usePersonalStore } from '@/hooks/use-personal-store';
 import { formatAmountInput } from '@/utils/amount';
 import { parseDateString } from '@/utils/date';
+import { showDialog } from '@/utils/dialog';
 
 export default function EditPersonalExpense() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -28,14 +28,14 @@ export default function EditPersonalExpense() {
   async function deleteExpense(close: () => void) {
     const { error } = await store.deleteExpense(id);
     if (error) {
-      Alert.alert('Could not delete expense', error.message);
+      showDialog('Could not delete expense', error.message);
       return;
     }
     close();
   }
 
   function confirmDelete(close: () => void) {
-    Alert.alert('Delete this expense?', 'This cannot be undone.', [
+    showDialog('Delete this expense?', 'This cannot be undone.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: () => deleteExpense(close) },
     ]);

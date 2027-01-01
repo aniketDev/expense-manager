@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert } from 'react-native';
 
+import { showDialog } from '@/utils/dialog';
 import { getReminder, saveReminder, type Reminder } from '@/utils/reminder';
 
 /** The daily reminder to add expenses, kept on this phone. `null` while reading it. */
@@ -15,7 +15,7 @@ export function useReminder() {
     setReminder(next);
     saveReminder(next).catch(() => {
       setReminder(reminder);
-      Alert.alert('Could not save the reminder', 'Please try again.');
+      showDialog('Could not save the reminder', 'Please try again.');
     });
   }
 

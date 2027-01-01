@@ -1,9 +1,9 @@
 import { useCallback, useState } from 'react';
-import { Alert } from 'react-native';
 
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
 import type { Tables, TablesInsert } from '@/types/database.types';
+import { showDialog } from '@/utils/dialog';
 import { supabase } from '@/utils/supabase';
 
 export type NotificationKind = Exclude<keyof Tables<'notification_settings'>, 'user_id'>;
@@ -51,7 +51,7 @@ export function useGroupNotifications() {
   useLoadOnFocus(reload);
 
   function showFailed() {
-    Alert.alert('Could not save this', 'Check your connection and try again.');
+    showDialog('Could not save this', 'Check your connection and try again.');
   }
 
   async function changeKind(kind: NotificationKind, isOn: boolean) {

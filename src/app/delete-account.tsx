@@ -2,14 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import {
-  Alert,
-  KeyboardAvoidingView,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { z } from 'zod';
 
@@ -26,6 +19,7 @@ import { usePersonalSync } from '@/hooks/use-personal-sync';
 import { useTheme } from '@/hooks/use-theme';
 import type { Database } from '@/types/database.types';
 import { sendPasswordCode } from '@/utils/auth';
+import { showDialog } from '@/utils/dialog';
 import { createRecoveryClient, supabase } from '@/utils/supabase';
 
 const TITLE = 'Delete account';
@@ -76,24 +70,26 @@ export default function DeleteAccount() {
       if (passwordError.code === 'invalid_credentials') {
         setError('password', { message: 'This password is wrong' });
       } else {
-        Alert.alert('Could not check your password', passwordError.message);
+        showDialog('Could not check your password', passwordError.message);
       }
       return;
     }
 
     const { error } = await confirmed.rpc('delete_account');
     if (error) {
-      Alert.alert('Could not delete your account', error.message);
+      showDialog('Could not delete your account', error.message);
       return;
     }
 
     // The route guards then return to Home, and the phone's copy of the account is cleared.
     const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' });
-    Alert.alert(
+    showDialog(
       'Your account was deleted',
       signOutError
         ? 'Sign out from your profile to clear what is left of it on this phone.'
         : 'You can keep using SpendNest without an account.',
+      undefined,
+      { picture: 'bird' },
     );
   });
 

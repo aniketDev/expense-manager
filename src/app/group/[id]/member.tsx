@@ -1,13 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useForm } from 'react-hook-form';
-import { Alert, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { FormScreen } from '@/components/form-screen';
 import { ModalLoadState } from '@/components/modal-load-state';
 import { ThemedText } from '@/components/themed-text';
 import { FormInput } from '@/components/ui/FormInput';
 import { useGroup, type GroupMember } from '@/hooks/use-groups';
+import { showDialog } from '@/utils/dialog';
 import { memberSchema } from '@/utils/group';
 import { supabase } from '@/utils/supabase';
 
@@ -66,14 +67,14 @@ function MemberForm({ title, groupId, member }: FormProps) {
       return;
     }
     if (error) {
-      Alert.alert('Could not save member', error.message);
+      showDialog('Could not save member', error.message);
       return;
     }
     router.back();
   });
 
   function handleRemove() {
-    Alert.alert(`Remove ${member!.display_name}?`, 'They are taken out of this group.', [
+    showDialog(`Remove ${member!.display_name}?`, 'They are taken out of this group.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Remove',
@@ -81,7 +82,7 @@ function MemberForm({ title, groupId, member }: FormProps) {
         onPress: async () => {
           const { error } = await supabase.from('group_members').delete().eq('id', member!.id);
           if (error) {
-            Alert.alert(
+            showDialog(
               'Could not remove member',
               error.code === FOREIGN_KEY_VIOLATION
                 ? `${member!.display_name} is part of an expense or payment in this group. Delete or change those first.`

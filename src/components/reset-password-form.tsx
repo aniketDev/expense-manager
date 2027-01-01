@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { Href } from 'expo-router';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Alert, StyleSheet, TouchableOpacity } from 'react-native';
+import { StyleSheet, TouchableOpacity } from 'react-native';
 import { z } from 'zod';
 
 import { AuthForm } from '@/components/auth-form';
@@ -10,6 +10,7 @@ import { ThemedText } from '@/components/themed-text';
 import { FormInput } from '@/components/ui/FormInput';
 import { useTheme } from '@/hooks/use-theme';
 import { sendPasswordCode } from '@/utils/auth';
+import { showDialog } from '@/utils/dialog';
 import { createRecoveryClient, supabase } from '@/utils/supabase';
 
 const resetSchema = z.object({
@@ -65,7 +66,7 @@ export function ResetPasswordForm({
         if (error.code === 'otp_expired') {
           setError('code', { message: 'This code is wrong or has expired' });
         } else {
-          Alert.alert('Could not check the code', error.message);
+          showDialog('Could not check the code', error.message);
         }
         return;
       }
@@ -77,7 +78,7 @@ export function ResetPasswordForm({
       if (error.code === 'same_password' || error.code === 'weak_password') {
         setError('password', { message: error.message });
       } else {
-        Alert.alert('Could not change your password', error.message);
+        showDialog('Could not change your password', error.message);
       }
       return;
     }
@@ -86,7 +87,9 @@ export function ResetPasswordForm({
     const { data } = await recovery.auth.getSession();
     const signIn = data.session && (await supabase.auth.setSession(data.session));
     if (!signIn || signIn.error) {
-      Alert.alert('Password changed', 'Sign in with your new password.');
+      showDialog('Password changed', 'Sign in with your new password.', undefined, {
+        picture: 'bird',
+      });
       onSignInNeeded();
       return;
     }
@@ -96,7 +99,7 @@ export function ResetPasswordForm({
   async function handleResend() {
     setIsResending(true);
     if (await sendPasswordCode(email))
-      Alert.alert('Code sent', 'Use the code in the newest email.');
+      showDialog('Code sent', 'Use the code in the newest email.', undefined, { picture: 'bird' });
     setIsResending(false);
   }
 
