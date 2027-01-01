@@ -2,7 +2,6 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -28,6 +27,7 @@ import { describeSender } from '@/utils/bank-message';
 import { describeReview } from '@/utils/bank-summary';
 import { warnIfOverBudget } from '@/utils/budget-warning';
 import { formatDayLabel, formatTime } from '@/utils/date';
+import { showDialog } from '@/utils/dialog';
 import { formatCurrency } from '@/utils/format';
 import { describeExpense } from '@/utils/merchant';
 
@@ -55,7 +55,7 @@ export default function ReviewPayments() {
     if (isBusy.current) return;
     isBusy.current = true;
     const error = await action();
-    if (error) Alert.alert('Something went wrong', `${error}\n\nPlease try again.`);
+    if (error) showDialog('Something went wrong', `${error}\n\nPlease try again.`);
     setTimeout(() => {
       isBusy.current = false;
     }, PAUSE_MS);

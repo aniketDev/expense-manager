@@ -1,11 +1,11 @@
 import { useLocalSearchParams } from 'expo-router';
-import { Alert } from 'react-native';
 
 import { GroupExpenseDetails } from '@/components/group-expense-details';
 import { GroupExpenseForm } from '@/components/group-expense-form';
 import { ModalLoadState } from '@/components/modal-load-state';
 import { useGroupExpense } from '@/hooks/use-group-expenses';
 import { useGroup } from '@/hooks/use-groups';
+import { showDialog } from '@/utils/dialog';
 import { describeExpense } from '@/utils/merchant';
 import { supabase } from '@/utils/supabase';
 
@@ -32,7 +32,7 @@ export default function GroupExpenseScreen() {
   }
 
   function handleDelete(close: () => void) {
-    Alert.alert(
+    showDialog(
       `Delete ${describeExpense(expense!).name}?`,
       'Everyone’s balances change. This cannot be undone.',
       [
@@ -43,7 +43,7 @@ export default function GroupExpenseScreen() {
           onPress: async () => {
             const { error } = await supabase.from('group_expenses').delete().eq('id', expenseId);
             if (error) {
-              Alert.alert('Could not delete expense', error.message);
+              showDialog('Could not delete expense', error.message);
               return;
             }
             close();

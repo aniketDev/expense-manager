@@ -1,7 +1,6 @@
-import { Alert } from 'react-native';
-
 import type { PersonalStore } from '@/data/personal/types';
 import { addMonths, formatMonth } from '@/utils/date';
+import { showDialog } from '@/utils/dialog';
 import { formatCurrency } from '@/utils/format';
 import { loadAll } from '@/utils/load-all';
 import { supabase } from '@/utils/supabase';
@@ -44,7 +43,7 @@ export async function warnIfOverBudget(
   });
 
   if (messages.length > 0) {
-    Alert.alert(`Over budget for ${formatMonth(month)}`, messages.join('\n\n'));
+    showDialog(`Over budget for ${formatMonth(month)}`, messages.join('\n\n'));
   }
 }
 
@@ -100,7 +99,7 @@ export async function warnIfGroupOverBudget(
   });
 
   if (messages.length > 0) {
-    Alert.alert(
+    showDialog(
       isMonthly ? `Over budget for ${formatMonth(month)}` : 'Over budget',
       messages.join('\n\n'),
     );

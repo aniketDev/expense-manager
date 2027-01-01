@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useRouter } from 'expo-router';
 import { useForm } from 'react-hook-form';
-import { Alert, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { z } from 'zod';
 
 import { AuthForm } from '@/components/auth-form';
@@ -10,6 +10,7 @@ import { FormInput } from '@/components/ui/FormInput';
 import { APP_NAME, TAGLINE } from '@/constants/brand';
 import { useTheme } from '@/hooks/use-theme';
 import { sendConfirmationCode } from '@/utils/auth';
+import { showDialog } from '@/utils/dialog';
 import { supabase } from '@/utils/supabase';
 
 const loginSchema = z.object({
@@ -37,7 +38,7 @@ export default function Login() {
       await sendConfirmationCode(credentials.email);
       router.push({ pathname: '/confirm-email', params: { email: credentials.email } });
     } else if (error) {
-      Alert.alert('Could not sign in', error.message);
+      showDialog('Could not sign in', error.message);
     }
   });
 

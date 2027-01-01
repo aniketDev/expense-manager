@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Alert, StyleSheet, TouchableOpacity } from 'react-native';
+import { StyleSheet, TouchableOpacity } from 'react-native';
 import { z } from 'zod';
 
 import { AuthForm } from '@/components/auth-form';
@@ -10,6 +10,7 @@ import { ThemedText } from '@/components/themed-text';
 import { FormInput } from '@/components/ui/FormInput';
 import { useTheme } from '@/hooks/use-theme';
 import { sendConfirmationCode } from '@/utils/auth';
+import { showDialog } from '@/utils/dialog';
 import { supabase } from '@/utils/supabase';
 
 const schema = z.object({
@@ -41,14 +42,14 @@ export default function ConfirmEmail() {
     if (error.code === 'otp_expired') {
       setError('code', { message: 'This code is wrong or has expired' });
     } else {
-      Alert.alert('Could not confirm your email', error.message);
+      showDialog('Could not confirm your email', error.message);
     }
   });
 
   async function handleResend() {
     setIsResending(true);
     if (await sendConfirmationCode(email)) {
-      Alert.alert('Code sent', 'Use the code in the newest email.');
+      showDialog('Code sent', 'Use the code in the newest email.', undefined, { picture: 'bird' });
     }
     setIsResending(false);
   }

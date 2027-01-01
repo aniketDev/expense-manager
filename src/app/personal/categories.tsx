@@ -1,13 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -19,6 +12,7 @@ import { useCategories, type Category } from '@/hooks/use-categories';
 import { useMonthlyExpenses } from '@/hooks/use-monthly-expenses';
 import { usePersonalStore } from '@/hooks/use-personal-store';
 import { useTheme } from '@/hooks/use-theme';
+import { showDialog } from '@/utils/dialog';
 import { formatCurrency } from '@/utils/format';
 
 export default function Categories() {
@@ -47,7 +41,7 @@ export default function Categories() {
     const { error } = await store.saveCategoryOrder(next);
     if (error) {
       setCategories(previous);
-      Alert.alert('Could not save the new order', error.message);
+      showDialog('Could not save the new order', error.message);
     }
   }
 

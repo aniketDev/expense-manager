@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { z } from 'zod';
 
 import { AmountFormScreen } from '@/components/amount-form-screen';
@@ -15,6 +15,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { amountSchema, formatAmountInput, parseAmount } from '@/utils/amount';
 import { toBudgetPeriod } from '@/utils/budget';
 import { formatMonth } from '@/utils/date';
+import { showDialog } from '@/utils/dialog';
 
 const budgetSchema = z.object({ amount: amountSchema });
 
@@ -81,7 +82,7 @@ function BudgetForm({
   const onSubmit = handleSubmit(async ({ amount }) => {
     const { error } = await store.setBudget(month, categoryId, parseAmount(amount));
     if (error) {
-      Alert.alert('Could not save budget', error.message);
+      showDialog('Could not save budget', error.message);
       return;
     }
     router.back();
@@ -90,14 +91,14 @@ function BudgetForm({
   async function removeBudget() {
     const { error } = await store.deleteBudget(budget!.id);
     if (error) {
-      Alert.alert('Could not remove budget', error.message);
+      showDialog('Could not remove budget', error.message);
       return;
     }
     router.back();
   }
 
   function confirmRemove() {
-    Alert.alert('Remove this budget?', `Only ${formatMonth(month)} is affected.`, [
+    showDialog('Remove this budget?', `Only ${formatMonth(month)} is affected.`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Remove', style: 'destructive', onPress: removeBudget },
     ]);

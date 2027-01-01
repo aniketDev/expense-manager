@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import type { Theme } from '@/constants/theme';
 import { useGroupInvites, type GroupInvite } from '@/hooks/use-group-invites';
 import { useTheme } from '@/hooks/use-theme';
+import { showDialog } from '@/utils/dialog';
 import { supabase } from '@/utils/supabase';
 
 const NOT_AVAILABLE = 'P0002';
@@ -30,7 +31,7 @@ export function GroupInvites({ onJoined }: { onJoined: () => void }) {
     reload();
 
     if (error) {
-      Alert.alert(
+      showDialog(
         accept ? 'Could not join the group' : 'Could not decline the invitation',
         error.code === NOT_AVAILABLE
           ? 'This invitation is no longer available. The group may have changed or removed it.'
@@ -45,13 +46,14 @@ export function GroupInvites({ onJoined }: { onJoined: () => void }) {
   }
 
   function confirmDecline(invite: GroupInvite) {
-    Alert.alert(
+    showDialog(
       `Decline ${invite.group_name}?`,
       `${invite.invited_by} won't be able to invite you to it again unless they change your email.`,
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Decline', style: 'destructive', onPress: () => respond(invite, false) },
       ],
+      { picture: 'alert' },
     );
   }
 

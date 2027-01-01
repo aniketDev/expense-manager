@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { useForm, useWatch } from 'react-hook-form';
-import { Alert } from 'react-native';
 import { z } from 'zod';
 
 import { CategoryField } from '@/components/category-field';
@@ -14,6 +13,7 @@ import { useConfirmDiscard } from '@/hooks/use-confirm-discard';
 import { useKnownMerchants } from '@/hooks/use-known-merchants';
 import { amountSchema, parseAmount } from '@/utils/amount';
 import { toDateString } from '@/utils/date';
+import { showDialog } from '@/utils/dialog';
 import { MERCHANT_MAX_LENGTH } from '@/utils/merchant';
 import { skipReminderToday } from '@/utils/reminder';
 
@@ -81,7 +81,7 @@ export function ExpenseForm({ title, initialValues, addTo, draft, onSave, onDele
     });
 
     if (error) {
-      Alert.alert('Could not save expense', error.message);
+      showDialog('Could not save expense', error.message);
       return;
     }
     if (!initialValues) skipReminderToday();

@@ -1,9 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert } from 'react-native';
 
 import { GroupForm } from '@/components/group-form';
 import { ModalLoadState } from '@/components/modal-load-state';
 import { useGroup } from '@/hooks/use-groups';
+import { showDialog } from '@/utils/dialog';
 import { toBudgetAmount } from '@/utils/group';
 import { supabase } from '@/utils/supabase';
 
@@ -24,7 +24,7 @@ export default function EditGroup() {
   }
 
   function handleDelete() {
-    Alert.alert(
+    showDialog(
       `Delete ${group!.name}?`,
       'The group and its members are deleted for everyone. This cannot be undone.',
       [
@@ -35,7 +35,7 @@ export default function EditGroup() {
           onPress: async () => {
             const { error } = await supabase.from('groups').delete().eq('id', id);
             if (error) {
-              Alert.alert('Could not delete group', error.message);
+              showDialog('Could not delete group', error.message);
               return;
             }
             router.dismissTo('/groups');

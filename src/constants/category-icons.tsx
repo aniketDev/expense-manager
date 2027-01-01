@@ -767,4 +767,639 @@ export const CATEGORY_ICONS: Record<string, { label: string; color: string; draw
       </>
     ),
   },
+  burger: {
+    label: 'Fast food',
+    color: '#FFA94D',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Path d="M6 21C6 12 13 7 24 7s18 5 18 14z" fill={main} />
+        <Circle cx={17} cy={14} r={1.6} fill={light} />
+        <Circle cx={24} cy={11.5} r={1.6} fill={light} />
+        <Circle cx={31} cy={14} r={1.6} fill={light} />
+        <Path
+          d="M5 22h38c2 3-1 6-4 4-2 3-5 3-7 0-2 3-6 3-8 0-2 3-6 3-8 0-2 3-5 3-7 0-3 2-6-1-4-4z"
+          fill={light}
+        />
+        <Rect x={5} y={28} width={38} height={7} rx={3.5} fill={deep} />
+        <Path d="M7 37h34a6 6 0 0 1-6 6H13a6 6 0 0 1-6-6z" fill={main} />
+      </>
+    ),
+  },
+  'ice-cream': {
+    label: 'Ice cream',
+    color: '#FF8C94',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Path d="M13 25h22L26 43a2.2 2.2 0 0 1-4 0z" fill={deep} />
+        <Path d="M19 28l7 9M29 28l-7 9" stroke={light} strokeWidth={2} strokeLinecap="round" />
+        <Circle cx={24} cy={16} r={12} fill={main} />
+        <Path
+          d="M10 22a3.5 3.5 0 0 1 3.5-3.5h21a3.5 3.5 0 0 1 0 7c-2 4-5 4-7 0-2 3-5 3-7 0-2 4-5 4-7 0A3.5 3.5 0 0 1 10 22z"
+          fill={main}
+        />
+        <Path
+          d="M17 14c1-3 3-5 6-5.5"
+          fill="none"
+          stroke={light}
+          strokeWidth={3}
+          strokeLinecap="round"
+        />
+      </>
+    ),
+  },
+  drink: {
+    label: 'Drinks',
+    color: '#4ECDC4',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Path
+          d="M25 14l3-9h7"
+          fill="none"
+          stroke={deep}
+          strokeWidth={3.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <Path d="M11 14h26l-3 27a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3z" fill={main} />
+        <Path d="M12.1 23h23.8l-1.3 12H13.4z" fill={light} />
+        <Circle cx={24} cy={29} r={3.8} fill={deep} />
+        <Rect x={8} y={12} width={32} height={5.5} rx={2.7} fill={deep} />
+      </>
+    ),
+  },
+  bakery: {
+    label: 'Bakery',
+    color: '#FFEAA7',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Path
+          d="M8 22c-6-3-4-14 5-14h22c9 0 11 11 5 14v16a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z"
+          fill={deep}
+        />
+        <Path
+          d="M12 20c-5-2-3-8 2-8h20c5 0 7 6 2 8v16a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2z"
+          fill={main}
+        />
+        <Path d="M18 19v7M24 17v9M30 19v7" stroke={light} strokeWidth={3} strokeLinecap="round" />
+      </>
+    ),
+  },
+  milk: {
+    label: 'Milk',
+    color: '#45B7D1',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Path d="M12 20l6-11h12l6 11v21a3 3 0 0 1-3 3H15a3 3 0 0 1-3-3z" fill={main} />
+        <Path d="M12 20l6-11h12l6 11z" fill={deep} />
+        <Rect x={17} y={4} width={14} height={6} rx={2} fill={main} />
+        <Rect x={12} y={24} width={24} height={14} fill={light} />
+        <Path d="M24 25.5c3 3.5 4 5 4 6.5a4 4 0 0 1-8 0c0-1.5 1-3 4-6.5z" fill={deep} />
+      </>
+    ),
+  },
+  vegetables: {
+    label: 'Vegetables',
+    color: '#FFA94D',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Path d="M27 21c-4-7-2-13 4-17 4 6 3 12-4 17z" fill={deep} />
+        <Path d="M27 21c3-7 9-10 17-7-3 7-10 10-17 7z" fill={deep} />
+        <Path d="M18 17c5-4 16 7 12 12-5 6-15 11-22 14-2 1-4-1-3-3 3-7 7-18 13-23z" fill={main} />
+        <Path
+          d="M15 24l4 4M23 22l3 3M11 33l4 3.5"
+          stroke={light}
+          strokeWidth={2.8}
+          strokeLinecap="round"
+        />
+      </>
+    ),
+  },
+  fish: {
+    label: 'Fish and meat',
+    color: '#45B7D1',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Path d="M20 14c3-5 8-6 12-5 0 4-1 7-3 9z" fill={deep} />
+        <Path
+          d="M3 25c8-12 23-13 32-3l7-6c1.5-1 3 0 3 2v14c0 2-1.5 3-3 2l-7-6C26 38 11 37 3 25z"
+          fill={main}
+        />
+        <Path
+          d="M20 17c3 5 3 11 0 16"
+          fill="none"
+          stroke={light}
+          strokeWidth={3}
+          strokeLinecap="round"
+        />
+        <Circle cx={12} cy={23} r={2.2} fill={deep} />
+        <Path d="M26 23h3M27 28h3" stroke={deep} strokeWidth={2.5} strokeLinecap="round" />
+      </>
+    ),
+  },
+  rent: {
+    label: 'Rent',
+    color: '#FFD93D',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Path
+          d="M21 22l19 19M32 33l5-5M38 39l4.5-4.5"
+          stroke={deep}
+          strokeWidth={5}
+          strokeLinecap="round"
+        />
+        <Circle cx={16} cy={17} r={12} fill={main} />
+        <Circle cx={13} cy={14} r={4} fill={deep} />
+        <Path
+          d="M22 24c2-1.5 3.5-4 3.5-7"
+          fill="none"
+          stroke={light}
+          strokeWidth={2.5}
+          strokeLinecap="round"
+        />
+      </>
+    ),
+  },
+  cleaning: {
+    label: 'Cleaning',
+    color: '#4ECDC4',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Path d="M10 20C10 2 38 2 38 20" fill="none" stroke={deep} strokeWidth={3.5} />
+        <Circle cx={18} cy={17} r={5} fill={light} />
+        <Circle cx={27} cy={15} r={6} fill={light} />
+        <Path d="M8 22h32l-3 19a3.5 3.5 0 0 1-3.5 3h-19a3.5 3.5 0 0 1-3.5-3z" fill={main} />
+        <Rect x={5} y={19} width={38} height={6} rx={3} fill={deep} />
+        <Circle cx={20} cy={34} r={3.5} fill={light} />
+        <Circle cx={28} cy={31} r={2} fill={light} />
+        <Circle cx={28} cy={38} r={2.3} fill={light} />
+      </>
+    ),
+  },
+  paint: {
+    label: 'Decor',
+    color: '#FF6B6B',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Path
+          d="M36 12h4a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H26a2 2 0 0 0-2 2v5"
+          fill="none"
+          stroke={deep}
+          strokeWidth={3.5}
+        />
+        <Rect x={5} y={5} width={31} height={14} rx={4} fill={main} />
+        <Rect x={10} y={9} width={14} height={3} rx={1.5} fill={light} />
+        <Rect x={19.5} y={28} width={9} height={16} rx={3.5} fill={deep} />
+      </>
+    ),
+  },
+  plant: {
+    label: 'Plants',
+    color: '#96CEB4',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Path d="M24 30V17" stroke={deep} strokeWidth={3} strokeLinecap="round" />
+        <Path d="M24 25C12 25 7 18 7 9c11 0 17 6 17 16z" fill={main} />
+        <Path d="M24 20c0-10 6-16 17-16 0 10-6 16-17 16z" fill={main} />
+        <Path d="M13 14l6 6M35 10l-6 6" stroke={light} strokeWidth={2.5} strokeLinecap="round" />
+        <Path d="M13 31h22l-2.5 10a3.5 3.5 0 0 1-3.5 3H19a3.5 3.5 0 0 1-3.5-3z" fill={deep} />
+        <Rect x={10} y={28} width={28} height={6} rx={3} fill={deep} />
+        <Path d="M20 39h8" stroke={light} strokeWidth={2.5} strokeLinecap="round" />
+      </>
+    ),
+  },
+  bicycle: {
+    label: 'Bicycle',
+    color: '#A8E6CF',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Circle cx={11} cy={32} r={8} fill={light} stroke={main} strokeWidth={3.5} />
+        <Circle cx={37} cy={32} r={8} fill={light} stroke={main} strokeWidth={3.5} />
+        <Path
+          d="M11 32l7-14h14l5 14M17 19l7 13H11M24 32l8-14-2-7h6M18 18l-1.5-4"
+          fill="none"
+          stroke={deep}
+          strokeWidth={3}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <Path d="M12.5 13h8" stroke={deep} strokeWidth={4} strokeLinecap="round" />
+      </>
+    ),
+  },
+  parking: {
+    label: 'Parking',
+    color: '#45B7D1',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Rect x={21.5} y={32} width={5} height={10} fill={deep} />
+        <Rect x={8} y={4} width={32} height={31} rx={8} fill={main} />
+        <Path
+          d="M19 28V11.5h6a5.3 5.3 0 0 1 0 10.6h-6"
+          fill="none"
+          stroke={light}
+          strokeWidth={4.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <Rect x={13} y={39.5} width={22} height={5} rx={2.5} fill={deep} />
+      </>
+    ),
+  },
+  hotel: {
+    label: 'Hotel',
+    color: '#9775FA',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Rect x={6} y={8} width={36} height={24} rx={6} fill={deep} />
+        <Rect x={10.5} y={17} width={12} height={10} rx={3} fill={light} />
+        <Rect x={25.5} y={17} width={12} height={10} rx={3} fill={light} />
+        <Path d="M6 37h5v6H6zM37 37h5v6h-5z" fill={deep} />
+        <Rect x={3} y={25} width={42} height={14} rx={4.5} fill={main} />
+        <Path d="M10 32h28" stroke={light} strokeWidth={2.5} strokeLinecap="round" />
+      </>
+    ),
+  },
+  shoes: {
+    label: 'Shoes',
+    color: '#4ECDC4',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Path d="M4 15c0-2 2-3 4-2 3 2 7 1 9-2l11 12c4 4 16 3 16 12v2H4z" fill={main} />
+        <Path d="M4 21c5 0 8 4 8 9v7H4z" fill={deep} />
+        <Path
+          d="M23 17l-4 3.5M27.5 22l-4 3.5"
+          stroke={light}
+          strokeWidth={2.8}
+          strokeLinecap="round"
+        />
+        <Rect x={3} y={34} width={42} height={7} rx={3.5} fill={deep} />
+      </>
+    ),
+  },
+  jewellery: {
+    label: 'Jewellery',
+    color: '#FFD93D',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Circle cx={24} cy={31} r={11} fill="none" stroke={main} strokeWidth={5} />
+        <Path d="M17 4h14l6 7-13 12L11 11z" fill={deep} />
+        <Path d="M18 11h12l-6 8z" fill={light} />
+      </>
+    ),
+  },
+  laptop: {
+    label: 'Computer',
+    color: '#C9CCD5',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Rect x={8} y={7} width={32} height={26} rx={4} fill={deep} />
+        <Rect x={12} y={11} width={24} height={17} rx={1.5} fill={light} />
+        <Path d="M3 32h42v3a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z" fill={main} />
+        <Rect x={19} y={32} width={10} height={3} rx={1.5} fill={deep} />
+      </>
+    ),
+  },
+  medicine: {
+    label: 'Medicine',
+    color: '#FF6B6B',
+    draw: ({ main, deep, light }) => (
+      <>
+        <G transform="rotate(-45 24 24)">
+          <Rect x={4} y={15} width={40} height={18} rx={9} fill={main} />
+          <Path d="M24 15h11a9 9 0 0 1 0 18H24z" fill={deep} />
+          <Rect x={11} y={19} width={9} height={3} rx={1.5} fill={light} />
+        </G>
+      </>
+    ),
+  },
+  dentist: {
+    label: 'Dentist',
+    color: '#A8E6CF',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Path
+          d="M24 10c5-5 16-4 17 6 .8 8-3 12-4 20-1 9-7 9-8 1-.7-6-9.3-6-10 0-1 8-7 8-8-1-1-8-4.8-12-4-20 1-10 12-11 17-6z"
+          fill={main}
+        />
+        <Path
+          d="M12 19c-.3-4 1.5-6.5 5-7"
+          fill="none"
+          stroke={light}
+          strokeWidth={3}
+          strokeLinecap="round"
+        />
+        <Path
+          d="M24 10.5c2 2 4 3 7 3.3"
+          fill="none"
+          stroke={deep}
+          strokeWidth={3}
+          strokeLinecap="round"
+        />
+      </>
+    ),
+  },
+  'eye-care': {
+    label: 'Eye care',
+    color: '#DDA0DD',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Path
+          d="M5 26l4-12a3 3 0 0 1 3-2M43 26l-4-12a3 3 0 0 0-3-2M21 27c2-2 4-2 6 0"
+          fill="none"
+          stroke={deep}
+          strokeWidth={3.5}
+          strokeLinecap="round"
+        />
+        <Circle cx={13} cy={29} r={8} fill={light} stroke={main} strokeWidth={4} />
+        <Circle cx={35} cy={29} r={8} fill={light} stroke={main} strokeWidth={4} />
+        <Path d="M10 29l3-3M32 29l3-3" stroke={deep} strokeWidth={2.3} strokeLinecap="round" />
+      </>
+    ),
+  },
+  baby: {
+    label: 'Baby',
+    color: '#45B7D1',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Path d="M19 11c1-2 2-3 2-5a3 3 0 0 1 6 0c0 2 1 3 2 5z" fill={deep} />
+        <Rect x={13} y={16} width={22} height={28} rx={6} fill={main} />
+        <Path d="M13 27c4-2 7 2 11 0s7-2 11 0v11a6 6 0 0 1-6 6H19a6 6 0 0 1-6-6z" fill={light} />
+        <Rect x={14} y={10} width={20} height={7} rx={2.5} fill={deep} />
+        <Path d="M30 31h5M30 37h5" stroke={deep} strokeWidth={2.3} strokeLinecap="round" />
+      </>
+    ),
+  },
+  toys: {
+    label: 'Toys',
+    color: '#FFA94D',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Circle cx={11} cy={13} r={7} fill={deep} />
+        <Circle cx={37} cy={13} r={7} fill={deep} />
+        <Circle cx={24} cy={26} r={17.5} fill={main} />
+        <Ellipse cx={24} cy={32} rx={8.5} ry={6.5} fill={light} />
+        <Ellipse cx={24} cy={29.5} rx={3} ry={2.2} fill={deep} />
+        <Circle cx={16.5} cy={23} r={2.2} fill={deep} />
+        <Circle cx={31.5} cy={23} r={2.2} fill={deep} />
+      </>
+    ),
+  },
+  festival: {
+    label: 'Festivals',
+    color: '#FFD93D',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Path d="M24 3c6 8 7.5 11 7.5 14.5a7.5 7.5 0 0 1-15 0C16.5 14 18 11 24 3z" fill={main} />
+        <Path
+          d="M24 12c2.5 3.5 3.3 4.8 3.3 6.5a3.3 3.3 0 0 1-6.6 0c0-1.7.8-3 3.3-6.5z"
+          fill={light}
+        />
+        <Path d="M4 29h40c0 9-8 15-20 15S4 38 4 29z" fill={deep} />
+        <Rect x={3} y={26} width={42} height={5.5} rx={2.7} fill={main} />
+        <Circle cx={15} cy={36} r={1.9} fill={light} />
+        <Circle cx={24} cy={38} r={1.9} fill={light} />
+        <Circle cx={33} cy={36} r={1.9} fill={light} />
+      </>
+    ),
+  },
+  tv: {
+    label: 'TV',
+    color: '#9775FA',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Path
+          d="M16 4l8 8 8-8M14 38l-3 5M34 38l3 5"
+          fill="none"
+          stroke={deep}
+          strokeWidth={3.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <Rect x={4} y={11} width={40} height={28} rx={6} fill={main} />
+        <Rect x={9} y={16} width={30} height={18} rx={3} fill={light} />
+        <Path d="M21 20.5v9l8-4.5z" fill={deep} />
+      </>
+    ),
+  },
+  tickets: {
+    label: 'Events',
+    color: '#FF8C94',
+    draw: ({ main, deep, light }) => (
+      <>
+        <G transform="rotate(-14 24 24)">
+          <Path
+            d="M7 12h34a3 3 0 0 1 3 3v5a4 4 0 0 0 0 8v5a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-5a4 4 0 0 0 0-8v-5a3 3 0 0 1 3-3z"
+            fill={main}
+          />
+          <Path
+            d="M33 15v3M33 22.5v3M33 30v3"
+            stroke={light}
+            strokeWidth={2.8}
+            strokeLinecap="round"
+          />
+          <Path d="M19 16l2.5 5.2 5.5.8-4 4 1 5.7-5-2.7-5 2.7 1-5.7-4-4 5.5-.8z" fill={deep} />
+        </G>
+      </>
+    ),
+  },
+  sports: {
+    label: 'Sports',
+    color: '#FFA94D',
+    draw: ({ main, deep, light }) => (
+      <>
+        <G transform="rotate(40 22 24)">
+          <Rect x={20} y={0} width={5} height={17} rx={2.5} fill={deep} />
+          <Path
+            d="M16 19a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4v23a4 4 0 0 1-4 4h-5a4 4 0 0 1-4-4z"
+            fill={main}
+          />
+          <Path d="M22.5 21v18" stroke={light} strokeWidth={2.8} strokeLinecap="round" />
+        </G>
+        <Circle cx={37} cy={36} r={7} fill={deep} />
+        <Path
+          d="M33.5 32c2.5 2 3.5 5 3 9"
+          fill="none"
+          stroke={light}
+          strokeWidth={2}
+          strokeLinecap="round"
+        />
+      </>
+    ),
+  },
+  art: {
+    label: 'Art and hobbies',
+    color: '#DDA0DD',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Path
+          d="M24 6C12 6 3 14 3 25s9 18 20 18c4 0 5-3 4-6-1-3 0-5 4-5h5c6 0 9-3 9-8C45 13 36 6 24 6z"
+          fill={main}
+        />
+        <Circle cx={13} cy={21} r={3.3} fill={deep} />
+        <Circle cx={22} cy={14} r={3.3} fill={light} />
+        <Circle cx={33} cy={16} r={3.3} fill={deep} />
+        <Circle cx={14} cy={31} r={3.3} fill={light} />
+      </>
+    ),
+  },
+  newspaper: {
+    label: 'Newspaper',
+    color: '#FFEAA7',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Path d="M34 16h7a3 3 0 0 1 3 3v19a5 5 0 0 1-10 0z" fill={deep} />
+        <Path
+          d="M7 6h26a3 3 0 0 1 3 3v29c0 2 1 4 3 5H10a6 6 0 0 1-6-6V9a3 3 0 0 1 3-3z"
+          fill={main}
+        />
+        <Rect x={9} y={11} width={22} height={5} rx={2} fill={deep} />
+        <Rect x={9} y={20} width={10} height={10} rx={2} fill={light} />
+        <Path
+          d="M23.5 22h6M23.5 28h6M10.5 35.5h19"
+          stroke={light}
+          strokeWidth={2.8}
+          strokeLinecap="round"
+        />
+      </>
+    ),
+  },
+  card: {
+    label: 'Card and EMI',
+    color: '#4ECDC4',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Rect x={4} y={9} width={40} height={30} rx={5.5} fill={main} />
+        <Rect x={4} y={15} width={40} height={7} fill={deep} />
+        <Rect x={9} y={28} width={13} height={4} rx={2} fill={light} />
+        <Circle cx={33} cy={30} r={4} fill={light} />
+        <Circle cx={37} cy={30} r={4} fill={deep} />
+      </>
+    ),
+  },
+  cash: {
+    label: 'Cash',
+    color: '#96CEB4',
+    draw: ({ main, deep, light }) => (
+      <>
+        <Rect x={8} y={16} width={37} height={24} rx={4} fill={deep} />
+        <Rect x={3} y={9} width={38} height={25} rx={4} fill={main} />
+        <Circle cx={22} cy={21.5} r={8} fill={light} />
+        <Path
+          d="M19 17.5h6.5M19 20.8h6.5M20 17.5c5.3 0 5.3 6 0 6l4.5 3.8"
+          fill="none"
+          stroke={deep}
+          strokeWidth={1.9}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <Circle cx={8.5} cy={21.5} r={1.9} fill={deep} />
+        <Circle cx={35.5} cy={21.5} r={1.9} fill={deep} />
+      </>
+    ),
+  },
 };
+
+/** The icons as people choose them, under headings. Every icon is in one group. */
+export const CATEGORY_ICON_GROUPS: { title: string; icons: string[] }[] = [
+  {
+    title: 'Food and drink',
+    icons: [
+      'restaurant',
+      'cart',
+      'local-cafe',
+      'snacks',
+      'burger',
+      'ice-cream',
+      'drink',
+      'bakery',
+      'milk',
+      'vegetables',
+      'fruit',
+      'fish',
+    ],
+  },
+  {
+    title: 'Home and bills',
+    icons: [
+      'home',
+      'rent',
+      'flash',
+      'water-drop',
+      'gas-cylinder',
+      'router',
+      'phone-portrait',
+      'receipt',
+      'cleaning',
+      'laundry',
+      'build',
+      'sofa',
+      'paint',
+      'plant',
+    ],
+  },
+  {
+    title: 'Travel',
+    icons: [
+      'car',
+      'two-wheeler',
+      'auto-rickshaw',
+      'bicycle',
+      'directions-bus',
+      'train',
+      'flight',
+      'local-gas-station',
+      'parking',
+      'luggage',
+      'hotel',
+    ],
+  },
+  {
+    title: 'Shopping',
+    icons: [
+      'bag',
+      'checkroom',
+      'shoes',
+      'jewellery',
+      'beauty',
+      'camera',
+      'laptop',
+      'card-giftcard',
+    ],
+  },
+  {
+    title: 'Health and care',
+    icons: ['medkit', 'medicine', 'dentist', 'eye-care', 'fitness-center', 'spa', 'salon'],
+  },
+  {
+    title: 'Family',
+    icons: ['child-care', 'baby', 'toys', 'school', 'pets', 'cake', 'festival', 'donation'],
+  },
+  {
+    title: 'Fun',
+    icons: [
+      'film',
+      'tv',
+      'tickets',
+      'sports-esports',
+      'music-note',
+      'sports',
+      'art',
+      'menu-book',
+      'newspaper',
+    ],
+  },
+  {
+    title: 'Money and work',
+    icons: [
+      'work',
+      'bank',
+      'card',
+      'cash',
+      'savings',
+      'investments',
+      'insurance',
+      'tax',
+      'ellipsis-horizontal',
+    ],
+  },
+];

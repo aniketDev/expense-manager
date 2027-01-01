@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { z } from 'zod';
 
 import { AmountFormScreen } from '@/components/amount-form-screen';
@@ -12,6 +12,7 @@ import { useGroup, type Group } from '@/hooks/use-groups';
 import { useTheme } from '@/hooks/use-theme';
 import { amountSchema, parseAmount } from '@/utils/amount';
 import { toDateString } from '@/utils/date';
+import { showDialog } from '@/utils/dialog';
 import { supabase } from '@/utils/supabase';
 
 const schema = z
@@ -81,7 +82,7 @@ function SettleForm({ group, userId, from, to, amount }: FormProps) {
       settled_on: toDateString(values.date),
     });
     if (error) {
-      Alert.alert('Could not record payment', error.message);
+      showDialog('Could not record payment', error.message);
       return;
     }
     router.back();

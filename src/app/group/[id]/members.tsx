@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
@@ -10,6 +10,7 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import type { Theme } from '@/constants/theme';
 import { useGroup, type GroupMember } from '@/hooks/use-groups';
 import { useTheme } from '@/hooks/use-theme';
+import { showDialog } from '@/utils/dialog';
 import { supabase } from '@/utils/supabase';
 
 /** Whether a member has joined with their account, is invited by email, or neither. */
@@ -31,7 +32,7 @@ export default function GroupMembers() {
   }
 
   function confirmLeave() {
-    Alert.alert(
+    showDialog(
       `Leave ${group!.name}?`,
       'The group disappears for you. Your expenses, shares and balance stay in it under your name, so its totals don’t change.',
       [
@@ -41,11 +42,12 @@ export default function GroupMembers() {
           style: 'destructive',
           onPress: async () => {
             const { error } = await supabase.rpc('leave_group', { p_group_id: id });
-            if (error) Alert.alert('Could not leave the group', error.message);
+            if (error) showDialog('Could not leave the group', error.message);
             else router.dismissTo('/groups');
           },
         },
       ],
+      { picture: 'alert' },
     );
   }
 

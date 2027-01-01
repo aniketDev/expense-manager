@@ -1,6 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert } from 'react-native';
 
 import { CategoryForm } from '@/components/category-form';
 import { CategoryPicker } from '@/components/category-picker';
@@ -9,6 +8,7 @@ import { ModalLoadState } from '@/components/modal-load-state';
 import { ThemedText } from '@/components/themed-text';
 import { useGroupCategories, type GroupCategory } from '@/hooks/use-group-categories';
 import { useGroup } from '@/hooks/use-groups';
+import { showDialog } from '@/utils/dialog';
 import { budgetLabel } from '@/utils/group';
 import { supabase } from '@/utils/supabase';
 
@@ -20,7 +20,7 @@ const formatCount = (count: number) => `${count} ${count === 1 ? 'expense' : 'ex
 async function deleteCategory(id: string) {
   const { error } = await supabase.from('group_categories').delete().eq('id', id);
   if (error) {
-    Alert.alert(
+    showDialog(
       'Could not delete category',
       error.code === FOREIGN_KEY_VIOLATION
         ? 'It still has expenses, perhaps just added. Please try again.'
@@ -56,14 +56,14 @@ export default function EditGroupCategory() {
       .eq('category_id', categoryId);
 
     if (error || count === null) {
-      Alert.alert('Could not delete category', error?.message || 'Please try again.');
+      showDialog('Could not delete category', error?.message || 'Please try again.');
       return;
     }
     if (count > 0) {
       setExpensesToMove(count);
       return;
     }
-    Alert.alert(`Delete ${category!.name}?`, 'This cannot be undone.', [
+    showDialog(`Delete ${category!.name}?`, 'This cannot be undone.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -111,7 +111,7 @@ function MoveExpenses({ category, categories, count }: MoveProps) {
 
   async function handleSubmit() {
     if (!targetId) {
-      Alert.alert('Choose a category', `Pick where to move ${formatCount(count)}.`);
+      showDialog('Choose a category', `Pick where to move ${formatCount(count)}.`);
       return;
     }
 
@@ -122,10 +122,10 @@ function MoveExpenses({ category, categories, count }: MoveProps) {
       .eq('category_id', category.id)
       .select('id');
     if (error) {
-      Alert.alert('Could not move expenses', error.message);
+      showDialog('Could not move expenses', error.message);
     } else if (data.length < count) {
       // Row-level security skips expenses the user can't edit.
-      Alert.alert(
+      showDialog(
         'Could not move every expense',
         'Some were added by other members. They, or the group’s creator, can move them.',
       );

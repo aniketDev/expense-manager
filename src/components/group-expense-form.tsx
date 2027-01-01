@@ -3,7 +3,6 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import {
-  Alert,
   Keyboard,
   StyleSheet,
   TextInput,
@@ -32,6 +31,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { amountSchema, formatAmountInput, parseAmount } from '@/utils/amount';
 import { warnIfGroupOverBudget } from '@/utils/budget-warning';
 import { parseDateString, toDateString } from '@/utils/date';
+import { showDialog } from '@/utils/dialog';
 import { formatCurrency } from '@/utils/format';
 import { MERCHANT_MAX_LENGTH } from '@/utils/merchant';
 import {
@@ -341,7 +341,7 @@ export function GroupExpenseForm({
       p_shares: result.shares,
     });
     if (error) {
-      Alert.alert('Could not save expense', error.message);
+      showDialog('Could not save expense', error.message);
       return;
     }
     if (!expense) {

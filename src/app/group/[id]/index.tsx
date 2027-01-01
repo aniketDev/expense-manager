@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BudgetCard, BudgetProgress } from '@/components/budget-card';
@@ -17,6 +17,7 @@ import { useLiveReload } from '@/hooks/use-live-reload';
 import { useGroupActivity, type GroupSettlement } from '@/hooks/use-group-expenses';
 import { useGroup } from '@/hooks/use-groups';
 import { useTheme } from '@/hooks/use-theme';
+import { showDialog } from '@/utils/dialog';
 import { formatCurrency } from '@/utils/format';
 import { formatMemberCount } from '@/utils/group';
 import { groupSpent, spentLabel } from '@/utils/group-spending';
@@ -80,7 +81,7 @@ export default function GroupDetail() {
     `${nameOf(from_member)} paid ${to_member === myMemberId ? 'you' : nameOf(to_member)}`;
 
   function confirmDeletePayment(payment: GroupSettlement) {
-    Alert.alert(
+    showDialog(
       'Delete this payment?',
       `${describePayment(payment)} ${formatCurrency(payment.amount)}. The balances change back.`,
       [
@@ -93,7 +94,7 @@ export default function GroupDetail() {
               .from('group_settlements')
               .delete()
               .eq('id', payment.id);
-            if (error) Alert.alert('Could not delete payment', error.message);
+            if (error) showDialog('Could not delete payment', error.message);
             reloadActivity();
           },
         },

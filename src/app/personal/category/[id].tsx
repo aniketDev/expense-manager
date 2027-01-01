@@ -1,6 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert } from 'react-native';
 
 import { CategoryForm } from '@/components/category-form';
 import { CategoryPicker } from '@/components/category-picker';
@@ -11,6 +10,7 @@ import { FOREIGN_KEY_VIOLATION, type PersonalStore } from '@/data/personal/types
 import { useCategories, type Category } from '@/hooks/use-categories';
 import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
 import { usePersonalStore } from '@/hooks/use-personal-store';
+import { showDialog } from '@/utils/dialog';
 
 const formatCount = (count: number) => `${count} ${count === 1 ? 'expense' : 'expenses'}`;
 
@@ -18,7 +18,7 @@ const formatCount = (count: number) => `${count} ${count === 1 ? 'expense' : 'ex
 async function deleteCategory(store: PersonalStore, id: string) {
   const { error } = await store.deleteCategory(id);
   if (error) {
-    Alert.alert(
+    showDialog(
       'Could not delete category',
       error.code === FOREIGN_KEY_VIOLATION
         ? 'An expense was just added to it. Please try again.'
@@ -51,14 +51,14 @@ export default function EditCategory() {
     const { data: count, error } = await store.countExpenses(id);
 
     if (error) {
-      Alert.alert('Could not delete category', error.message);
+      showDialog('Could not delete category', error.message);
       return;
     }
     if (count > 0) {
       setExpensesToMove(count);
       return;
     }
-    Alert.alert('Delete this category?', 'Its budgets are deleted too. This cannot be undone.', [
+    showDialog('Delete this category?', 'Its budgets are deleted too. This cannot be undone.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -103,13 +103,13 @@ function MoveExpenses({ category, count }: { category: Category; count: number }
 
   async function handleSubmit() {
     if (!targetId) {
-      Alert.alert('Choose a category', `Pick where to move ${formatCount(count)}.`);
+      showDialog('Choose a category', `Pick where to move ${formatCount(count)}.`);
       return;
     }
 
     setIsSubmitting(true);
     const { error } = await store.moveExpenses(category.id, targetId);
-    if (error) Alert.alert('Could not move expenses', error.message);
+    if (error) showDialog('Could not move expenses', error.message);
 
     const isDeleted = !error && (await deleteCategory(store, category.id));
     setIsSubmitting(false);

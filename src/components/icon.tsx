@@ -4,6 +4,7 @@ import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
 const ICONS = {
   add: <Path d="M12 5v14M5 12h14" />,
+  alert: <Path d="M12 5.5v8M12 18h.01" strokeWidth={2.4} />,
   back: <Path d="M19.5 12h-15M11 5.5 4.5 12l6.5 6.5" />,
   backspace: (
     <Path d="M9 5.5h10.5A1.5 1.5 0 0 1 21 7v10a1.5 1.5 0 0 1-1.5 1.5H9L3 12zM12 9.5l5 5M17 9.5l-5 5" />
