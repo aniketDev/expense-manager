@@ -12,6 +12,7 @@ import { supabase } from '@/utils/supabase';
 export type SpendingEntry = {
   amount: number;
   expense_date: string;
+  merchant: string | null;
   category: Category;
   /** The member who paid; only for group spending. */
   paid_by?: string;
@@ -26,9 +27,12 @@ type Source =
 function fetchGroupPage(groupId: string, from: string, to: string, offset: number) {
   return supabase
     .from('group_expenses')
-    .select('amount, expense_date, paid_by, category:group_categories(id, name, icon, color)', {
-      count: 'exact',
-    })
+    .select(
+      'amount, expense_date, merchant, paid_by, category:group_categories(id, name, icon, color)',
+      {
+        count: 'exact',
+      },
+    )
     .eq('group_id', groupId)
     .gte('expense_date', from)
     .lt('expense_date', to)

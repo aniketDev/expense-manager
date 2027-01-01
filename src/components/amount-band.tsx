@@ -19,12 +19,14 @@ type Props = {
   categoryIcon?: string;
   /** Beside the title, on its right. */
   actions?: ReactNode;
+  /** For a shorter band, with a smaller picture of the category. */
+  isCompact?: boolean;
   /** The amount. Leave room for the category's icon on the right. */
   children: ReactNode;
 };
 
 /** The top of a screen about an amount: a band in the category's colour, with a close button. */
-export function AmountBand({ title, categoryIcon, actions, children }: Props) {
+export function AmountBand({ title, categoryIcon, actions, isCompact = false, children }: Props) {
   const theme = useTheme();
   const styles = createStyles(theme);
   const router = useRouter();
@@ -41,11 +43,11 @@ export function AmountBand({ title, categoryIcon, actions, children }: Props) {
       {Platform.OS === 'android' && <StatusBar barStyle="dark-content" />}
       <WaveEdge />
       {categoryIcon && (
-        <View style={styles.icon} pointerEvents="none">
-          <View style={styles.dot} />
+        <View style={[styles.icon, isCompact && styles.iconCompact]} pointerEvents="none">
+          {!isCompact && <View style={styles.dot} />}
           <Animated.View key={categoryIcon} entering={ZoomIn.duration(220)}>
             <View style={styles.tilt}>
-              <CategoryIcon name={categoryIcon} size={88} />
+              <CategoryIcon name={categoryIcon} size={isCompact ? 60 : 88} />
             </View>
           </Animated.View>
         </View>
@@ -87,6 +89,12 @@ const createStyles = (theme: Theme) =>
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: theme.heroGlow,
+    },
+    iconCompact: {
+      right: 16,
+      bottom: 26,
+      width: 76,
+      height: 76,
     },
     dot: {
       position: 'absolute',

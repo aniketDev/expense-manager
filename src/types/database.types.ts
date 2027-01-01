@@ -114,6 +114,7 @@ export type Database = {
           expense_date: string
           id: string
           is_split: boolean
+          merchant: string | null
           receipt_url: string | null
           title: string | null
           updated_at: string
@@ -128,6 +129,7 @@ export type Database = {
           expense_date?: string
           id?: string
           is_split?: boolean
+          merchant?: string | null
           receipt_url?: string | null
           title?: string | null
           updated_at?: string
@@ -141,6 +143,7 @@ export type Database = {
           expense_date?: string
           id?: string
           is_split?: boolean
+          merchant?: string | null
           receipt_url?: string | null
           title?: string | null
           updated_at?: string
@@ -254,6 +257,7 @@ export type Database = {
           expense_date: string
           group_id: string
           id: string
+          merchant: string | null
           paid_by: string
           split_type: string
           title: string | null
@@ -268,6 +272,7 @@ export type Database = {
           expense_date?: string
           group_id: string
           id?: string
+          merchant?: string | null
           paid_by: string
           split_type: string
           title?: string | null
@@ -281,6 +286,7 @@ export type Database = {
           expense_date?: string
           group_id?: string
           id?: string
+          merchant?: string | null
           paid_by?: string
           split_type?: string
           title?: string | null
@@ -603,6 +609,7 @@ export type Database = {
           p_expense_date: string
           p_group_id: string
           p_id: string
+          p_merchant?: string
           p_paid_by: string
           p_shares: Json
           p_split_type: string

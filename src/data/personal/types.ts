@@ -1,3 +1,5 @@
+import type { KnownMerchant } from '@/utils/merchant';
+
 /** A category as the app shows it. */
 export type Category = { id: string; name: string; icon: string; color: string };
 
@@ -6,6 +8,7 @@ export type Expense = {
   id: string;
   amount: number;
   title: string | null;
+  merchant: string | null;
   expense_date: string;
   category: Category;
 };
@@ -15,6 +18,7 @@ export type ExpenseFields = {
   amount: number;
   category_id: string;
   title: string | null;
+  merchant: string | null;
   expense_date: string;
 };
 
@@ -22,7 +26,12 @@ export type ExpenseFields = {
 export type Budget = { id: string; category_id: string | null; amount: number };
 
 /** One expense in a spending summary. */
-export type SpendingEntry = { amount: number; expense_date: string; category: Category };
+export type SpendingEntry = {
+  amount: number;
+  expense_date: string;
+  merchant: string | null;
+  category: Category;
+};
 
 export type ExpenseFilters = {
   text: string;
@@ -52,6 +61,8 @@ export type PersonalStore = {
   key: string;
 
   listCategories(): Promise<Result<Category[]>>;
+  /** The category of every expense since `from` (`YYYY-MM-DD`). */
+  usedCategories(from: string): Promise<Result<string[]>>;
   getCategory(id: string): Promise<Result<Category | null>>;
   /** Added at the end of the list. Fails with `UNIQUE_VIOLATION` if the name is taken. */
   addCategory(fields: Omit<Category, 'id'>): Promise<Done>;
@@ -77,10 +88,12 @@ export type PersonalStore = {
   /** Every expense from `from` up to, not including, `to`, oldest first. */
   spending(from: string, to: string): Promise<Result<SpendingEntry[]>>;
   /**
-   * The latest expenses with a note, to add again. Those with the same note and category count as
-   * one, with the latest amount.
+   * The latest expenses with a merchant or note, to add again. Those with the same one and the
+   * same category count as one, with the latest amount.
    */
   recentExpenses(count: number): Promise<Result<Expense[]>>;
+  /** Every merchant used, latest first. */
+  knownMerchants(): Promise<Result<KnownMerchant[]>>;
   getExpense(id: string): Promise<Result<ExpenseFields | null>>;
   addExpense(fields: ExpenseFields): Promise<Done>;
   /** Fails with `NOT_FOUND` if it was deleted. */

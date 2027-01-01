@@ -19,11 +19,12 @@ import { formatCurrency } from '@/utils/format';
 type Entry = { id: string; amount: number; expense_date: string };
 
 type Props<T extends Entry> = {
+  /** The category, or a merchant with the icon of its category. */
   category: { name: string; icon: string };
   /** First day of the month (`YYYY-MM-01`). */
   month: string;
   onMonthChange: (month: string) => void;
-  /** The category's expenses in the month, newest first; `null` until they load. */
+  /** Its expenses in the month, newest first; `null` until they load. */
   expenses: T[] | null;
   error: string | null;
   onRetry: () => void;
@@ -34,7 +35,7 @@ type Props<T extends Entry> = {
   renderExpense: (expense: T) => ReactNode;
 };
 
-/** A month's expenses in one category, personal or a group's, under a card in the category's colour. */
+/** A month's expenses in one category or at one merchant, personal or a group's, under a card in the category's colour. */
 export function CategoryExpenses<T extends Entry>({
   category,
   month,

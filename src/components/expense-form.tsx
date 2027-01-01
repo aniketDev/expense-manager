@@ -7,18 +7,21 @@ import { z } from 'zod';
 import { CategoryField } from '@/components/category-field';
 import { useDraftCategory, type AddTo, type ExpenseDraft } from '@/components/add-to-row';
 import { AmountFormScreen } from '@/components/amount-form-screen';
-import { NoteInput } from '@/components/ui/NoteInput';
+import { MerchantNoteFields } from '@/components/merchant-note-fields';
 import type { ExpenseFields } from '@/data/personal/types';
 import { useCategories } from '@/hooks/use-categories';
 import { useConfirmDiscard } from '@/hooks/use-confirm-discard';
+import { useKnownMerchants } from '@/hooks/use-known-merchants';
 import { amountSchema, parseAmount } from '@/utils/amount';
 import { toDateString } from '@/utils/date';
+import { MERCHANT_MAX_LENGTH } from '@/utils/merchant';
 import { skipReminderToday } from '@/utils/reminder';
 
 const expenseSchema = z.object({
   amount: amountSchema,
   categoryId: z.string().min(1, 'Choose a category'),
   title: z.string().trim().max(100, 'Keep it under 100 characters'),
+  merchant: z.string().trim().max(MERCHANT_MAX_LENGTH),
   date: z.date(),
 });
 
@@ -40,7 +43,8 @@ type Props = {
 /** Full-screen form for adding or editing an expense. Closes itself after saving. */
 export function ExpenseForm({ title, initialValues, addTo, draft, onSave, onDelete }: Props) {
   const router = useRouter();
-  const { categories, error: categoriesError, reload } = useCategories();
+  const { categories, error: categoriesError, reload } = useCategories(true);
+  const merchants = useKnownMerchants();
   const {
     control,
     handleSubmit,
@@ -53,24 +57,26 @@ export function ExpenseForm({ title, initialValues, addTo, draft, onSave, onDele
       amount: draft?.amount ?? '',
       categoryId: '',
       title: draft?.title ?? '',
+      merchant: draft?.merchant ?? '',
       date: draft?.date ?? new Date(),
     },
   });
 
-  const [amount, note, date, categoryId] = useWatch({
+  const [amount, note, merchant, date, categoryId] = useWatch({
     control,
-    name: ['amount', 'title', 'date', 'categoryId'],
+    name: ['amount', 'title', 'merchant', 'date', 'categoryId'],
   });
   const close = useConfirmDiscard(
-    initialValues ? isDirty : !!(amount || note.trim()),
+    initialValues ? isDirty : !!(amount || note.trim() || merchant.trim()),
     initialValues ? 'Discard changes?' : 'Discard this expense?',
   );
 
-  const onSubmit = handleSubmit(async ({ amount, categoryId, title, date }) => {
+  const onSubmit = handleSubmit(async ({ amount, categoryId, title, merchant, date }) => {
     const { error } = await onSave({
       amount: parseAmount(amount),
       category_id: categoryId,
       title: title || null,
+      merchant: merchant || null,
       expense_date: toDateString(date),
     });
 
@@ -100,8 +106,8 @@ export function ExpenseForm({ title, initialValues, addTo, draft, onSave, onDele
         addTo && {
           ...addTo,
           onChange: (id) => {
-            const { amount, title, date } = getValues();
-            addTo.onChange(id, { amount, title, date, category });
+            const { amount, title, merchant, date } = getValues();
+            addTo.onChange(id, { amount, title, merchant, date, category });
           },
         }
       }
@@ -109,27 +115,34 @@ export function ExpenseForm({ title, initialValues, addTo, draft, onSave, onDele
       onRepeat={
         initialValues
           ? undefined
-          : ({ title, category }) => {
-              setValue('title', title ?? '', { shouldValidate: isSubmitted });
+          : ({ title, merchant, category }) => {
+              setValue('title', title ?? '');
+              setValue('merchant', merchant ?? '');
               setValue('categoryId', category.id, { shouldValidate: isSubmitted });
             }
       }
-      isReady={!!categoryId}
+      missing={!categoryId && 'Choose a category'}
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
       deleteLabel="Delete expense"
       onDelete={onDelete && (() => onDelete(close))}
     >
-      <NoteInput control={control} name="title" placeholder="e.g. Lunch with team" />
-
-      <CategoryField
+      <MerchantNoteFields
         control={control}
-        name="categoryId"
-        categories={categories}
-        loadError={categoriesError}
-        onRetry={reload}
-        onAdd={() => router.push('/personal/add-category')}
-      />
+        notePlaceholder="e.g. Lunch with team"
+        merchants={merchants}
+        categoryId={categoryId}
+        onCategoryChange={(id) => setValue('categoryId', id, { shouldValidate: isSubmitted })}
+      >
+        <CategoryField
+          control={control}
+          name="categoryId"
+          categories={categories}
+          loadError={categoriesError}
+          onRetry={reload}
+          onAdd={() => router.push('/personal/add-category')}
+        />
+      </MerchantNoteFields>
     </AmountFormScreen>
   );
 }

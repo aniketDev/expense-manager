@@ -98,7 +98,7 @@ export default function SearchExpenses() {
           style={styles.searchInput}
           autoFocus
           accessibilityLabel="Search expenses"
-          placeholder="Note or category"
+          placeholder="Merchant, note or category"
           placeholderTextColor={theme.textSecondary}
           value={text}
           onChangeText={setText}

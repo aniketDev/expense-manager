@@ -6,9 +6,9 @@ import { PERSONAL, type AddTo, type ExpenseDraft } from '@/components/add-to-row
 import { AmountFormScreen } from '@/components/amount-form-screen';
 import { ExpenseForm } from '@/components/expense-form';
 import { GroupExpenseForm } from '@/components/group-expense-form';
+import { MerchantNoteFields } from '@/components/merchant-note-fields';
 import { ModalLoadState } from '@/components/modal-load-state';
 import { ThemedText } from '@/components/themed-text';
-import { NoteInput } from '@/components/ui/NoteInput';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useConfirmDiscard } from '@/hooks/use-confirm-discard';
 import { useGroups } from '@/hooks/use-groups';
@@ -104,12 +104,14 @@ export function AddExpense({ start }: Props) {
 /** Shown until a place is chosen: the parts of the form that every place has. */
 function ChoosePlaceForm({ addTo }: { addTo: AddTo }) {
   const theme = useTheme();
-  const [error, setError] = useState<string>();
   const { control, getValues, setValue } = useForm({
-    defaultValues: { amount: '', title: '', date: new Date() },
+    defaultValues: { amount: '', title: '', merchant: '', date: new Date() },
   });
-  const [amount, note, date] = useWatch({ control, name: ['amount', 'title', 'date'] });
-  useConfirmDiscard(!!(amount || note.trim()), 'Discard this expense?');
+  const [amount, note, merchant, date] = useWatch({
+    control,
+    name: ['amount', 'title', 'merchant', 'date'],
+  });
+  useConfirmDiscard(!!(amount || note.trim() || merchant.trim()), 'Discard this expense?');
 
   return (
     <AmountFormScreen
@@ -118,15 +120,16 @@ function ChoosePlaceForm({ addTo }: { addTo: AddTo }) {
       onAmountChange={(amount) => setValue('amount', amount)}
       date={date}
       onDateChange={(date) => setValue('date', date)}
-      addTo={{ ...addTo, onChange: (id) => addTo.onChange(id, getValues()), error }}
-      isReady={false}
+      addTo={{ ...addTo, onChange: (id) => addTo.onChange(id, getValues()) }}
       isSubmitting={false}
-      onSubmit={() => setError('Choose Personal or a group first')}
+      // Nothing can be saved until a place is chosen, which the button asks for.
+      onSubmit={() => {}}
     >
-      <NoteInput control={control} name="title" placeholder="e.g. Dinner at the beach" />
-      <ThemedText style={[styles.hint, { color: theme.textSecondary }]}>
-        Choose Personal or a group to see its categories.
-      </ThemedText>
+      <MerchantNoteFields control={control} notePlaceholder="e.g. Dinner at the beach">
+        <ThemedText style={[styles.hint, { color: theme.textSecondary }]}>
+          Choose Personal or a group to see its categories.
+        </ThemedText>
+      </MerchantNoteFields>
     </AmountFormScreen>
   );
 }

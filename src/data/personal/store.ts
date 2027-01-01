@@ -5,6 +5,7 @@ import { DEFAULT_CATEGORIES } from '@/constants/default-categories';
 import { powersync } from '@/powersync/database';
 import { toBudgetPeriod } from '@/utils/budget';
 import { addMonths } from '@/utils/date';
+import { describeExpense, merchantKey, toKnownMerchants } from '@/utils/merchant';
 
 import {
   FOREIGN_KEY_VIOLATION,
@@ -107,6 +108,7 @@ type ExpenseRow = {
   id: string;
   amount: string;
   title: string | null;
+  merchant: string | null;
   expense_date: string;
   category_id: string;
   category_name: string;
@@ -118,6 +120,7 @@ const toExpense = (row: ExpenseRow): Expense => ({
   id: row.id,
   amount: Number(row.amount),
   title: row.title,
+  merchant: row.merchant,
   expense_date: row.expense_date,
   category: {
     id: row.category_id,
@@ -143,7 +146,7 @@ export function createPersonalStore(userId: string | null): PersonalStore {
     });
 
   const EXPENSE_SELECT = `
-    SELECT e.id, e.amount, e.title, e.expense_date,
+    SELECT e.id, e.amount, e.title, e.merchant, e.expense_date,
       c.id AS category_id, c.name AS category_name, c.icon AS category_icon,
       c.color AS category_color
     FROM ${t.expenses} e JOIN ${t.categories} c ON c.id = e.category_id`;
@@ -171,6 +174,15 @@ export function createPersonalStore(userId: string | null): PersonalStore {
           `SELECT id, name, icon, color FROM ${t.categories} ORDER BY sort_order, name`,
         ),
       ),
+
+    usedCategories: (from) =>
+      read(async () => {
+        const rows = await powersync.getAll<{ category_id: string }>(
+          `SELECT category_id FROM ${t.expenses} WHERE expense_date >= ?`,
+          [from],
+        );
+        return rows.map(({ category_id }) => category_id);
+      }),
 
     getCategory: (id) =>
       read(() =>
@@ -267,9 +279,9 @@ export function createPersonalStore(userId: string | null): PersonalStore {
       if (filters.text) {
         const ids = filters.textCategoryIds;
         conditions.push(
-          `(e.title LIKE ? ESCAPE '\\'${ids.length ? ` OR e.category_id IN (${ids.map(() => '?').join(', ')})` : ''})`,
+          `(e.title LIKE ? ESCAPE '\\' OR e.merchant LIKE ? ESCAPE '\\'${ids.length ? ` OR e.category_id IN (${ids.map(() => '?').join(', ')})` : ''})`,
         );
-        params.push(likePattern(filters.text), ...ids);
+        params.push(likePattern(filters.text), likePattern(filters.text), ...ids);
       }
       if (filters.categoryId) {
         conditions.push('e.category_id = ?');
@@ -317,24 +329,36 @@ export function createPersonalStore(userId: string | null): PersonalStore {
           [from, to],
         );
         return rows.map((row) => {
-          const { amount, expense_date, category } = toExpense(row);
-          return { amount, expense_date, category };
+          const { amount, expense_date, merchant, category } = toExpense(row);
+          return { amount, expense_date, merchant, category };
         });
       }),
 
     recentExpenses: (count) =>
       read(async () => {
         const rows = await powersync.getAll<ExpenseRow>(
-          `${EXPENSE_SELECT} WHERE trim(coalesce(e.title, '')) <> ''
+          `${EXPENSE_SELECT} WHERE trim(coalesce(e.merchant, e.title, '')) <> ''
            ORDER BY e.expense_date DESC, e.created_at DESC LIMIT ?`,
           [RECENT_SEARCHED],
         );
-        const latest = new Map<string, ExpenseRow>();
-        for (const row of rows) {
-          const key = `${row.category_id}:${row.title!.trim().toLowerCase()}`;
-          if (!latest.has(key)) latest.set(key, row);
+        const latest = new Map<string, Expense>();
+        for (const expense of rows.map(toExpense)) {
+          const key = `${expense.category.id}:${merchantKey(describeExpense(expense).name)}`;
+          if (!latest.has(key)) latest.set(key, expense);
         }
-        return [...latest.values()].slice(0, count).map(toExpense);
+        return [...latest.values()].slice(0, count);
+      }),
+
+    knownMerchants: () =>
+      read(async () => {
+        // With max(), SQLite takes the other columns from the latest expense of each merchant.
+        const rows = await powersync.getAll<ExpenseRow>(
+          `SELECT *, max(expense_date || created_at) AS latest
+           FROM (${EXPENSE_SELECT.replace('SELECT', 'SELECT e.created_at,')})
+           WHERE trim(coalesce(merchant, '')) <> ''
+           GROUP BY lower(trim(merchant)) ORDER BY latest DESC`,
+        );
+        return toKnownMerchants(rows.map(toExpense));
       }),
 
     getExpense: (id) =>
@@ -343,31 +367,47 @@ export function createPersonalStore(userId: string | null): PersonalStore {
           amount: string;
           category_id: string;
           title: string | null;
+          merchant: string | null;
           expense_date: string;
-        }>(`SELECT amount, category_id, title, expense_date FROM ${t.expenses} WHERE id = ?`, [id]);
+        }>(
+          `SELECT amount, category_id, title, merchant, expense_date
+           FROM ${t.expenses} WHERE id = ?`,
+          [id],
+        );
         return row && { ...row, amount: Number(row.amount) };
       }),
 
-    addExpense: ({ amount, category_id, title, expense_date }) =>
+    addExpense: ({ amount, category_id, title, merchant, expense_date }) =>
       write((tx) =>
         tx.execute(
           `INSERT INTO ${t.expenses}
-             (id, user_id, category_id, amount, title, expense_date, is_split, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)`,
-          [randomUUID(), userId, category_id, toAmount(amount), title, expense_date, now(), now()],
+             (id, user_id, category_id, amount, title, merchant, expense_date, is_split,
+              created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+          [
+            randomUUID(),
+            userId,
+            category_id,
+            toAmount(amount),
+            title,
+            merchant,
+            expense_date,
+            now(),
+            now(),
+          ],
         ),
       ),
 
-    updateExpense: (id, { amount, category_id, title, expense_date }) =>
+    updateExpense: (id, { amount, category_id, title, merchant, expense_date }) =>
       write(async (tx) => {
         if (!(await tx.getOptional(`SELECT id FROM ${t.expenses} WHERE id = ?`, [id]))) {
           throw notFound('expense');
         }
         await tx.execute(
           `UPDATE ${t.expenses}
-           SET amount = ?, category_id = ?, title = ?, expense_date = ?, updated_at = ?
+           SET amount = ?, category_id = ?, title = ?, merchant = ?, expense_date = ?, updated_at = ?
            WHERE id = ?`,
-          [toAmount(amount), category_id, title, expense_date, now(), id],
+          [toAmount(amount), category_id, title, merchant, expense_date, now(), id],
         );
       }),
 

@@ -21,6 +21,7 @@ const expenseColumns = {
   created_at: column.text,
   updated_at: column.text,
   title: column.text,
+  merchant: column.text,
 };
 
 const categoryColumns = {

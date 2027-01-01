@@ -24,7 +24,7 @@ export function GroupExpenseDetails({ expense, group, userId }: Props) {
   const theme = useTheme();
   const styles = createStyles(theme);
   const insets = useSafeAreaInsets();
-  const { title, category, amount, paid_by, expense_date, split_type, shares } = expense;
+  const { title, merchant, category, amount, paid_by, expense_date, split_type, shares } = expense;
 
   const nameOf = (memberId: string) => {
     const member = group.members.find(({ id }) => id === memberId);
@@ -51,6 +51,7 @@ export function GroupExpenseDetails({ expense, group, userId }: Props) {
   ].filter(Boolean);
 
   const rows = [
+    ...(merchant ? [{ label: 'Merchant', value: merchant }] : []),
     ...(title ? [{ label: 'Note', value: title }] : []),
     { label: 'Category', value: category.name },
     { label: 'Paid by', value: nameOf(paid_by), avatar: avatarOf(paid_by, 26) },

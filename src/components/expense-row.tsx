@@ -7,6 +7,7 @@ import type { Expense } from '@/hooks/use-monthly-expenses';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDayLabel } from '@/utils/date';
 import { formatCurrency } from '@/utils/format';
+import { describeExpense } from '@/utils/merchant';
 
 type Props = {
   expense: Expense;
@@ -14,17 +15,23 @@ type Props = {
   showDay?: boolean;
   /** Turn off in lists of a single category. */
   showCategory?: boolean;
+  /** Turn off in lists of a single merchant. */
+  showMerchant?: boolean;
 };
 
-export function ExpenseRow({ expense, showDay = false, showCategory = true }: Props) {
+export function ExpenseRow({
+  expense,
+  showDay = false,
+  showCategory = true,
+  showMerchant = true,
+}: Props) {
   const theme = useTheme();
   const router = useRouter();
-  const { id, amount, category, title, expense_date } = expense;
+  const { id, amount, category, expense_date } = expense;
+  const { name, note } = describeExpense(expense, showMerchant);
   const detail = showDay
     ? formatDayLabel(expense_date)
-    : title && showCategory
-      ? category.name
-      : null;
+    : (note ?? (showCategory && name !== category.name ? category.name : null));
 
   return (
     <TouchableOpacity
@@ -36,7 +43,7 @@ export function ExpenseRow({ expense, showDay = false, showCategory = true }: Pr
       <CategoryIcon name={category.icon} size={38} />
       <View style={styles.info}>
         <ThemedText style={styles.title} numberOfLines={1}>
-          {title || category.name}
+          {name}
         </ThemedText>
         {detail && (
           <ThemedText style={[styles.detail, { color: theme.textSecondary }]} numberOfLines={1}>

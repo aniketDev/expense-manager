@@ -17,6 +17,7 @@ type GuestExpense = {
   category_id: string;
   amount: string;
   title: string | null;
+  merchant: string | null;
   expense_date: string;
   created_at: string;
 };
@@ -68,7 +69,7 @@ export async function moveGuestData(userId: string) {
       `SELECT id, name, icon, color, is_default FROM ${g.categories} ORDER BY sort_order, name`,
     );
     const expenses = await tx.getAll<GuestExpense>(
-      `SELECT id, category_id, amount, title, expense_date, created_at FROM ${g.expenses}`,
+      `SELECT id, category_id, amount, title, merchant, expense_date, created_at FROM ${g.expenses}`,
     );
     const budgets = await tx.getAll<GuestBudget>(
       `SELECT category_id, year, month, amount FROM ${g.budgets}`,
@@ -95,14 +96,16 @@ export async function moveGuestData(userId: string) {
     for (const expense of expenses) {
       await tx.execute(
         `INSERT INTO ${s.expenses}
-           (id, user_id, category_id, amount, title, expense_date, is_split, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+           (id, user_id, category_id, amount, title, merchant, expense_date, is_split, created_at,
+            updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
         [
           expense.id,
           userId,
           categoryIds.get(expense.category_id),
           expense.amount,
           expense.title,
+          expense.merchant,
           expense.expense_date,
           expense.created_at,
           now(),

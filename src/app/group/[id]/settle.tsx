@@ -120,7 +120,7 @@ function SettleForm({ group, userId, from, to, amount }: FormProps) {
       amountError={errors.amount?.message}
       date={date}
       onDateChange={(next) => setValue('date', next)}
-      isReady={!!payer && !!payee && payer !== payee}
+      missing={(!payer || !payee || payer === payee) && 'Choose two people'}
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
     >
