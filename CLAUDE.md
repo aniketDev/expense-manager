@@ -37,7 +37,7 @@ npm run phone:build                                # A new APK, needed when nati
 
 `.eas/workflows/update-phone.yml` does this on Expo's servers after a push or merge to `develop`: it runs the type check, lint and tests, then sends an update, or builds an APK if none has the same native code. `npm run phone:workflow` starts it by hand with the code in this folder. Pushes start it only while the GitHub repository is connected to the Expo project.
 
-Each build profile has its own channel, `preview` or `production`, so these never reach people on Google Play. An update only reaches builds with the same native fingerprint (`runtimeVersion` in `app.json`, exceptions in `fingerprint.config.js`): after changing native packages, `app.json`, `plugins/` or `modules/`, build again. Phones download an update when the app opens and use it from the next start.
+Each build profile has its own channel, `preview` or `production`, so these never reach people on Google Play. An update only reaches builds with the same native fingerprint (`runtimeVersion` in `app.json`, exceptions in `fingerprint.config.js`): after changing native packages, `app.json`, `plugins/` or `modules/`, build again. Phones download an update when the app opens, or when it is returned to after half an hour, and use it from the next start; `UpdateCard` on Home offers that restart. Import `expo-updates` only through `src/utils/app-updates.ts`. The last line of Profile (`src/utils/app-version.ts`) says when the code in use was made.
 
 `app.json` blocks the permissions for drawing over other apps and for shared storage, which libraries add but the app doesn't use, and turns off Android's backup: guests are told that nothing leaves their phone.
 

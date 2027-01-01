@@ -96,6 +96,7 @@ const ICONS = {
       <Path d="M11 18h2" />
     </>
   ),
+  refresh: <Path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4L19.5 9M19.5 4.5V9H15" />,
   search: (
     <>
       <Circle cx={10.5} cy={10.5} r={6.5} />

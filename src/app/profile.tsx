@@ -25,6 +25,7 @@ import { useBankMessages } from '@/hooks/use-bank-messages';
 import { usePersonalSync } from '@/hooks/use-personal-sync';
 import { useTheme } from '@/hooks/use-theme';
 import { powersync } from '@/powersync/database';
+import { describeAppVersion } from '@/utils/app-version';
 import { openPrivacyPolicy } from '@/utils/privacy-policy';
 import { supabase } from '@/utils/supabase';
 
@@ -196,6 +197,7 @@ export default function Profile() {
             </TouchableOpacity>
           )}
         </View>
+        <ThemedText style={styles.version}>{describeAppVersion()}</ThemedText>
       </ScrollView>
     </SafeAreaView>
   );
@@ -334,6 +336,13 @@ const createStyles = (theme: Theme) =>
     smallLinkLabel: {
       fontSize: 15,
       fontWeight: '600',
+      color: theme.textSecondary,
+    },
+    version: {
+      marginTop: -8,
+      fontSize: 14,
+      lineHeight: 20,
+      textAlign: 'center',
       color: theme.textSecondary,
     },
     choices: {
