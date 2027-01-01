@@ -72,7 +72,11 @@ export default function Profile() {
       );
       return;
     }
-    await signOut();
+    // Always asks, as the button is easy to touch while scrolling.
+    Alert.alert('Sign out?', 'Your expenses stay safe in your account.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Sign out', onPress: signOut },
+    ]);
   }
 
   async function signOut() {
