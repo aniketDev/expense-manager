@@ -24,6 +24,7 @@ import { useAuthContext } from '@/hooks/use-auth-context';
 import { usePersonalSync } from '@/hooks/use-personal-sync';
 import { useTheme } from '@/hooks/use-theme';
 import { powersync } from '@/powersync/database';
+import { openPrivacyPolicy } from '@/utils/privacy-policy';
 import { supabase } from '@/utils/supabase';
 
 export default function Profile() {
@@ -167,16 +168,25 @@ export default function Profile() {
             )}
           </TouchableOpacity>
         )}
-        {session && (
+        <View style={[styles.smallLinks, session && styles.belowSignOut]}>
           <TouchableOpacity
-            style={[styles.textButton, styles.deleteAccount]}
-            onPress={() => router.push('/delete-account')}
-            disabled={isSigningOut}
-            accessibilityRole="button"
+            style={styles.smallLink}
+            onPress={openPrivacyPolicy}
+            accessibilityRole="link"
           >
-            <ThemedText style={styles.deleteAccountLabel}>Delete account</ThemedText>
+            <ThemedText style={styles.smallLinkLabel}>Privacy policy</ThemedText>
           </TouchableOpacity>
-        )}
+          {session && (
+            <TouchableOpacity
+              style={styles.smallLink}
+              onPress={() => router.push('/delete-account')}
+              disabled={isSigningOut}
+              accessibilityRole="button"
+            >
+              <ThemedText style={styles.smallLinkLabel}>Delete account</ThemedText>
+            </TouchableOpacity>
+          )}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -298,10 +308,21 @@ const createStyles = (theme: Theme) =>
     signOut: {
       marginTop: 16,
     },
-    deleteAccount: {
+    smallLinks: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'center',
+      columnGap: 12,
+    },
+    belowSignOut: {
       marginTop: -8,
     },
-    deleteAccountLabel: {
+    smallLink: {
+      minHeight: 48,
+      justifyContent: 'center',
+      paddingHorizontal: 12,
+    },
+    smallLinkLabel: {
       fontSize: 15,
       fontWeight: '600',
       color: theme.textSecondary,
