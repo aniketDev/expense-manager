@@ -28,6 +28,15 @@ Expo SDK 58. Install native packages with `npx expo install`, not `npm install`,
 
 `eas.json` has two profiles, both with the `production` environment on Expo: `preview` makes an APK to install directly, `production` an app bundle for Google Play. Expo keeps the version code and raises it for each production build; the version people see is `version` in `app.json`. `.env` and `google-services.json` are git-ignored, so Expo's builds get them from its environment variables; `app.config.js` reads the file's path from `GOOGLE_SERVICES_JSON`. Update those variables when the local files change.
 
+Over-the-air updates (`expo-updates`) change the JavaScript and images of an installed app without a new build:
+
+```bash
+npm run phone:update -- --message "What changed"   # Sends the code in this folder to the `preview` APK
+npm run phone:build                                # A new APK, needed when native code changed
+```
+
+Each build profile has its own channel, `preview` or `production`, so these never reach people on Google Play. An update only reaches builds with the same native fingerprint (`runtimeVersion` in `app.json`, exceptions in `fingerprint.config.js`): after changing native packages, `app.json`, `plugins/` or `modules/`, build again. Phones download an update when the app opens and use it from the next start.
+
 `app.json` blocks the permissions for drawing over other apps and for shared storage, which libraries add but the app doesn't use, and turns off Android's backup: guests are told that nothing leaves their phone.
 
 ## Architecture
