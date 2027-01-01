@@ -63,6 +63,8 @@ src/app/
 
 Only files that are screens or layouts belong in `src/app/`. Shared UI goes in `src/components/`. The tab bar floats over the screens, so tab screens pad their content with `useTabBarSpace()`. Import navigation themes from `expo-router/react-navigation`, never `@react-navigation/*`.
 
+If a screen breaks while drawing, `ErrorScreen` takes its place and the rest keeps working: every navigator has `screenLayout={screenBoundary}` (`src/components/screen-boundary.tsx`), so give it to new ones too. `ErrorBoundary` in the root layout covers everything outside the screens. Errors in event handlers and promises don't reach either, so handle those where they happen.
+
 ### Authentication
 
 `AuthProvider` (`src/providers/auth-provider.tsx`) holds the live Supabase `Session` and an `isInitialized` flag; read them with `useAuthContext()`. This is the single source of truth.

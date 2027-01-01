@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router/js-tabs';
 
+import { screenBoundary } from '@/components/screen-boundary';
 import { TabBar } from '@/components/tab-bar';
 import { useToday } from '@/hooks/use-today';
 
@@ -13,6 +14,7 @@ export default function TabsLayout() {
       key={today}
       tabBar={(props) => <TabBar {...props} />}
       screenOptions={{ headerShown: false, animation: 'fade' }}
+      screenLayout={screenBoundary}
     >
       <Tabs.Screen name="(home)" />
       <Tabs.Screen name="expenses" />

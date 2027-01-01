@@ -4,7 +4,7 @@ import Svg, { Circle, ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
 import { Bird, Branch, Leaf, Nest, type BirdColors } from '@/components/budget-bird';
 import { useTheme } from '@/hooks/use-theme';
 
-export type Scene = 'nest' | 'coins' | 'ring' | 'flock' | 'house' | 'letter';
+export type Scene = 'nest' | 'coins' | 'ring' | 'flock' | 'house' | 'letter' | 'broken';
 
 const CORAL: BirdColors = { body: '#f5a3a0', wing: '#c25b62', belly: '#ffe0b8' };
 const GREEN: BirdColors = { body: '#9ed6a8', wing: '#4b9163', belly: '#fff0b8' };
@@ -110,6 +110,35 @@ const SCENES: Record<Scene, () => ReactNode> = {
         <Bird mood="happy" />
       </G>
     </>
+  ),
+  broken: () => (
+    <G transform="translate(12 0)">
+      <Path
+        d="M6 146c34 5 74 4 112-3"
+        fill="none"
+        stroke="#7a5a45"
+        strokeWidth={9}
+        strokeLinecap="round"
+      />
+      <Path d="M114 138l10 1-5 5 8 4-11 2z" fill="#7a5a45" />
+      <G transform="rotate(24 142 146)">
+        <Path
+          d="M146 146c26-3 52-4 80-3"
+          fill="none"
+          stroke="#7a5a45"
+          strokeWidth={9}
+          strokeLinecap="round"
+        />
+        <Path d="M150 141l-12-2 6 6-9 3 15 3z" fill="#7a5a45" />
+        <Leaf x={196} y={139} angle={0} color="#5fae74" />
+      </G>
+      <Leaf x={128} y={184} angle={18} color="#8fd19e" />
+      <Leaf x={22} y={153} angle={40} color="#5fae74" />
+      {/* It looks at the part that broke off. */}
+      <G transform="translate(128 54) scale(-1.6 1.6)">
+        <Bird mood="calm" />
+      </G>
+    </G>
   ),
 };
 
