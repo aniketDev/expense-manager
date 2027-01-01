@@ -1,9 +1,11 @@
-import { SplashScreen, Stack, useRouter } from 'expo-router';
+import { SplashScreen, Stack, useRouter, type ErrorBoundaryProps } from 'expo-router';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { useEffect, useRef } from 'react';
 import { ActivityIndicator, StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
 
+import { ErrorScreen } from '@/components/error-screen';
 import { OfflineNotice } from '@/components/offline-notice';
+import { screenBoundary } from '@/components/screen-boundary';
 import { ThemedText } from '@/components/themed-text';
 import { Welcome } from '@/components/welcome';
 import { useAppearance } from '@/hooks/use-appearance';
@@ -17,6 +19,11 @@ import { AuthProvider } from '@/providers/auth-provider';
 import { PowerSyncProvider } from '@/providers/powersync-provider';
 
 SplashScreen.preventAutoHideAsync();
+
+/** Expo Router shows this if something outside the screens breaks. */
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return <ErrorScreen subject="SpendNest" onRetry={retry} />;
+}
 
 /** Mounted only once the screens are, so that there is something to open. */
 function NotificationLinks() {
@@ -63,7 +70,7 @@ function RootNavigator() {
 
   return (
     <>
-      <Stack screenOptions={{ headerShown: false }}>
+      <Stack screenOptions={{ headerShown: false }} screenLayout={screenBoundary}>
         {/* Personal tracking works without an account, on data kept on the phone. */}
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="profile" />
