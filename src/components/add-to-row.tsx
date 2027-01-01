@@ -27,6 +27,8 @@ export type ExpenseDraft = {
   date: Date;
   /** Each place has its own categories, so the choice is carried over by name. */
   category?: Pick<Category, 'name' | 'icon'>;
+  /** Filled in by the app, so that closing the form unchanged loses nothing. */
+  isSuggested?: boolean;
 };
 
 /** Where a new expense goes. */

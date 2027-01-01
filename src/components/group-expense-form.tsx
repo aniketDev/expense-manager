@@ -22,6 +22,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Avatar } from '@/components/ui/Avatar';
 import { Chip } from '@/components/ui/Chip';
 import { Fonts, type Theme } from '@/constants/theme';
+import type { AddedExpense } from '@/hooks/use-bank-messages';
 import { useConfirmDiscard } from '@/hooks/use-confirm-discard';
 import { useGroupCategories } from '@/hooks/use-group-categories';
 import type { GroupExpense } from '@/hooks/use-group-expenses';
@@ -213,12 +214,23 @@ type Props = {
   addTo?: AddTo;
   /** What was filled in before switching here from another place. Only read on the first render. */
   draft?: ExpenseDraft;
+  /** Called once a new expense is saved. */
+  onAdded?: (expense: AddedExpense) => void;
   /** Shows a delete button in the header. Call `close` once the expense is deleted. */
   onDelete?: (close: () => void) => void;
 };
 
 /** Full-screen form for adding or editing a group expense and how it is split. Closes itself after saving. */
-export function GroupExpenseForm({ title, group, userId, expense, addTo, draft, onDelete }: Props) {
+export function GroupExpenseForm({
+  title,
+  group,
+  userId,
+  expense,
+  addTo,
+  draft,
+  onAdded,
+  onDelete,
+}: Props) {
   const theme = useTheme();
   const styles = createStyles(theme);
   const router = useRouter();
@@ -314,7 +326,7 @@ export function GroupExpenseForm({ title, group, userId, expense, addTo, draft, 
       setError('root.split', { type: result.isSum ? 'sum' : 'split', message: result.error });
       return;
     }
-    const { error } = await supabase.rpc('save_group_expense', {
+    const { data: savedId, error } = await supabase.rpc('save_group_expense', {
       // The generated type says string, but the function creates an expense when given null.
       p_id: (expense?.id ?? null) as string,
       p_group_id: group.id,
@@ -333,6 +345,7 @@ export function GroupExpenseForm({ title, group, userId, expense, addTo, draft, 
       return;
     }
     if (!expense) {
+      onAdded?.({ id: savedId, amount: parseAmount(values.amount), groupId: group.id });
       skipReminderToday();
       // Not awaited: the form closes while the check runs.
       warnIfGroupOverBudget(group, {

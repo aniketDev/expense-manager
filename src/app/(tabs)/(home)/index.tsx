@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BankMessagesCard } from '@/components/bank-messages-card';
 import { BudgetCard } from '@/components/budget-card';
 import { CopyBudgets } from '@/components/copy-budgets';
 import { DailySpendingChart } from '@/components/daily-spending-chart';
@@ -92,6 +93,7 @@ export default function Dashboard() {
           <DailySpendingChart expenses={expenses} />
         </BudgetCard>
         <CopyBudgets month={month} budgets={budgets} onCopied={reloadBudgets} />
+        <BankMessagesCard />
 
         {session && <HomeGroups groups={groups} error={groupsError} reload={reloadGroups} />}
 

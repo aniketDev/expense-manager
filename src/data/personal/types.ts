@@ -95,7 +95,8 @@ export type PersonalStore = {
   /** Every merchant used, latest first. */
   knownMerchants(): Promise<Result<KnownMerchant[]>>;
   getExpense(id: string): Promise<Result<ExpenseFields | null>>;
-  addExpense(fields: ExpenseFields): Promise<Done>;
+  /** Gives the new expense's ID. */
+  addExpense(fields: ExpenseFields): Promise<Result<string>>;
   /** Fails with `NOT_FOUND` if it was deleted. */
   updateExpense(id: string, fields: ExpenseFields): Promise<Done>;
   deleteExpense(id: string): Promise<Done>;

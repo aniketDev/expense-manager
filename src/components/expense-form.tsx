@@ -67,7 +67,7 @@ export function ExpenseForm({ title, initialValues, addTo, draft, onSave, onDele
     name: ['amount', 'title', 'merchant', 'date', 'categoryId'],
   });
   const close = useConfirmDiscard(
-    initialValues ? isDirty : !!(amount || note.trim() || merchant.trim()),
+    initialValues || draft?.isSuggested ? isDirty : !!(amount || note.trim() || merchant.trim()),
     initialValues ? 'Discard changes?' : 'Discard this expense?',
   );
 

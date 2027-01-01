@@ -10,6 +10,7 @@ import { MerchantNoteFields } from '@/components/merchant-note-fields';
 import { ModalLoadState } from '@/components/modal-load-state';
 import { ThemedText } from '@/components/themed-text';
 import { useAuthContext } from '@/hooks/use-auth-context';
+import type { AddedExpense } from '@/hooks/use-bank-messages';
 import { useConfirmDiscard } from '@/hooks/use-confirm-discard';
 import { useGroups } from '@/hooks/use-groups';
 import { usePersonalStore } from '@/hooks/use-personal-store';
@@ -24,15 +25,18 @@ type Props = {
    * leaving the choice to them when they have several.
    */
   start: string;
+  /** What to fill in at first. Only read on the first render. */
+  initialDraft?: ExpenseDraft;
+  onAdded?: (expense: AddedExpense) => void;
 };
 
 /** The form for a new expense, personal or in one of the user's groups. */
-export function AddExpense({ start }: Props) {
+export function AddExpense({ start, initialDraft, onAdded }: Props) {
   const store = usePersonalStore();
   const { session } = useAuthContext();
   const { groups, error, reload } = useGroups();
   const [chosen, setChosen] = useState<string | null>(null);
-  const [draft, setDraft] = useState<ExpenseDraft>();
+  const [draft, setDraft] = useState(initialDraft);
   // Decided once, so that groups loading again can't move an expense being typed.
   const [first, setFirst] = useState(start === 'groups' ? null : start);
 
@@ -68,6 +72,7 @@ export function AddExpense({ start }: Props) {
           const result = await store.addExpense(fields);
           // Not awaited: the form closes while the check runs.
           if (!result.error) {
+            onAdded?.({ id: result.data, amount: fields.amount, groupId: null });
             warnIfOverBudget(store, fields);
           }
           return result;
@@ -97,6 +102,7 @@ export function AddExpense({ start }: Props) {
       userId={session.user.id}
       addTo={addTo}
       draft={draft}
+      onAdded={onAdded}
     />
   );
 }
