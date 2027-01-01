@@ -1,0 +1,66 @@
+# Keeps the app on Aniket's own phone up to date. If the native code is the same as in an APK that
+# was built before, it sends an over-the-air update; otherwise it builds a new APK to install.
+# Uses the `preview` channel, so it never reaches people on Google Play.
+name: Update my phone
+
+on:
+  push:
+    # Only develop, so that the phone gets code that was tested and merged.
+    branches: ['develop']
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!**/*.md'
+  # Also by hand: npm run phone:workflow
+  workflow_dispatch: {}
+
+# A newer run waits for the one before it, so that the newest code is always sent last.
+concurrency:
+  group: update-phone
+
+jobs:
+  check:
+    name: Check the code
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_node_modules
+      - name: Types
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Tests
+        run: npm test
+
+  fingerprint:
+    name: Fingerprint of the native code
+    type: fingerprint
+    environment: production
+
+  find_apk:
+    name: Look for an APK with the same native code
+    needs: [fingerprint]
+    type: get-build
+    params:
+      platform: android
+      profile: preview
+      fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  send_update:
+    name: Send an update
+    needs: [check, find_apk]
+    if: ${{ needs.find_apk.outputs.build_id }}
+    type: update
+    environment: production
+    params:
+      platform: android
+      channel: preview
+
+  build_apk:
+    name: Build a new APK
+    needs: [check, find_apk]
+    if: ${{ !needs.find_apk.outputs.build_id }}
+    type: build
+    params:
+      platform: android
+      profile: preview

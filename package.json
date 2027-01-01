@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --no-warnings --test 'src/**/*.test.ts'",
     "phone:update": "npx eas-cli@latest update --channel preview --environment production --platform android",
-    "phone:build": "npx eas-cli@latest build --platform android --profile preview"
+    "phone:build": "npx eas-cli@latest build --platform android --profile preview",
+    "phone:workflow": "npx eas-cli@latest workflow:run .eas/workflows/update-phone.yml"
   },
   "dependencies": {
     "@expo-google-fonts/baloo-2": "^0.4.2",
