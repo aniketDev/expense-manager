@@ -131,6 +131,10 @@ Monetary amounts use `numeric(12,2)`. Timestamps use `timestamptz`.
 
 Group notifications are decided in the database: triggers on expenses, shares, payments and members write the message, and `private.notify` skips whoever made the change, turned that kind off or muted the group, then sends it through Expo's push service with `pg_net`. The triggers swallow their own errors, so a failed notification never stops a save. Phones are in `private.push_tokens`, which only `register_push_token()` and `remove_push_token()` change; `src/utils/push.ts` calls them as people sign in and out. It needs the Expo project ID in `app.json` (`extra.eas.projectId`) and does nothing without it. Android also needs `google-services.json` from the Firebase console in the project folder (git-ignored; prebuild fails without it). `NotificationAsk` offers notifications once, after creating or joining a group.
 
+### Web pages
+
+`docs/` has the privacy policy and the page about deleting an account, plain HTML that GitHub Pages serves from `develop` at https://aniketdev.github.io/expense-manager/. Google Play links to both, so don't move them. Update the privacy policy, and its date, whenever the app stores something new, sends data to another company, or changes what deleting an account does.
+
 ### Path Aliases
 
 `@/*` → `src/*` and `@/assets/*` → `assets/*` (configured in `tsconfig.json`). Use these everywhere — no relative `../` imports across feature boundaries.
