@@ -23,6 +23,12 @@ Expo SDK 58. Install native packages with `npx expo install`, not `npm install`,
 
 No test suite is configured yet.
 
+### Release builds
+
+`eas.json` has two profiles, both with the `production` environment on Expo: `preview` makes an APK to install directly, `production` an app bundle for Google Play. Expo keeps the version code and raises it for each production build; the version people see is `version` in `app.json`. `.env` and `google-services.json` are git-ignored, so Expo's builds get them from its environment variables; `app.config.js` reads the file's path from `GOOGLE_SERVICES_JSON`. Update those variables when the local files change.
+
+`app.json` blocks the permissions for drawing over other apps and for shared storage, which libraries add but the app doesn't use, and turns off Android's backup: guests are told that nothing leaves their phone.
+
 ## Architecture
 
 ### Routing (Expo Router, file-based)
@@ -69,13 +75,13 @@ Deleting an account (`delete-account.tsx`) is done by the database, in one step:
 
 ### State
 
-There is no global store. Screens load data through hooks in `src/hooks/` that reload on focus (`useLoadOnFocus`).
+There is no global store. Screens load data through hooks in `src/hooks/` that reload on focus (`useLoadOnFocus`). The tabs start again when the day changes (`useToday`), as the React Compiler would otherwise keep yesterday's date on screen.
 
 Personal data (expenses, categories, budgets) is device-first, through PowerSync (`src/powersync/`). Screens use a `PersonalStore` (`src/data/personal/store.ts`), got with `usePersonalStore()`, which reads and writes the phone's PowerSync database for everyone: a guest's rows in the local-only `local_` tables, which never sync, and a signed-in user's rows in the synced tables, which upload to Supabase through `supabase-uploader.ts` when online and download changes from other devices. Never query these tables directly from a screen; add a store method. The phone's tables have no database rules, so the store checks the ones Supabase enforces (unique category names, one budget per category and month, no deleting a category with expenses). Amounts are text with two decimals, as Postgres sends `numeric`. List hooks reload on `useReloadOnPersonalChange` as well as on focus. A guest's data must never be sent to Supabase until they sign in.
 
 PowerSync Cloud syncs only `expenses`, `categories` and `budgets` (publication `powersync`; sync stream: rows where `user_id` is the signed-in user). A new synced column needs adding to `src/powersync/schema.ts`, the sync config and the publication. The app syncs over a WebSocket, because PowerSync's HTTP stream doesn't arrive on Android. Needs `EXPO_PUBLIC_POWERSYNC_URL`.
 
-Group data needs an account and uses Supabase directly (online only, with Realtime). The one exception is the groups list: `src/utils/saved-groups.ts` keeps its last copy on the phone, without other people's emails, so Home doesn't jump while it loads and lists still show offline. Signing out deletes it.
+Group data needs an account and uses Supabase directly (online only, with Realtime). Supabase returns at most 1,000 rows for a request, without an error, so load anything that is added up with `loadAll()` (`src/utils/load-all.ts`). The one exception is the groups list: `src/utils/saved-groups.ts` keeps its last copy on the phone, without other people's emails, so Home doesn't jump while it loads and lists still show offline. Signing out deletes it.
 
 ### Theming
 
@@ -124,6 +130,10 @@ Monetary amounts use `numeric(12,2)`. Timestamps use `timestamptz`.
 `expo-notifications`, set up as a plugin in `app.json`; changing its options needs a native rebuild. Settings are in `src/app/notifications.tsx`, opened from Profile. The daily reminder (`src/utils/reminder.ts`) is planned by the phone itself, so it works for guests and offline: one notification a day for the next 30 days, planned again each time the app opens. Call `skipReminderToday()` after adding any expense. Without the exact alarm permission, Android may deliver it up to an hour late. A notification opens the path in its `data.url` (`src/hooks/use-notification-links.ts`). Never commit Firebase's private key (`*firebase-adminsdk*.json`).
 
 Group notifications are decided in the database: triggers on expenses, shares, payments and members write the message, and `private.notify` skips whoever made the change, turned that kind off or muted the group, then sends it through Expo's push service with `pg_net`. The triggers swallow their own errors, so a failed notification never stops a save. Phones are in `private.push_tokens`, which only `register_push_token()` and `remove_push_token()` change; `src/utils/push.ts` calls them as people sign in and out. It needs the Expo project ID in `app.json` (`extra.eas.projectId`) and does nothing without it. Android also needs `google-services.json` from the Firebase console in the project folder (git-ignored; prebuild fails without it). `NotificationAsk` offers notifications once, after creating or joining a group.
+
+### Web pages
+
+`docs/` has the privacy policy and the page about deleting an account, plain HTML that GitHub Pages serves from `develop` at https://aniketdev.github.io/expense-manager/. Google Play links to both, so don't move them. Update the privacy policy, and its date, whenever the app stores something new, sends data to another company, or changes what deleting an account does.
 
 ### Path Aliases
 
