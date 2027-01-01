@@ -11,6 +11,7 @@ import { HomeGroups } from '@/components/home-groups';
 import { useTabBarSpace } from '@/components/tab-bar';
 import { ThemedText } from '@/components/themed-text';
 import { TopCategories } from '@/components/top-categories';
+import { UpdateCard } from '@/components/update-card';
 import { BirdAvatar } from '@/components/ui/BirdAvatar';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Fonts, type Theme } from '@/constants/theme';
@@ -93,6 +94,7 @@ export default function Dashboard() {
           <DailySpendingChart expenses={expenses} />
         </BudgetCard>
         <CopyBudgets month={month} budgets={budgets} onCopied={reloadBudgets} />
+        <UpdateCard />
         <BankMessagesCard />
 
         {session && <HomeGroups groups={groups} error={groupsError} reload={reloadGroups} />}
