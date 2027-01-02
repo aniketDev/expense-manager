@@ -11,10 +11,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Line } from 'react-native-svg';
 
+import { PERSONAL } from '@/components/add-to-row';
 import { CategoryDonut } from '@/components/category-donut';
 import { CategoryIcon } from '@/components/category-icon';
 import { Icon } from '@/components/icon';
 import { hasBudgetLine, MonthlyTrendChart } from '@/components/monthly-trend-chart';
+import { ALL } from '@/components/place-switcher';
 import { useTabBarSpace } from '@/components/tab-bar';
 import { ThemedText } from '@/components/themed-text';
 import { Avatar } from '@/components/ui/Avatar';
@@ -25,6 +27,7 @@ import { getIconColor } from '@/constants/category-colors';
 import { Fonts, type Theme } from '@/constants/theme';
 import { useBudgets } from '@/hooks/use-budgets';
 import type { GroupMember } from '@/hooks/use-groups';
+import { useIsOffline } from '@/hooks/use-is-offline';
 import { useSpendingHistory } from '@/hooks/use-spending-history';
 import { useTheme } from '@/hooks/use-theme';
 import { describeBudget } from '@/utils/budget';
@@ -36,6 +39,7 @@ import {
   formatShare,
   merchantBreakdown,
   paidByBreakdown,
+  placeBreakdown,
   totalsByMonth,
 } from '@/utils/insights';
 
@@ -59,10 +63,27 @@ type Props = {
    * are its monthly budgets, if it has them.
    */
   group?: { id: string; members: GroupMember[]; userId: string; budgets?: Budgets };
+  /**
+   * Shows everything the user spent, personal and their shares in groups. Each row says where it
+   * belongs, and there is no budget, as none covers both.
+   */
+  isAll?: boolean;
+  /** Above the month's total, such as for choosing whose spending to show. */
+  header?: ReactNode;
+  /** Opens one place's spending, from the list of them in everything the user spent. */
+  onOpenPlace?: (place: string) => void;
 };
 
 /** A month's spending: where it went, how it compares and its trend. */
-export function SpendingInsights({ title, isTab = false, totalLabel, group }: Props) {
+export function SpendingInsights({
+  title,
+  isTab = false,
+  totalLabel,
+  group,
+  isAll = false,
+  header,
+  onOpenPlace,
+}: Props) {
   const theme = useTheme();
   const styles = createStyles(theme);
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
@@ -74,7 +95,17 @@ export function SpendingInsights({ title, isTab = false, totalLabel, group }: Pr
   const [showsOthers, setShowsOthers] = useState(false);
   const [showsMerchants, setShowsMerchants] = useState(false);
   // One extra month, so that the first month in the chart can be compared too.
-  const { entries, error, reload } = useSpendingHistory(chartEnd, TREND_MONTHS + 1, group?.id);
+  const { entries, error, reload } = useSpendingHistory(
+    chartEnd,
+    TREND_MONTHS + 1,
+    isAll ? ALL : (group?.id ?? PERSONAL),
+  );
+  const isOffline = useIsOffline();
+  // Offline is said at once, as a request can take long to give up.
+  const problem =
+    isOffline && (isAll || group) && (!entries || error)
+      ? 'You are offline. Spending in groups needs a connection.'
+      : error && `Could not load ${group ? 'the spending' : 'your spending'}. ${error}`;
   const { budgets: personalBudgets } = useBudgets(month);
 
   function changeMonth(next: string) {
@@ -87,6 +118,7 @@ export function SpendingInsights({ title, isTab = false, totalLabel, group }: Pr
   const index = totals.findIndex((row) => row.month === month);
   const total = totals[index]?.total ?? 0;
   const categories = entries ? categoryBreakdown(entries, month) : [];
+  const places = entries ? placeBreakdown(entries, month) : [];
   const payers = group && entries ? paidByBreakdown(entries, month) : [];
 
   // One leftover category gets its own slice, rather than being "1 other".
@@ -114,9 +146,17 @@ export function SpendingInsights({ title, isTab = false, totalLabel, group }: Pr
 
   const personalLimit = (categoryId: string | null) =>
     personalBudgets?.find((budget) => budget.category_id === categoryId)?.amount;
-  const overallBudget = group ? (group.budgets?.overall ?? undefined) : personalLimit(null);
+  const overallBudget = isAll
+    ? undefined
+    : group
+      ? (group.budgets?.overall ?? undefined)
+      : personalLimit(null);
   const budgetFor = (categoryId: string) =>
-    group ? group.budgets?.byCategory.get(categoryId) : personalLimit(categoryId);
+    isAll
+      ? undefined
+      : group
+        ? group.budgets?.byCategory.get(categoryId)
+        : personalLimit(categoryId);
 
   const memberOf = (memberId: string) => group?.members.find(({ id }) => id === memberId);
   const nameOf = (memberId: string) => {
@@ -124,27 +164,43 @@ export function SpendingInsights({ title, isTab = false, totalLabel, group }: Pr
     return member?.user_id === group?.userId ? 'You' : (member?.display_name ?? 'Former member');
   };
 
-  function openCategory(category: string) {
+  type Place = (typeof categories)[number]['place'];
+  /** The group a row belongs to, and whether its page should count only the user's shares. */
+  function groupParams(place: Place) {
+    if (place) return place.id === PERSONAL ? null : { id: place.id, mine: 'true' };
+    return group ? { id: group.id } : null;
+  }
+
+  function openCategory(category: string, place: Place) {
     const params = { category, month };
+    const inGroup = groupParams(place);
     router.push(
-      group
-        ? { pathname: '/group/[id]/category-expenses', params: { id: group.id, ...params } }
+      inGroup
+        ? { pathname: '/group/[id]/category-expenses', params: { ...inGroup, ...params } }
         : { pathname: '/personal/category-expenses', params },
     );
   }
 
-  const renderMerchant = ({ key, name, category, count, total }: (typeof merchants)[number]) => (
+  const renderMerchant = ({
+    key,
+    name,
+    category,
+    place,
+    count,
+    total,
+  }: (typeof merchants)[number]) => (
     <Row
       key={key}
       icon={<CategoryIcon name={category.icon} size={36} />}
       name={name}
-      detail={`${count} ${count === 1 ? 'expense' : 'expenses'}`}
+      detail={`${place ? `${place.name} · ` : ''}${count} ${count === 1 ? 'expense' : 'expenses'}`}
       amount={total}
       onPress={() => {
         const params = { merchant: name, icon: category.icon, month };
+        const inGroup = groupParams(place);
         router.push(
-          group
-            ? { pathname: '/group/[id]/merchant-expenses', params: { id: group.id, ...params } }
+          inGroup
+            ? { pathname: '/group/[id]/merchant-expenses', params: { ...inGroup, ...params } }
             : { pathname: '/personal/merchant-expenses', params },
         );
       }}
@@ -152,18 +208,23 @@ export function SpendingInsights({ title, isTab = false, totalLabel, group }: Pr
     />
   );
 
-  const renderCategory = ({ category, total: spent, share }: (typeof categories)[number]) => {
+  const renderCategory = ({
+    category,
+    place,
+    total: spent,
+    share,
+  }: (typeof categories)[number]) => {
     const budget = budgetFor(category.id);
     return (
       <Row
         key={category.id}
         icon={<CategoryIcon name={category.icon} size={36} />}
         name={category.name}
-        detail={budget ? describeBudget(spent, budget) : undefined}
+        detail={place ? place.name : budget ? describeBudget(spent, budget) : undefined}
         isWarning={!!budget && spent > budget}
         share={share}
         amount={spent}
-        onPress={() => openCategory(category.id)}
+        onPress={() => openCategory(category.id, place)}
         hint="Shows the expenses"
       />
     );
@@ -184,12 +245,11 @@ export function SpendingInsights({ title, isTab = false, totalLabel, group }: Pr
         showsVerticalScrollIndicator={false}
       >
         {!isTab && <MonthSwitcher month={month} onChange={changeMonth} />}
+        {header}
 
-        {error && (
+        {problem && (
           <View style={styles.error}>
-            <ThemedText style={styles.errorText}>
-              Could not load {group ? 'the spending' : 'your spending'}. {error}
-            </ThemedText>
+            <ThemedText style={styles.errorText}>{problem}</ThemedText>
             <TouchableOpacity onPress={reload} accessibilityRole="button">
               <ThemedText style={styles.retry}>Try again</ThemedText>
             </TouchableOpacity>
@@ -197,11 +257,11 @@ export function SpendingInsights({ title, isTab = false, totalLabel, group }: Pr
         )}
 
         {!entries ? (
-          !error && <ActivityIndicator color={theme.accent} style={styles.loading} />
+          !problem && <ActivityIndicator color={theme.accent} style={styles.loading} />
         ) : (
           <>
             <CategoryDonut
-              key={month}
+              key={`${isAll ? ALL : group?.id} ${month}`}
               slices={slices}
               label={totalLabel ?? (month === getCurrentMonth() ? 'Spent so far' : 'Spent')}
               total={total}
@@ -271,6 +331,32 @@ export function SpendingInsights({ title, isTab = false, totalLabel, group }: Pr
                   Past months are compared with the current budgets.
                 </ThemedText>
               )}
+
+            {places.length > 0 && (
+              <View>
+                <SectionHeader title="Personal and groups" />
+                {places.map(({ id, name, total: spent, share }) => (
+                  <Row
+                    key={id}
+                    icon={
+                      <View style={styles.placeIcon}>
+                        <Icon
+                          name={id === PERSONAL ? 'person' : 'groups'}
+                          size={20}
+                          color={theme.onSecondaryContainer}
+                        />
+                      </View>
+                    }
+                    name={name}
+                    detail={id === PERSONAL ? undefined : 'Your share'}
+                    share={share}
+                    amount={spent}
+                    onPress={onOpenPlace && (() => onOpenPlace(id))}
+                    hint="Shows only this spending"
+                  />
+                ))}
+              </View>
+            )}
 
             {merchants.length > 0 && (
               <View>
@@ -402,6 +488,14 @@ const createStyles = (theme: Theme) =>
       paddingVertical: 6,
       borderTopWidth: 1,
       borderTopColor: theme.surfaceContainerHigh,
+    },
+    placeIcon: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: theme.secondaryContainer,
     },
     info: {
       flex: 1,

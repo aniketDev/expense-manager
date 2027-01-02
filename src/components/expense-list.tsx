@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { SectionList, StyleSheet, View, type SectionListProps } from 'react-native';
 
 import { ExpenseRow } from '@/components/expense-row';
@@ -10,9 +11,11 @@ import { fromPaise, toPaise } from '@/utils/split';
 
 type Section<T> = { day: string; data: T[] };
 
-type Props = Omit<SectionListProps<Expense, Section<Expense>>, 'sections' | 'renderItem'> & {
+type Props<T extends Expense> = Omit<SectionListProps<T, Section<T>>, 'sections' | 'renderItem'> & {
   /** Sorted by date. */
-  expenses: Expense[];
+  expenses: T[];
+  /** Leave out for personal expenses. */
+  renderExpense?: (expense: T) => ReactElement;
   /** Adds up days with several expenses. Only for lists that hold every expense of a day. */
   showDayTotals?: boolean;
 };
@@ -29,14 +32,19 @@ export function groupByDay<T extends { expense_date: string }>(expenses: T[]) {
 }
 
 /** Expenses grouped under day headings. Takes any other `SectionList` prop. */
-export function ExpenseList({ expenses, showDayTotals = false, ...props }: Props) {
+export function ExpenseList<T extends Expense>({
+  expenses,
+  renderExpense = (expense) => <ExpenseRow expense={expense} />,
+  showDayTotals = false,
+  ...props
+}: Props<T>) {
   const theme = useTheme();
 
   return (
     <SectionList
       sections={groupByDay(expenses)}
       keyExtractor={(expense) => expense.id}
-      renderItem={({ item }) => <ExpenseRow expense={item} />}
+      renderItem={({ item }) => renderExpense(item)}
       renderSectionHeader={({ section }) => (
         <View style={styles.day}>
           <ThemedText style={[styles.dayText, { color: theme.textSecondary }]}>

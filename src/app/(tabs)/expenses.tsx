@@ -10,16 +10,22 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ExpenseList } from '@/components/expense-list';
+import { ExpenseRow } from '@/components/expense-row';
+import { GroupExpenseRow } from '@/components/group-expense-row';
 import { PersonalSummaryCard } from '@/components/personal-summary-card';
+import { ALL, PlaceSwitcher } from '@/components/place-switcher';
+import { ShareRow } from '@/components/share-row';
 import { useTabBarSpace } from '@/components/tab-bar';
 import { ThemedText } from '@/components/themed-text';
 import { LinkRows } from '@/components/ui/LinkRows';
 import { MonthSwitcher } from '@/components/ui/MonthSwitcher';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import type { Theme } from '@/constants/theme';
+import { useAuthContext } from '@/hooks/use-auth-context';
 import { useBudgets } from '@/hooks/use-budgets';
-import { useGroups } from '@/hooks/use-groups';
-import { useMonthlyExpenses } from '@/hooks/use-monthly-expenses';
+import { useIsOffline } from '@/hooks/use-is-offline';
+import { useMonthSpending, type ListedExpense } from '@/hooks/use-month-spending';
+import { usePlace } from '@/hooks/use-place';
 import { useTheme } from '@/hooks/use-theme';
 import { formatMonth, getCurrentMonth } from '@/utils/date';
 
@@ -36,12 +42,44 @@ function MonthExpenses() {
   const router = useRouter();
   const tabBarSpace = useTabBarSpace();
   const [month, setMonth] = useState(getCurrentMonth);
-  const { expenses, total, error, reload } = useMonthlyExpenses(month);
+  const { place, setPlace, group, groups } = usePlace();
+  const userId = useAuthContext().session?.user.id;
+  const isOffline = useIsOffline();
+  const { expenses, total, error, reload } = useMonthSpending(month, place);
   const { budgets } = useBudgets(month);
-  // Group expenses are never listed here, which only needs saying to people in groups.
-  const { groups } = useGroups();
+  const isAll = place === ALL;
+  const isPersonal = !isAll && !group;
   const isCurrentMonth = month === getCurrentMonth();
   const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const title = isAll
+    ? 'All your spending'
+    : group
+      ? `${group.name} spending`
+      : groups.length > 0
+        ? 'Personal spending'
+        : 'Spent';
+  // No budget covers both personal and group spending. A group keeps only its current budgets, and
+  // one for a whole trip doesn't fit a month.
+  const budget = isPersonal
+    ? budgets?.find(({ category_id }) => !category_id)?.amount
+    : group?.budget_period === 'monthly' && isCurrentMonth
+      ? (group.budget_amount ?? undefined)
+      : undefined;
+
+  // Offline is said at once, as a request can take long to give up.
+  const problem =
+    isOffline && !isPersonal && (!expenses || error)
+      ? 'You are offline. Group expenses need a connection.'
+      : error && `Could not load the latest expenses. ${error}`;
+
+  function renderExpense(expense: ListedExpense) {
+    if (expense.share) return <ShareRow share={expense.share} />;
+    if (expense.groupExpense && group) {
+      return <GroupExpenseRow expense={expense.groupExpense} group={group} userId={userId} />;
+    }
+    return <ExpenseRow expense={expense} place={isAll ? 'Personal' : undefined} />;
+  }
 
   async function handleRefresh() {
     setIsRefreshing(true);
@@ -54,13 +92,15 @@ function MonthExpenses() {
       <ScreenHeader
         title="Expenses"
         isTab
-        rightIcon="search"
+        // It looks through personal expenses only.
+        rightIcon={isPersonal ? 'search' : undefined}
         rightLabel="Search expenses"
         onRightPress={() => router.push('/personal/search')}
       />
 
       <ExpenseList
         expenses={expenses ?? []}
+        renderExpense={renderExpense}
         showDayTotals
         contentContainerStyle={[styles.content, { paddingBottom: tabBarSpace }]}
         refreshControl={
@@ -73,32 +113,52 @@ function MonthExpenses() {
         ListHeaderComponent={
           <View style={styles.header}>
             <MonthSwitcher month={month} onChange={setMonth} />
+            {groups.length > 0 && (
+              <PlaceSwitcher groups={groups} value={place} onChange={setPlace} />
+            )}
             <PersonalSummaryCard
-              title={`${groups?.length ? 'Personal spending' : 'Spent'} ${isCurrentMonth ? 'this month' : `in ${formatMonth(month)}`}`}
-              budget={budgets?.find(({ category_id }) => !category_id)?.amount}
+              title={`${title} ${isCurrentMonth ? 'this month' : `in ${formatMonth(month)}`}`}
+              budget={budget}
               expenses={expenses}
               total={total}
-              error={error}
+              error={problem}
             />
-            <LinkRows
-              links={[
-                {
-                  icon: 'wallet',
-                  label: 'Budgets',
-                  onPress: () => router.push({ pathname: '/personal/budgets', params: { month } }),
-                },
-                {
-                  icon: 'categories',
-                  label: 'Categories',
-                  onPress: () => router.push('/personal/categories'),
-                },
-              ]}
-            />
-            {error && (
+            {isPersonal && (
+              <LinkRows
+                links={[
+                  {
+                    icon: 'wallet',
+                    label: 'Budgets',
+                    onPress: () =>
+                      router.push({ pathname: '/personal/budgets', params: { month } }),
+                  },
+                  {
+                    icon: 'categories',
+                    label: 'Categories',
+                    onPress: () => router.push('/personal/categories'),
+                  },
+                ]}
+              />
+            )}
+            {group && (
+              <LinkRows
+                links={[
+                  {
+                    icon: 'groups',
+                    label: 'Open group',
+                    onPress: () => router.push(`/group/${group.id}`),
+                  },
+                  {
+                    icon: 'categories',
+                    label: 'Categories',
+                    onPress: () => router.push(`/group/${group.id}/categories`),
+                  },
+                ]}
+              />
+            )}
+            {problem && (
               <View style={styles.error}>
-                <ThemedText style={styles.errorText}>
-                  Could not load the latest expenses. {error}
-                </ThemedText>
+                <ThemedText style={styles.errorText}>{problem}</ThemedText>
                 <TouchableOpacity onPress={reload} accessibilityRole="button">
                   <ThemedText style={styles.retry}>Try again</ThemedText>
                 </TouchableOpacity>
@@ -116,7 +176,7 @@ function MonthExpenses() {
                 <ThemedText style={styles.emptyText}>Tap + to add one.</ThemedText>
               )}
             </View>
-          ) : error ? undefined : (
+          ) : problem ? undefined : (
             <ActivityIndicator color={theme.accent} style={styles.empty} />
           )
         }
