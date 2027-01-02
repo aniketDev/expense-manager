@@ -13,6 +13,8 @@ import type { ExpenseFields } from '@/data/personal/types';
 import { useCategories } from '@/hooks/use-categories';
 import { useConfirmDiscard } from '@/hooks/use-confirm-discard';
 import { useKnownMerchants } from '@/hooks/use-known-merchants';
+import { useRecentExpenses } from '@/hooks/use-recent-expenses';
+import type { RepeatLater } from '@/hooks/use-repeat-later';
 import { amountSchema, parseAmount } from '@/utils/amount';
 import { toDateString } from '@/utils/date';
 import { showDialog } from '@/utils/dialog';
@@ -28,7 +30,7 @@ const expenseSchema = z.object({
 });
 
 /** Height of the row for repeating it, with the space above. */
-const REPEAT_ROW_HEIGHT = 70;
+export const REPEAT_ROW_HEIGHT = 70;
 
 type FormValues = z.infer<typeof expenseSchema>;
 
@@ -44,7 +46,7 @@ type Props = {
   onConfirm?: () => Promise<boolean>;
   onSave: (fields: ExpenseFields) => PromiseLike<{ error: { message: string } | null }>;
   /** Shows a row for planning the same payment again. */
-  onRepeatLater?: () => void;
+  repeatLater?: RepeatLater;
   /** Shows a delete button in the header. Call `close` once the expense is deleted. */
   onDelete?: (close: () => void) => void;
 };
@@ -57,13 +59,14 @@ export function ExpenseForm({
   draft,
   onConfirm,
   onSave,
-  onRepeatLater,
+  repeatLater,
   onDelete,
 }: Props) {
   const isMoving = isMove(addTo);
   const router = useRouter();
   const { categories, error: categoriesError, reload } = useCategories(true);
   const merchants = useKnownMerchants();
+  const recent = useRecentExpenses(!initialValues && !isMoving);
   const {
     control,
     handleSubmit,
@@ -146,6 +149,7 @@ export function ExpenseForm({
         }
       }
       categoryIcon={category?.icon}
+      recent={recent}
       onRepeat={
         initialValues || isMoving
           ? undefined
@@ -155,7 +159,7 @@ export function ExpenseForm({
               setValue('categoryId', category.id, { shouldValidate: isSubmitted });
             }
       }
-      extraHeight={onRepeatLater ? REPEAT_ROW_HEIGHT : 0}
+      extraHeight={repeatLater ? REPEAT_ROW_HEIGHT : 0}
       missing={!categoryId && 'Choose a category'}
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
@@ -177,9 +181,7 @@ export function ExpenseForm({
           onRetry={reload}
           onAdd={() => router.push('/personal/add-category')}
         />
-        {onRepeatLater && (
-          <LinkRow icon="refresh" label="Repeat this payment" onPress={onRepeatLater} />
-        )}
+        {repeatLater && <LinkRow icon="refresh" {...repeatLater} />}
       </MerchantNoteFields>
     </AmountFormScreen>
   );

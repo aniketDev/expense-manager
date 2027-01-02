@@ -15,11 +15,13 @@ import { z } from 'zod';
 import { CategoryField } from '@/components/category-field';
 import { isMove, useDraftCategory, type AddTo, type ExpenseDraft } from '@/components/add-to-row';
 import { AmountFormScreen } from '@/components/amount-form-screen';
+import { REPEAT_ROW_HEIGHT } from '@/components/expense-form';
 import { Icon } from '@/components/icon';
 import { MerchantNoteFields } from '@/components/merchant-note-fields';
 import { ThemedText } from '@/components/themed-text';
 import { Avatar } from '@/components/ui/Avatar';
 import { Chip } from '@/components/ui/Chip';
+import { LinkRow } from '@/components/ui/LinkRow';
 import { Fonts, type Theme } from '@/constants/theme';
 import type { AddedExpense } from '@/hooks/use-bank-messages';
 import { useConfirmDiscard } from '@/hooks/use-confirm-discard';
@@ -27,6 +29,8 @@ import { useGroupCategories } from '@/hooks/use-group-categories';
 import type { GroupExpense } from '@/hooks/use-group-expenses';
 import type { Group, GroupMember } from '@/hooks/use-groups';
 import { useKnownMerchants } from '@/hooks/use-known-merchants';
+import { useRecentGroupExpenses } from '@/hooks/use-recent-expenses';
+import type { RepeatLater } from '@/hooks/use-repeat-later';
 import { useTheme } from '@/hooks/use-theme';
 import { amountSchema, formatAmountInput, parseAmount } from '@/utils/amount';
 import { warnIfGroupOverBudget } from '@/utils/budget-warning';
@@ -177,16 +181,36 @@ function buildShares(
   return { shares };
 }
 
+/** How an expense is split: as in `expense`, or equally between everyone without one. */
+function splitOf(
+  members: GroupMember[],
+  expense?: Pick<GroupExpense, 'split_type' | 'shares'>,
+): Pick<FormValues, 'splitType' | 'included' | 'exact' | 'percent'> {
+  const share = (id: string) => expense?.shares.find((s) => s.member_id === id);
+  const record = <T,>(value: (id: string) => T) =>
+    Object.fromEntries(members.map(({ id }) => [id, value(id)]));
+
+  return {
+    // Alone in a group, there is nobody to split with.
+    splitType: (members.length > 1 && expense ? expense.split_type : 'equal') as SplitType,
+    included: record((id) => (expense ? !!share(id) : true)),
+    exact: record((id) =>
+      expense?.split_type === 'exact' && share(id) ? formatAmountInput(share(id)!.amount) : '',
+    ),
+    percent: record((id) => (share(id)?.percent != null ? String(share(id)!.percent) : '')),
+  };
+}
+
+/** Whether it is split in another way than equally between everyone. */
+const isSplitUnusual = (expense: GroupExpense, members: GroupMember[]) =>
+  expense.split_type !== 'equal' || expense.shares.length < members.length;
+
 function initialValues(
   group: Group,
   myMemberId: string | undefined,
   expense?: GroupExpense,
   draft?: ExpenseDraft,
 ): FormValues {
-  const share = (id: string) => expense?.shares.find((s) => s.member_id === id);
-  const record = <T,>(value: (id: string) => T) =>
-    Object.fromEntries(group.members.map(({ id }) => [id, value(id)]));
-
   return {
     amount: expense ? formatAmountInput(expense.amount) : (draft?.amount ?? ''),
     categoryId: expense?.category_id ?? '',
@@ -194,13 +218,7 @@ function initialValues(
     merchant: expense?.merchant ?? draft?.merchant ?? '',
     paidBy: expense?.paid_by ?? myMemberId ?? group.members[0].id,
     date: expense ? parseDateString(expense.expense_date) : (draft?.date ?? new Date()),
-    // Alone in a group, there is nobody to split with.
-    splitType: (group.members.length > 1 && expense ? expense.split_type : 'equal') as SplitType,
-    included: record((id) => (expense ? !!share(id) : true)),
-    exact: record((id) =>
-      expense?.split_type === 'exact' && share(id) ? formatAmountInput(share(id)!.amount) : '',
-    ),
-    percent: record((id) => (share(id)?.percent != null ? String(share(id)!.percent) : '')),
+    ...splitOf(group.members, expense),
   };
 }
 
@@ -218,6 +236,8 @@ type Props = {
   onConfirm?: () => Promise<boolean>;
   /** Called once a new expense is saved, before the form closes. */
   onAdded?: (expense: AddedExpense) => void | Promise<void>;
+  /** Shows a row for planning the same payment again. */
+  repeatLater?: RepeatLater;
   /** Shows a delete button in the header. Call `close` once the expense is deleted. */
   onDelete?: (close: () => void) => void;
 };
@@ -232,6 +252,7 @@ export function GroupExpenseForm({
   draft,
   onConfirm,
   onAdded,
+  repeatLater,
   onDelete,
 }: Props) {
   const theme = useTheme();
@@ -246,6 +267,8 @@ export function GroupExpenseForm({
   const merchants = useKnownMerchants(group.id);
   const members = group.members;
   const isMoving = isMove(addTo);
+  const isNew = !expense && !isMoving;
+  const recent = useRecentGroupExpenses(group.id, isNew);
   const myMemberId = members.find((member) => member.user_id === userId)?.id;
 
   const {
@@ -294,9 +317,7 @@ export function GroupExpenseForm({
   // Usually the user paid and it is split equally, so that is one line; anything else starts open,
   // and so does an expense moved here, as splitting it is often why.
   const [isSplitOpen, setIsSplitOpen] = useState(
-    () =>
-      isMoving ||
-      (!!expense && (expense.split_type !== 'equal' || expense.shares.length < members.length)),
+    () => isMoving || (!!expense && isSplitUnusual(expense, members)),
   );
   const preview = previewShares({ amount, splitType, included, exact, percent }, members);
 
@@ -336,6 +357,25 @@ export function GroupExpenseForm({
     const typedIds = others.length === 1 ? [id] : [...new Set([...typed[type], id])];
     setTyped({ ...typed, [type]: typedIds });
     fillOthers(type, typedIds);
+  }
+
+  /** Fills in everything but the amount and who paid, which is usually the person adding it. */
+  function repeat(recent: GroupExpense) {
+    setValue('title', recent.title ?? '');
+    setValue('merchant', recent.merchant ?? '');
+    setValue('categoryId', recent.category_id, { shouldValidate: isSubmitted });
+    // Someone in its split may have left since.
+    const canSplit = recent.shares.every(({ member_id }) =>
+      members.some(({ id }) => id === member_id),
+    );
+    const split = canSplit ? recent : undefined;
+    const values = splitOf(members, split);
+    for (const name of ['splitType', 'included', 'exact', 'percent'] as const) {
+      setValue(name, values[name]);
+    }
+    setTyped({ exact: savedParts(split, 'exact'), percent: savedParts(split, 'percent') });
+    clearErrors('root.split');
+    setIsSplitOpen(!!split && isSplitUnusual(split, members));
   }
 
   const onSubmit = handleSubmit(async (values) => {
@@ -420,7 +460,9 @@ export function GroupExpenseForm({
       }
       categoryIcon={category?.icon}
       isLong={hasOthers && isSplitOpen}
-      extraHeight={hasOthers ? SPLIT_LINE_HEIGHT : 0}
+      extraHeight={(hasOthers ? SPLIT_LINE_HEIGHT : 0) + (repeatLater ? REPEAT_ROW_HEIGHT : 0)}
+      recent={recent}
+      onRepeat={isNew ? repeat : undefined}
       missing={!categoryId && 'Choose a category'}
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
@@ -642,6 +684,7 @@ export function GroupExpenseForm({
             </View>
           </>
         )}
+        {repeatLater && <LinkRow icon="refresh" {...repeatLater} />}
       </MerchantNoteFields>
     </AmountFormScreen>
   );

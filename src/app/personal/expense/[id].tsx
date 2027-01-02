@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { EditExpense } from '@/components/edit-expense';
@@ -7,16 +7,18 @@ import { ModalLoadState } from '@/components/modal-load-state';
 import type { ExpenseFields } from '@/data/personal/types';
 import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
 import { usePersonalStore } from '@/hooks/use-personal-store';
+import { useRepeatLater } from '@/hooks/use-repeat-later';
 import { formatAmountInput } from '@/utils/amount';
 import { parseDateString } from '@/utils/date';
 import { showDialog } from '@/utils/dialog';
 
 export default function EditPersonalExpense() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const router = useRouter();
   const store = usePersonalStore();
   const [expense, setExpense] = useState<ExpenseFields | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const repeatLater = useRepeatLater(expense && { ...expense, id }, null);
 
   const load = useCallback(async () => {
     const { data, error } = await store.getExpense(id);
@@ -62,9 +64,7 @@ export default function EditPersonalExpense() {
             date: parseDateString(expense.expense_date),
           }}
           onSave={(fields) => store.updateExpense(id, fields)}
-          onRepeatLater={() =>
-            router.push({ pathname: '/personal/add-planned', params: { expense: id } })
-          }
+          repeatLater={repeatLater}
           onDelete={confirmDelete}
         />
       )}

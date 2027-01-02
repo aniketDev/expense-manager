@@ -11,6 +11,7 @@ import { CategoryField } from '@/components/category-field';
 import { MerchantNoteFields } from '@/components/merchant-note-fields';
 import { ThemedText } from '@/components/themed-text';
 import { Chip } from '@/components/ui/Chip';
+import { CountField } from '@/components/ui/CountField';
 import { DateField } from '@/components/ui/DateField';
 import type { PlannedFields } from '@/data/personal/types';
 import { useCategories } from '@/hooks/use-categories';
@@ -20,14 +21,23 @@ import { useGroups } from '@/hooks/use-groups';
 import { useKnownMerchants } from '@/hooks/use-known-merchants';
 import { useTheme } from '@/hooks/use-theme';
 import { amountSchema, parseAmount } from '@/utils/amount';
-import { toDateString } from '@/utils/date';
+import { parseDateString, toDateString } from '@/utils/date';
 import { showDialog } from '@/utils/dialog';
 import { MERCHANT_MAX_LENGTH } from '@/utils/merchant';
-import { REPEAT_LABELS } from '@/utils/planned';
-import { REPEATS, type Repeat } from '@/utils/repeat-dates';
+import { describeSchedule, REPEAT_LABELS } from '@/utils/planned';
+import {
+  lastDueDate,
+  nextDueDate,
+  REPEATS,
+  type Repeat,
+  type Schedule,
+} from '@/utils/repeat-dates';
 
 /** Height of the row for how often it repeats. */
 const ROW_HEIGHT = 58;
+/** How often a payment can repeat, and what is filled in first. */
+const MAX_COUNT = 999;
+const USUAL_COUNT = '12';
 
 const schema = z
   .object({
@@ -37,16 +47,50 @@ const schema = z
     merchant: z.string().trim().max(MERCHANT_MAX_LENGTH),
     date: z.date(),
     repeat: z.enum(REPEATS),
+    ends: z.enum(['never', 'count', 'date']),
+    count: z.string(),
     endDate: z.date().nullable(),
   })
   .refine(
-    ({ date, repeat, endDate }) =>
-      repeat === 'never' || !endDate || toDateString(endDate) >= toDateString(date),
+    ({ date, repeat, ends, endDate }) =>
+      repeat === 'never' ||
+      ends !== 'date' ||
+      (!!endDate && toDateString(endDate) >= toDateString(date)),
     { path: ['endDate'], message: 'Choose a day after the due date' },
+  )
+  .refine(
+    ({ repeat, ends, count }) =>
+      repeat === 'never' || ends !== 'count' || (Number(count) >= 1 && Number(count) <= MAX_COUNT),
+    { path: ['count'], message: `Enter a number from 1 to ${MAX_COUNT}` },
   );
 
+type Ends = z.infer<typeof schema>['ends'];
+
+type FormValues = z.infer<typeof schema>;
+
+const ENDS_LABELS: Record<Ends, string> = {
+  never: 'Never',
+  count: 'Number of times',
+  date: 'On a date',
+};
+
+/** When an expense of `day` is first due again. */
+export const firstAfter = (day: string, repeat: Repeat) =>
+  nextDueDate({ start_date: day, repeat, end_date: null }, toDateString(new Date()));
+
 /** What is filled in, kept when another place is chosen. */
-export type PlannedDraft = ExpenseDraft & { repeat: Repeat; endDate: Date | null };
+export type PlannedDraft = ExpenseDraft & {
+  repeat: Repeat;
+  /** `never` if left out. */
+  ends?: Ends;
+  /** How many payments, with the one on `date`. */
+  count?: string;
+  endDate: Date | null;
+  /** What its dates are counted from, as long as the due date and repeat stay the same. */
+  schedule?: Pick<Schedule, 'start_date' | 'next_date' | 'repeat'>;
+  /** The day of the expense it repeats. The first due date follows from it until one is chosen. */
+  repeatOf?: string;
+};
 
 type Props = {
   title: string;
@@ -54,6 +98,8 @@ type Props = {
   initialPlace?: string;
   initialDraft: PlannedDraft;
   onSave: (fields: PlannedFields) => PromiseLike<{ error: { message: string } | null }>;
+  /** Called after saving, once the form has closed. */
+  onSaved?: (fields: PlannedFields) => void;
   /** Shows a delete button in the header. Call `close` once it is deleted. */
   onDelete?: (close: () => void) => void;
 };
@@ -64,6 +110,7 @@ export function PlannedForm({
   initialPlace = PERSONAL,
   initialDraft,
   onSave,
+  onSaved,
   onDelete,
 }: Props) {
   const { groups } = useGroups();
@@ -84,12 +131,13 @@ export function PlannedForm({
       draft={draft}
       hasChanges={draft !== initialDraft}
       onSave={onSave}
+      onSaved={onSaved}
       onDelete={onDelete}
     />
   );
 }
 
-type PlaceFormProps = Pick<Props, 'title' | 'onSave' | 'onDelete'> & {
+type PlaceFormProps = Pick<Props, 'title' | 'onSave' | 'onSaved' | 'onDelete'> & {
   place: string;
   /** Left out for people without groups. */
   places?: { id: string; name: string }[];
@@ -107,6 +155,7 @@ function PlaceForm({
   draft,
   hasChanges,
   onSave,
+  onSaved,
   onDelete,
 }: PlaceFormProps) {
   const theme = useTheme();
@@ -132,12 +181,14 @@ function PlaceForm({
       merchant: draft.merchant,
       date: draft.date,
       repeat: draft.repeat,
+      ends: draft.ends ?? 'never',
+      count: draft.count ?? USUAL_COUNT,
       endDate: draft.endDate,
     },
   });
-  const [date, categoryId, repeat, endDate] = useWatch({
+  const [amount, date, categoryId, repeat, ends, count, endDate] = useWatch({
     control,
-    name: ['date', 'categoryId', 'repeat', 'endDate'],
+    name: ['amount', 'date', 'categoryId', 'repeat', 'ends', 'count', 'endDate'],
   });
   const close = useConfirmDiscard(hasChanges || isDirty, 'Discard changes?');
 
@@ -147,11 +198,50 @@ function PlaceForm({
 
   const changeCategory = (id: string) =>
     setValue('categoryId', id, { shouldDirty: true, shouldValidate: isSubmitted });
-  const changeEndDate = (endDate: Date | null) =>
+  const changeEndDate = (endDate: Date) =>
     setValue('endDate', endDate, { shouldDirty: true, shouldValidate: isSubmitted });
+  function changeEnds(ends: Ends) {
+    if (ends === 'date' && !endDate) {
+      changeEndDate(new Date(date.getFullYear() + 1, date.getMonth(), date.getDate()));
+    }
+    setValue('ends', ends, { shouldDirty: true, shouldValidate: isSubmitted });
+  }
+
+  function changeRepeat(repeat: Repeat) {
+    setValue('repeat', repeat, { shouldDirty: true });
+    const { repeatOf } = draft;
+    if (!repeatOf) return;
+    const isChosen = !REPEATS.some((other) => firstAfter(repeatOf, other) === toDateString(date));
+    const first = firstAfter(repeatOf, repeat);
+    if (first && !isChosen) setValue('date', parseDateString(first), { shouldDirty: true });
+  }
+
+  /** When it is due. A number of payments is kept as the date of the last one. */
+  function toSchedule(values: Pick<FormValues, 'date' | 'repeat' | 'ends' | 'count' | 'endDate'>) {
+    const { repeat, ends, endDate } = values;
+    const due = toDateString(values.date);
+    const { schedule: before, repeatOf } = draft;
+    const isSame = before?.next_date === due && before.repeat === repeat;
+    const isFromExpense = !!repeatOf && repeat !== 'never' && firstAfter(repeatOf, repeat) === due;
+    const schedule: Schedule = {
+      // Keeps the 31st after a shorter month.
+      start_date: isSame ? before.start_date : isFromExpense ? repeatOf : due,
+      next_date: due,
+      repeat,
+      end_date: null,
+    };
+    if (repeat === 'never' || ends === 'never') return schedule;
+    const end_date =
+      ends === 'count'
+        ? lastDueDate(schedule, Number(values.count))
+        : endDate && toDateString(endDate);
+    return { ...schedule, end_date };
+  }
+  const isCountValid = Number(count) >= 1 && Number(count) <= MAX_COUNT;
 
   const onSubmit = handleSubmit(async (values) => {
-    const { error } = await onSave({
+    const schedule = toSchedule(values);
+    const fields: PlannedFields = {
       amount: parseAmount(values.amount),
       title: values.title || null,
       merchant: values.merchant || null,
@@ -159,14 +249,17 @@ function PlaceForm({
       group_id: groupId,
       group_category_id: groupId ? values.categoryId : null,
       repeat: values.repeat,
-      due_date: toDateString(values.date),
-      end_date: values.repeat !== 'never' && values.endDate ? toDateString(values.endDate) : null,
-    });
+      start_date: schedule.start_date,
+      due_date: schedule.next_date,
+      end_date: schedule.end_date,
+    };
+    const { error } = await onSave(fields);
     if (error) {
       showDialog('Could not save payment', error.message);
       return;
     }
     close();
+    onSaved?.(fields);
   });
 
   const repeats = repeat !== 'never';
@@ -191,8 +284,13 @@ function PlaceForm({
           places,
           value: place,
           onChange: (id) => {
-            const { amount, title, merchant, date, repeat, endDate } = getValues();
-            onPlaceChange(id, { amount, title, merchant, date, repeat, endDate, category });
+            const { categoryId: _, ...values } = getValues();
+            onPlaceChange(id, {
+              ...values,
+              category,
+              schedule: draft.schedule,
+              repeatOf: draft.repeatOf,
+            });
           },
         }
       }
@@ -201,6 +299,13 @@ function PlaceForm({
       isLong={repeats}
       extraHeight={ROW_HEIGHT}
       missing={!categoryId && 'Choose a category'}
+      // Nothing is spent yet, so a new one doesn't say "Save ₹99 to Personal" like an expense.
+      describeSave={
+        onDelete
+          ? () => 'Save changes'
+          : (amount) =>
+              repeats ? `Repeat ${amount} ${REPEAT_LABELS[repeat].toLowerCase()}` : `Plan ${amount}`
+      }
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
       deleteLabel="Delete payment"
@@ -231,7 +336,7 @@ function PlaceForm({
                   key={value}
                   label={REPEAT_LABELS[value]}
                   isSelected={value === repeat}
-                  onPress={() => setValue('repeat', value, { shouldDirty: true })}
+                  onPress={() => changeRepeat(value)}
                 />
               ))}
             </View>
@@ -240,21 +345,28 @@ function PlaceForm({
             <View style={rowStyle}>
               <ThemedText style={{ color: theme.textSecondary }}>Ends</ThemedText>
               <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Ends">
-                <Chip label="Never" isSelected={!endDate} onPress={() => changeEndDate(null)} />
-                <Chip
-                  label="On a date"
-                  isSelected={!!endDate}
-                  onPress={() => {
-                    if (endDate) return;
-                    changeEndDate(
-                      new Date(date.getFullYear() + 1, date.getMonth(), date.getDate()),
-                    );
-                  }}
-                />
+                {(['never', 'count', 'date'] as const).map((value) => (
+                  <Chip
+                    key={value}
+                    label={ENDS_LABELS[value]}
+                    isSelected={value === ends}
+                    onPress={() => changeEnds(value)}
+                  />
+                ))}
               </View>
             </View>
           )}
-          {repeats && endDate && (
+          {repeats && ends === 'count' && (
+            <CountField
+              label={onDelete ? 'Payments left' : 'Number of payments'}
+              value={count}
+              onChange={(count) =>
+                setValue('count', count, { shouldDirty: true, shouldValidate: isSubmitted })
+              }
+              max={MAX_COUNT}
+            />
+          )}
+          {repeats && ends === 'date' && endDate && (
             <DateField
               label="Last day"
               value={endDate}
@@ -262,9 +374,18 @@ function PlaceForm({
               minimumDate={date}
             />
           )}
-          {repeats && errors.endDate && (
+          {repeats && (errors.count ?? errors.endDate) && (
             <ThemedText style={[styles.error, { color: theme.error }]} accessibilityRole="alert">
-              {errors.endDate.message}
+              {(errors.count ?? errors.endDate)?.message}
+            </ThemedText>
+          )}
+          {(ends !== 'count' || isCountValid) && (
+            <ThemedText style={[styles.summary, { color: theme.textSecondary }]}>
+              {describeSchedule(
+                toSchedule({ date, repeat, ends, count, endDate }),
+                parseAmount(amount) || 0,
+              )}{' '}
+              {repeats ? 'Each one counts' : 'It counts'} as spent once you mark it as paid.
             </ThemedText>
           )}
         </View>
@@ -287,6 +408,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
+  },
+  summary: {
+    marginTop: 10,
+    fontSize: 14,
+    lineHeight: 20,
   },
   error: {
     marginTop: 6,

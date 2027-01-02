@@ -1,31 +1,19 @@
-import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 
 import { CategoryIcon } from '@/components/category-icon';
 import { ThemedText } from '@/components/themed-text';
 import type { Expense } from '@/data/personal/types';
-import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
-import { usePersonalStore } from '@/hooks/use-personal-store';
 import { useTheme } from '@/hooks/use-theme';
 import { formatCurrency } from '@/utils/format';
 import { describeExpense } from '@/utils/merchant';
 
-const SHOWN = 6;
+export type RecentExpense = Pick<Expense, 'id' | 'amount' | 'title' | 'merchant' | 'category'>;
 
-/**
- * Recent personal expenses, to fill in a new one with a tap. Shows nothing without any: it is
- * only a shortcut, so errors aren't shown either.
- */
-export function RepeatRow({ onChoose }: { onChoose: (expense: Expense) => void }) {
+type Props<T> = { expenses: T[]; onChoose: (expense: T) => void };
+
+/** Recent expenses, to fill in a new one with a tap. Shows nothing without any. */
+export function RepeatRow<T extends RecentExpense>({ expenses, onChoose }: Props<T>) {
   const theme = useTheme();
-  const store = usePersonalStore();
-  const [expenses, setExpenses] = useState<Expense[]>([]);
-
-  const load = useCallback(async () => {
-    const { data } = await store.recentExpenses(SHOWN);
-    if (data) setExpenses(data);
-  }, [store]);
-  useLoadOnFocus(load);
 
   if (expenses.length === 0) return null;
 
@@ -49,7 +37,7 @@ export function RepeatRow({ onChoose }: { onChoose: (expense: Expense) => void }
             onPress={() => onChoose(expense)}
             accessibilityRole="button"
             accessibilityLabel={`Repeat ${describeExpense(expense).name}, ${formatCurrency(expense.amount)}`}
-            accessibilityHint="Fills in the amount, merchant, note and category"
+            accessibilityHint="Fills in the form with the same details"
           >
             <CategoryIcon name={expense.category.icon} size={24} />
             <ThemedText style={[styles.text, styles.note]} numberOfLines={1}>

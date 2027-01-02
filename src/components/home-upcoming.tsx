@@ -11,7 +11,8 @@ import { parseDateString, toDateString } from '@/utils/date';
 import { listDueDates } from '@/utils/repeat-dates';
 
 const COUNT = 3;
-const DAYS_AHEAD = 30;
+/** So that what was just paid and repeats monthly always shows. */
+const DAYS_AHEAD = 31;
 
 type Props = {
   /** `null` until they load. */

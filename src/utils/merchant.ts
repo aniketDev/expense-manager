@@ -46,3 +46,23 @@ export function describeExpense(
     note: merchant ? expense.title : null,
   };
 }
+
+/**
+ * The first `count` different expenses. Those with the same merchant or note and the same category
+ * count as one; those with neither are left out. Give them latest first.
+ */
+export function differentExpenses<
+  T extends {
+    merchant: string | null;
+    title: string | null;
+    category: { id: string; name: string };
+  },
+>(expenses: T[], count: number): T[] {
+  const latest = new Map<string, T>();
+  for (const expense of expenses) {
+    if (!merchantKey(expense.merchant) && !merchantKey(expense.title)) continue;
+    const key = `${expense.category.id}:${merchantKey(describeExpense(expense).name)}`;
+    if (!latest.has(key)) latest.set(key, expense);
+  }
+  return [...latest.values()].slice(0, count);
+}
