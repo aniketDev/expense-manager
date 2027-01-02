@@ -6,6 +6,7 @@ import { GroupExpenseForm } from '@/components/group-expense-form';
 import { ModalLoadState } from '@/components/modal-load-state';
 import { useGroupExpense } from '@/hooks/use-group-expenses';
 import { useGroup } from '@/hooks/use-groups';
+import { useRepeatLater } from '@/hooks/use-repeat-later';
 import { showDialog } from '@/utils/dialog';
 import { describeExpense } from '@/utils/merchant';
 import { supabase } from '@/utils/supabase';
@@ -15,6 +16,7 @@ export default function GroupExpenseScreen() {
   const { id, expenseId } = useLocalSearchParams<{ id: string; expenseId: string }>();
   const group = useGroup(id);
   const { expense, error, reload } = useGroupExpense(expenseId);
+  const repeatLater = useRepeatLater(expense, id);
 
   if (!group.group || !group.userId || !expense) {
     return (
@@ -73,6 +75,7 @@ export default function GroupExpenseScreen() {
           expense={expense}
           addTo={addTo}
           draft={draft}
+          repeatLater={repeatLater}
           onDelete={handleDelete}
         />
       )}

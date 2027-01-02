@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { useLoadOnFocus } from '@/hooks/use-load-on-focus';
 import type { Tables } from '@/types/database.types';
 import { loadAll } from '@/utils/load-all';
+import { differentExpenses } from '@/utils/merchant';
 import { supabase } from '@/utils/supabase';
 
 export type GroupExpenseShare = Pick<
@@ -48,6 +49,26 @@ export function loadGroupExpenses(groupId: string, from?: string, to?: string) {
   });
 }
 
+/** How many of a group's latest expenses to look through for different ones to repeat. */
+const RECENT_SEARCHED = 100;
+
+/** Different expenses from a group's latest, or `null` if they can't be loaded. */
+export async function loadRecentGroupExpenses(groupId: string, count: number) {
+  const { data } = await supabase
+    .from('group_expenses')
+    .select(EXPENSE_COLUMNS)
+    .eq('group_id', groupId)
+    .or('merchant.not.is.null,title.not.is.null')
+    .order('expense_date', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(RECENT_SEARCHED);
+  return data && differentExpenses(data, count);
+}
+
+/** One group expense; `data` is `null` without an error if it is gone. */
+export const loadGroupExpense = (expenseId: string) =>
+  supabase.from('group_expenses').select(EXPENSE_COLUMNS).eq('id', expenseId).maybeSingle();
+
 /** A group's expenses, newest first, and its settlements, reloaded whenever the screen gains focus. */
 export function useGroupActivity(groupId: string) {
   // `null` until the first successful load.
@@ -89,11 +110,7 @@ export function useGroupExpense(expenseId: string) {
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
-    const { data, error } = await supabase
-      .from('group_expenses')
-      .select(EXPENSE_COLUMNS)
-      .eq('id', expenseId)
-      .maybeSingle();
+    const { data, error } = await loadGroupExpense(expenseId);
 
     if (error) {
       setError(error.message);

@@ -15,7 +15,7 @@ import { formatDayLabel } from '@/utils/date';
 import { showDialog } from '@/utils/dialog';
 import { formatCurrency } from '@/utils/format';
 import { describeDueDate, plannedName, REPEAT_LABELS } from '@/utils/planned';
-import { nextDueDate } from '@/utils/repeat-dates';
+import { nextDueDate, paymentsLeft } from '@/utils/repeat-dates';
 
 type Props = {
   payment: PlannedPayment;
@@ -52,8 +52,10 @@ export function PlannedRow({
   const category = payment.category ?? groupCategory;
   const name = plannedName(payment, category);
   const isOverdue = date < today;
+  const left = paymentsLeft({ ...payment, next_date: date });
   const details = [
     payment.repeat !== 'never' && REPEAT_LABELS[payment.repeat],
+    payment.repeat !== 'never' && left !== null && (left > 1 ? `${left} left` : 'last one'),
     payment.group_id && (group?.name ?? 'Group'),
   ].filter(Boolean);
 

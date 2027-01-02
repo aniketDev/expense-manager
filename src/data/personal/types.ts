@@ -50,6 +50,8 @@ export type PlannedFields = {
   repeat: Repeat;
   /** The next date it is due. */
   due_date: string;
+  /** What its dates are counted from when it is added, if that isn't `due_date`. */
+  start_date?: string;
   end_date: string | null;
 };
 

@@ -3,6 +3,7 @@ import type { ColorValue } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
 const ICONS = {
+  remove: <Path d="M5 12h14" />,
   add: <Path d="M12 5v14M5 12h14" />,
   alert: <Path d="M12 5.5v8M12 18h.01" strokeWidth={2.4} />,
   back: <Path d="M19.5 12h-15M11 5.5 4.5 12l6.5 6.5" />,

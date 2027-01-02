@@ -8,6 +8,7 @@ import { usePlannedPayment } from '@/hooks/use-planned-payment';
 import { formatAmountInput } from '@/utils/amount';
 import { parseDateString } from '@/utils/date';
 import { showDialog } from '@/utils/dialog';
+import { lastDueDate, paymentsLeft } from '@/utils/repeat-dates';
 
 const TITLE = 'Edit payment';
 
@@ -17,6 +18,10 @@ export default function EditPlannedPayment() {
   const { payment, error, reload } = usePlannedPayment(id);
 
   if (!payment) return <ModalLoadState title={TITLE} error={error} onRetry={reload} />;
+
+  const left = paymentsLeft(payment);
+  // An end on a due date is the same as a number of payments, which is easier to read.
+  const isCounted = left !== null && left > 0 && lastDueDate(payment, left) === payment.end_date;
 
   async function deletePayment(close: () => void) {
     const { error } = await store.deletePlannedPayment(id);
@@ -39,6 +44,9 @@ export default function EditPlannedPayment() {
         category: payment.category ?? undefined,
         categoryId: payment.group_category_id ?? payment.category?.id,
         repeat: payment.repeat,
+        ends: !payment.end_date ? 'never' : isCounted ? 'count' : 'date',
+        count: isCounted ? String(left) : undefined,
+        schedule: payment,
         endDate: payment.end_date ? parseDateString(payment.end_date) : null,
       }}
       onSave={(fields) => store.updatePlannedPayment(id, fields)}

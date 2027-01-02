@@ -39,6 +39,30 @@ export function nextDueDate(
   return end_date && next > end_date ? null : next;
 }
 
+/** How many dates come before `next_date`, counted from the first. */
+function countBefore({ start_date, next_date, repeat }: Schedule) {
+  let count = 0;
+  while (repeat !== 'never' && dateAfter(start_date, repeat, count) < next_date) count++;
+  return count;
+}
+
+/** The last due date of `count` payments, the next one included. */
+export const lastDueDate = (schedule: Schedule, count: number) =>
+  schedule.repeat === 'never'
+    ? schedule.next_date
+    : dateAfter(schedule.start_date, schedule.repeat, countBefore(schedule) + count - 1);
+
+/** How many payments are left, the next one included, or `null` if it doesn't end. */
+export function paymentsLeft(schedule: Schedule): number | null {
+  const { start_date, repeat, end_date } = schedule;
+  if (repeat === 'never') return 1;
+  if (!end_date) return null;
+  const before = countBefore(schedule);
+  let count = 0;
+  while (dateAfter(start_date, repeat, before + count) <= end_date) count++;
+  return count;
+}
+
 /** Every date still to be paid up to and including `until`, oldest first. */
 export function dueDates(schedule: Schedule, until: string): string[] {
   const dates: string[] = [];

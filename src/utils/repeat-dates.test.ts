@@ -4,9 +4,11 @@ import { test } from 'node:test';
 import {
   amountDueIn,
   dueDates,
+  lastDueDate,
   listDueDates,
   nextDueDate,
   nextReminders,
+  paymentsLeft,
   type Repeat,
 } from './repeat-dates.ts';
 
@@ -114,4 +116,24 @@ test('plans the soonest reminders first, up to the most allowed', () => {
     ['2027-01-04', '2027-01-11', '2027-01-18'],
   );
   assert.ok(nextReminders([yearly], time, now, 3).length > 0);
+});
+
+test('a number of payments ends on the last one, and is counted back from it', () => {
+  for (const repeat of ['weekly', 'monthly', 'yearly'] as const) {
+    for (const count of [1, 2, 12, 999]) {
+      const schedule = plan('2027-01-31', repeat);
+      const end_date = lastDueDate(schedule, count);
+      assert.equal(paymentsLeft({ ...schedule, end_date }), count);
+    }
+  }
+  assert.equal(lastDueDate(plan('2027-01-31', 'monthly'), 2), '2027-02-28');
+  assert.equal(lastDueDate(plan('2027-02-02', 'monthly'), 12), '2028-01-02');
+});
+
+test('counts from the next date, and keeps the 31st', () => {
+  const schedule = { ...plan('2027-01-31', 'monthly'), next_date: '2027-02-28' };
+  assert.equal(lastDueDate(schedule, 2), '2027-03-31');
+  assert.equal(paymentsLeft({ ...schedule, end_date: '2027-04-15' }), 2);
+  assert.equal(paymentsLeft(schedule), null);
+  assert.equal(paymentsLeft(plan('2027-01-31', 'never')), 1);
 });

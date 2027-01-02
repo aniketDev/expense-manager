@@ -17,12 +17,11 @@ import { AddToRow, isMove, type AddTo } from '@/components/add-to-row';
 import { AmountBand } from '@/components/amount-band';
 import { AmountKeypad } from '@/components/amount-keypad';
 import { Icon } from '@/components/icon';
-import { RepeatRow } from '@/components/repeat-row';
+import { RepeatRow, type RecentExpense } from '@/components/repeat-row';
 import { ThemedText } from '@/components/themed-text';
 import { DateField } from '@/components/ui/DateField';
 import { RaisedButton } from '@/components/ui/RaisedButton';
 import { Fonts, type Theme } from '@/constants/theme';
-import type { Expense } from '@/data/personal/types';
 import { CompactFormContext } from '@/hooks/use-compact-form';
 import { useTheme } from '@/hooks/use-theme';
 import { formatAmountInput } from '@/utils/amount';
@@ -36,12 +35,14 @@ import { formatCurrency } from '@/utils/format';
 const SHORT_SCREEN = 656;
 /** the header, keypad and fields are made more compact, */
 const COMPACT_SCREEN = 748;
-/** and there is no room for the recent expenses above the keypad. */
-const REPEAT_SCREEN = 804;
+/** and the same to make room for recent expenses above the keypad. */
+const ROOMY_REPEAT_SCREEN = 804;
+/** Recent expenses don't fit, even when compact. */
+const REPEAT_SCREEN = 712;
 /** Height the row for choosing where to add an expense takes. */
 const ADD_TO_HEIGHT = 58;
 
-type Props = {
+type Props<T extends RecentExpense> = {
   title: string;
   /** The amount as typed, such as "99.50". Only read on the first render. */
   initialAmount: string;
@@ -66,15 +67,18 @@ type Props = {
   /** Height of the rows this form has besides the merchant, note and categories. */
   extraHeight?: number;
   /**
-   * For a new personal expense: offers recent ones until an amount is typed. Fill in the other
-   * fields from the chosen one; the amount is done here.
+   * For a new expense: recent ones, offered until an amount is typed. Fill in the other fields
+   * from the chosen one in `onRepeat`; the amount is done here, just before.
    */
-  onRepeat?: (expense: Expense) => void;
+  recent?: T[];
+  onRepeat?: (expense: T) => void;
   /**
    * What to do about something missing besides the amount, such as "Choose a category". The save
    * button is grey and says this until it is done.
    */
   missing?: string | false;
+  /** The save button's words, given the amount. Otherwise "Save ₹99 to Personal". */
+  describeSave?: (amount: string) => string;
   isSubmitting: boolean;
   onSubmit: () => void;
   /** Shows a delete button in the header. */
@@ -86,7 +90,7 @@ type Props = {
 };
 
 /** Layout for a form about an amount, such as an expense: the amount and its keypad, with fields between. */
-export function AmountFormScreen({
+export function AmountFormScreen<T extends RecentExpense>({
   title,
   initialAmount,
   onAmountChange,
@@ -98,16 +102,18 @@ export function AmountFormScreen({
   addTo,
   categoryIcon,
   isLong = false,
+  recent = [],
   onRepeat,
   extraHeight = 0,
   missing,
+  describeSave,
   isSubmitting,
   onSubmit,
   onDelete,
   deleteLabel = 'Delete',
   scrollRef,
   children,
-}: Props) {
+}: Props<T>) {
   const theme = useTheme();
   const styles = createStyles(theme);
   // What is left for the rest of the form.
@@ -122,7 +128,9 @@ export function AmountFormScreen({
     // Larger text makes the two rows of category names taller.
     64 * Math.max(fontScale - 1, 0);
   const isShort = height < SHORT_SCREEN;
-  const isCompact = height < COMPACT_SCREEN;
+  const hasRepeat = !!onRepeat && height >= REPEAT_SCREEN;
+  // The same before the recent ones load and after choosing one, so that nothing jumps.
+  const isCompact = height < (hasRepeat ? ROOMY_REPEAT_SCREEN : COMPACT_SCREEN);
   const canHideKeypad = isLong || isShort;
   const [sum, setSum] = useState(initialAmount);
   // With an amount, a long form is mostly about its other fields, so it starts without the keypad.
@@ -167,7 +175,9 @@ export function AmountFormScreen({
   const saveLabel =
     place && isMove(addTo)
       ? `Move to ${place.name}`
-      : `Save ${formatCurrency(result ?? 0)}${place && !addTo?.from ? ` to ${place.name}` : ''}`;
+      : describeSave
+        ? describeSave(formatCurrency(result ?? 0))
+        : `Save ${formatCurrency(result ?? 0)}${place && !addTo?.from ? ` to ${place.name}` : ''}`;
 
   function pressSave() {
     if (!nextStep) {
@@ -272,8 +282,9 @@ export function AmountFormScreen({
         </ScrollView>
 
         <SafeAreaView edges={['bottom']} style={styles.footer}>
-          {onRepeat && !sum && isKeypadOpen && !isTyping && height >= REPEAT_SCREEN && (
+          {onRepeat && hasRepeat && !sum && isKeypadOpen && !isTyping && (
             <RepeatRow
+              expenses={recent}
               onChoose={(expense) => {
                 changeSum(formatAmountInput(expense.amount));
                 onRepeat(expense);

@@ -5,7 +5,7 @@ import { DEFAULT_CATEGORIES } from '@/constants/default-categories';
 import { powersync } from '@/powersync/database';
 import { toBudgetPeriod } from '@/utils/budget';
 import { addMonths } from '@/utils/date';
-import { describeExpense, merchantKey, toKnownMerchants } from '@/utils/merchant';
+import { differentExpenses, toKnownMerchants } from '@/utils/merchant';
 import { nextDueDate, type Repeat } from '@/utils/repeat-dates';
 
 import {
@@ -442,12 +442,7 @@ export function createPersonalStore(userId: string | null): PersonalStore {
            ORDER BY e.expense_date DESC, e.created_at DESC LIMIT ?`,
           [RECENT_SEARCHED],
         );
-        const latest = new Map<string, Expense>();
-        for (const expense of rows.map(toExpense)) {
-          const key = `${expense.category.id}:${merchantKey(describeExpense(expense).name)}`;
-          if (!latest.has(key)) latest.set(key, expense);
-        }
-        return [...latest.values()].slice(0, count);
+        return differentExpenses(rows.map(toExpense), count);
       }),
 
     knownMerchants: () =>
@@ -562,7 +557,7 @@ export function createPersonalStore(userId: string | null): PersonalStore {
         insertPlanned(tx, {
           ...fields,
           id: randomUUID(),
-          start_date: fields.due_date,
+          start_date: fields.start_date ?? fields.due_date,
           next_date: fields.due_date,
         }),
       ),
