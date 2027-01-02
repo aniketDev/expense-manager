@@ -1,6 +1,6 @@
 import { formatDayLabel, parseDateString } from '@/utils/date';
 import type { PlannedPayment } from '@/data/personal/types';
-import type { Repeat } from '@/utils/repeat-dates';
+import { amountDueIn, type Repeat } from '@/utils/repeat-dates';
 
 export const REPEAT_LABELS: Record<Repeat, string> = {
   never: 'Once',
@@ -26,3 +26,7 @@ export function describeDueDate(date: string, today: string) {
   if (days === 1) return 'Tomorrow';
   return days <= 7 ? `In ${days} days · ${formatDayLabel(date)}` : formatDayLabel(date);
 }
+
+/** What is still due in `month` (`YYYY-MM-01`) without groups, which have their own budgets. */
+export const personalDueIn = (payments: PlannedPayment[] | null, month: string) =>
+  amountDueIn(payments?.filter(({ group_id }) => !group_id) ?? [], month);

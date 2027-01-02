@@ -23,6 +23,8 @@ type Props = {
   leftLabel?: string;
   /** Says how far over the budget it is. */
   overLabel?: string;
+  /** What is planned and not yet paid. Only said: it isn't taken from what is left. */
+  due?: number;
   /** Leave out for people who can't change the budget. */
   onPress?: () => void;
   /** What pressing the card does, for screen readers. */
@@ -42,6 +44,7 @@ export function BudgetCard({
   spentLabel = 'Spent this month',
   leftLabel = 'Left to spend',
   overLabel = 'Over budget by',
+  due = 0,
   onPress,
   pressHint,
   hasArrow = false,
@@ -100,6 +103,9 @@ export function BudgetCard({
             <Icon name="chevron-right" size={18} strokeWidth={2.4} color={theme.onHero} />
           )}
         </View>
+        {due > 0 && (
+          <ThemedText style={styles.detail}>{formatCurrency(due)} still due this month</ThemedText>
+        )}
       </View>
       {children}
     </TouchableOpacity>

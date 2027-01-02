@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { NotificationAsk } from '@/components/notification-ask';
 import { PlannedRow } from '@/components/planned-row';
 import { ThemedText } from '@/components/themed-text';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -42,7 +43,7 @@ export default function Upcoming() {
         group={groups?.find(({ id }) => id === payment.group_id)}
         groupCategory={groupCategories.find(({ id }) => id === payment.group_category_id)}
         isOpen={startsOpen !== toggled.includes(key)}
-        onToggle={() =>
+        onPress={() =>
           setToggled((keys) =>
             keys.includes(key) ? keys.filter((other) => other !== key) : [...keys, key],
           )
@@ -60,6 +61,13 @@ export default function Upcoming() {
         onRightPress={() => router.push('/personal/add-planned')}
       />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {!!payments?.length && (
+          <NotificationAsk
+            askedKey="spendnest.asked-due-reminders"
+            title="Be reminded when it is due"
+            text="Get a notification on the day a payment is due. You can change the time under Notifications in your profile."
+          />
+        )}
         {error && (
           <TouchableOpacity onPress={reload} accessibilityRole="button">
             <ThemedText style={styles.error}>

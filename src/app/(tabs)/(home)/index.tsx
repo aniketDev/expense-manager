@@ -8,6 +8,7 @@ import { CopyBudgets } from '@/components/copy-budgets';
 import { DailySpendingChart } from '@/components/daily-spending-chart';
 import { ExpenseRow } from '@/components/expense-row';
 import { HomeGroups } from '@/components/home-groups';
+import { HomeUpcoming } from '@/components/home-upcoming';
 import { useTabBarSpace } from '@/components/tab-bar';
 import { ThemedText } from '@/components/themed-text';
 import { TopCategories } from '@/components/top-categories';
@@ -20,8 +21,10 @@ import { useBudgets } from '@/hooks/use-budgets';
 import { useCategories } from '@/hooks/use-categories';
 import { useGroups } from '@/hooks/use-groups';
 import { useMonthlyExpenses } from '@/hooks/use-monthly-expenses';
+import { usePlannedPayments } from '@/hooks/use-planned-payments';
 import { useTheme } from '@/hooks/use-theme';
 import { getCurrentMonth, parseDateString } from '@/utils/date';
+import { personalDueIn } from '@/utils/planned';
 
 const RECENT_COUNT = 3;
 
@@ -35,6 +38,7 @@ export default function Dashboard() {
   const { expenses, total, error, reload } = useMonthlyExpenses();
   const { budgets, reload: reloadBudgets } = useBudgets(month);
   const { categories } = useCategories();
+  const { payments } = usePlannedPayments();
   const { groups, error: groupsError, reload: reloadGroups } = useGroups();
 
   // Group expenses aren't counted on Home, which only needs saying to people in groups.
@@ -87,6 +91,7 @@ export default function Dashboard() {
             isInGroups ? `Personal budget left in ${monthName}` : `Left to spend in ${monthName}`
           }
           overLabel={isInGroups ? 'Over personal budget by' : undefined}
+          due={personalDueIn(payments, month)}
           onPress={() => router.push('/personal/budgets')}
           pressHint="Opens your budgets"
           hasArrow
@@ -96,6 +101,7 @@ export default function Dashboard() {
         <CopyBudgets month={month} budgets={budgets} onCopied={reloadBudgets} />
         <UpdateCard />
         <BankMessagesCard />
+        <HomeUpcoming payments={payments} groups={groups} />
 
         {session && <HomeGroups groups={groups} error={groupsError} reload={reloadGroups} />}
 

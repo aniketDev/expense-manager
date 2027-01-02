@@ -73,3 +73,48 @@ export function listDueDates<T extends Schedule>(payments: T[], today: string) {
   const byDate = (a: DueDate<T>, b: DueDate<T>) => a.date.localeCompare(b.date);
   return { due: due.sort(byDate), later: later.sort(byDate) };
 }
+
+/** What is still to be paid for dates in `month` (`YYYY-MM-01`), paid late or not. */
+export function amountDueIn(payments: (Schedule & { amount: number })[], month: string) {
+  // Compared as text, so a shorter month needs no other last day.
+  const lastDay = `${month.slice(0, 8)}31`;
+  // In paise, so that rounding can't creep in.
+  const paise = payments.reduce(
+    (sum, payment) =>
+      sum +
+      dueDates(payment, lastDay).filter((date) => date >= month).length *
+        Math.round(payment.amount * 100),
+    0,
+  );
+  return paise / 100;
+}
+
+export type DueReminder<T> = { payment: T; date: string; isDayBefore: boolean; at: Date };
+
+/** How far ahead to look for reminders, so that yearly payments get theirs. */
+const REMINDER_DAYS = 400;
+
+/** The next `max` reminders, soonest first, each at the same time of day on the phone's clock. */
+export function nextReminders<T extends Schedule>(
+  payments: T[],
+  { hour, minute, dayBefore }: { hour: number; minute: number; dayBefore: boolean },
+  now: Date,
+  max: number,
+): DueReminder<T>[] {
+  const until = toText(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + REMINDER_DAYS));
+  return payments
+    .flatMap((payment) =>
+      dueDates(payment, until).flatMap((date) => {
+        const [year, month, day] = date.split('-').map(Number);
+        return (dayBefore ? [true, false] : [false]).map((isDayBefore) => ({
+          payment,
+          date,
+          isDayBefore,
+          at: new Date(year, month - 1, day - Number(isDayBefore), hour, minute),
+        }));
+      }),
+    )
+    .filter(({ at }) => at > now)
+    .sort((a, b) => a.at.getTime() - b.at.getTime())
+    .slice(0, max);
+}
