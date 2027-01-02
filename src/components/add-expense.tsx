@@ -9,6 +9,7 @@ import { GroupExpenseForm } from '@/components/group-expense-form';
 import { MerchantNoteFields } from '@/components/merchant-note-fields';
 import { ModalLoadState } from '@/components/modal-load-state';
 import { ThemedText } from '@/components/themed-text';
+import type { PersonalStore } from '@/data/personal/types';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import type { AddedExpense } from '@/hooks/use-bank-messages';
 import { useConfirmDiscard } from '@/hooks/use-confirm-discard';
@@ -17,9 +18,8 @@ import { usePersonalStore } from '@/hooks/use-personal-store';
 import { useTheme } from '@/hooks/use-theme';
 import { warnIfOverBudget } from '@/utils/budget-warning';
 
-const TITLE = 'New expense';
-
 type Props = {
+  title?: string;
   /**
    * What is chosen at first: `PERSONAL`, a group's id, or `groups` for the user's only group,
    * leaving the choice to them when they have several.
@@ -27,11 +27,19 @@ type Props = {
   start: string;
   /** What to fill in at first. Only read on the first render. */
   initialDraft?: ExpenseDraft;
-  onAdded?: (expense: AddedExpense) => void;
+  /** Saves a personal expense, if that takes more than adding it. */
+  savePersonal?: PersonalStore['addExpense'];
+  onAdded?: (expense: AddedExpense) => void | Promise<void>;
 };
 
 /** The form for a new expense, personal or in one of the user's groups. */
-export function AddExpense({ start, initialDraft, onAdded }: Props) {
+export function AddExpense({
+  title = 'New expense',
+  start,
+  initialDraft,
+  savePersonal,
+  onAdded,
+}: Props) {
   const store = usePersonalStore();
   const { session } = useAuthContext();
   const { groups, error, reload } = useGroups();
@@ -47,7 +55,7 @@ export function AddExpense({ start, initialDraft, onAdded }: Props) {
       // Personal expenses can be added without the groups, such as offline.
       setFirst(PERSONAL);
     }
-    return <ModalLoadState title={TITLE} error={null} onRetry={reload} />;
+    return <ModalLoadState title={title} error={null} onRetry={reload} />;
   }
 
   const place = chosen ?? first;
@@ -65,11 +73,11 @@ export function AddExpense({ start, initialDraft, onAdded }: Props) {
   if (place === PERSONAL) {
     return (
       <ExpenseForm
-        title={TITLE}
+        title={title}
         addTo={addTo}
         draft={draft}
         onSave={async (fields) => {
-          const result = await store.addExpense(fields);
+          const result = await (savePersonal ?? store.addExpense)(fields);
           // Not awaited: the form closes while the check runs.
           if (!result.error) {
             onAdded?.({ id: result.data, amount: fields.amount, groupId: null });
@@ -81,13 +89,13 @@ export function AddExpense({ start, initialDraft, onAdded }: Props) {
     );
   }
 
-  if (place === 'ask' && addTo) return <ChoosePlaceForm addTo={addTo} />;
+  if (place === 'ask' && addTo) return <ChoosePlaceForm title={title} addTo={addTo} />;
 
   const group = groups?.find(({ id }) => id === place);
   if (!group || !session) {
     return (
       <ModalLoadState
-        title={TITLE}
+        title={title}
         error={error ?? (groups && 'This group was deleted, or you are no longer in it.')}
         onRetry={reload}
       />
@@ -97,7 +105,7 @@ export function AddExpense({ start, initialDraft, onAdded }: Props) {
     <GroupExpenseForm
       // Each group has its own members and categories.
       key={group.id}
-      title={TITLE}
+      title={title}
       group={group}
       userId={session.user.id}
       addTo={addTo}
@@ -108,7 +116,7 @@ export function AddExpense({ start, initialDraft, onAdded }: Props) {
 }
 
 /** Shown until a place is chosen: the parts of the form that every place has. */
-function ChoosePlaceForm({ addTo }: { addTo: AddTo }) {
+function ChoosePlaceForm({ title, addTo }: { title: string; addTo: AddTo }) {
   const theme = useTheme();
   const { control, getValues, setValue } = useForm({
     defaultValues: { amount: '', title: '', merchant: '', date: new Date() },
@@ -121,7 +129,7 @@ function ChoosePlaceForm({ addTo }: { addTo: AddTo }) {
 
   return (
     <AmountFormScreen
-      title={TITLE}
+      title={title}
       initialAmount=""
       onAmountChange={(amount) => setValue('amount', amount)}
       date={date}

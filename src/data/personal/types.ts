@@ -1,4 +1,5 @@
 import type { KnownMerchant } from '@/utils/merchant';
+import type { Repeat, Schedule } from '@/utils/repeat-dates';
 
 /** A category as the app shows it. */
 export type Category = { id: string; name: string; icon: string; color: string };
@@ -24,6 +25,33 @@ export type ExpenseFields = {
 
 /** A monthly budget. One with no `category_id` is the overall budget. */
 export type Budget = { id: string; category_id: string | null; amount: number };
+
+/** A payment to come, once or repeating. It isn't spending until it is marked as paid. */
+export type PlannedPayment = Schedule & {
+  id: string;
+  amount: number;
+  title: string | null;
+  merchant: string | null;
+  /** `null` for one in a group, or after its category was deleted. */
+  category: Category | null;
+  /** Set for a payment to add to a group, with one of that group's categories. */
+  group_id: string | null;
+  group_category_id: string | null;
+};
+
+/** What the form for a planned payment edits. */
+export type PlannedFields = {
+  amount: number;
+  title: string | null;
+  merchant: string | null;
+  category_id: string | null;
+  group_id: string | null;
+  group_category_id: string | null;
+  repeat: Repeat;
+  /** The next date it is due. */
+  due_date: string;
+  end_date: string | null;
+};
 
 /** One expense in a spending summary. */
 export type SpendingEntry = {
@@ -53,7 +81,7 @@ export type Result<T> = { data: T; error: null } | { data: null; error: StoreErr
 export type Done = { error: StoreError | null };
 
 /**
- * Personal expenses, categories and budgets. Kept on the phone for guests and in Supabase for
+ * Personal expenses, categories, budgets and planned payments. Kept on the phone for guests and in Supabase for
  * signed-in users; screens use this and never need to know which.
  */
 export type PersonalStore = {
@@ -70,8 +98,9 @@ export type PersonalStore = {
   updateCategory(id: string, fields: Omit<Category, 'id'>): Promise<Done>;
   saveCategoryOrder(categories: Category[]): Promise<Done>;
   countExpenses(categoryId: string): Promise<Result<number>>;
+  /** Moves planned payments too. */
   moveExpenses(fromCategoryId: string, toCategoryId: string): Promise<Done>;
-  /** Deletes its budgets too. Fails with `FOREIGN_KEY_VIOLATION` if it still has expenses. */
+  /** Deletes its budgets too, and planned payments lose their category. Fails with `FOREIGN_KEY_VIOLATION` if it still has expenses. */
   deleteCategory(id: string): Promise<Done>;
 
   /** Newest first. `month` is `YYYY-MM-01`. */
@@ -107,4 +136,22 @@ export type PersonalStore = {
   /** Adds these budgets to `month`, keeping any it already has. */
   copyBudgets(month: string, budgets: Budget[]): Promise<Done>;
   deleteBudget(id: string): Promise<Done>;
+
+  /** Soonest first. */
+  plannedPayments(): Promise<Result<PlannedPayment[]>>;
+  getPlannedPayment(id: string): Promise<Result<PlannedPayment | null>>;
+  addPlannedPayment(fields: PlannedFields): Promise<Done>;
+  /** Fails with `NOT_FOUND` if it was deleted. */
+  updatePlannedPayment(id: string, fields: PlannedFields): Promise<Done>;
+  deletePlannedPayment(id: string): Promise<Done>;
+  /**
+   * Adds the expense for the payment due on `dueDate` and moves on to the next date, in one step.
+   * Fails with `NOT_FOUND` if that date was already paid or skipped. Gives the expense's ID.
+   */
+  payPlannedPayment(id: string, dueDate: string, fields: ExpenseFields): Promise<Result<string>>;
+  /**
+   * Moves on from `dueDate` without adding anything, deleting the payment if nothing more is due.
+   * Does nothing if that date was already paid or skipped.
+   */
+  finishDueDate(id: string, dueDate: string): Promise<Done>;
 };

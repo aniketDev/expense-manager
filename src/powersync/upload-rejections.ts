@@ -31,5 +31,8 @@ export function describeRejection({ table, op, code }: RejectedUpload): string {
   if (table === 'expenses' && code === '23503') {
     return 'An expense could not be saved because its category was deleted on another device.';
   }
+  if (table === 'planned_payments' && code === '23503') {
+    return 'An upcoming payment could not be saved because its category or group was deleted on another device.';
+  }
   return 'A change made on this phone could not be saved to your account and was undone.';
 }

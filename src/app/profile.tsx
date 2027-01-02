@@ -41,7 +41,7 @@ export default function Profile() {
   const guestExpenses = guestDataLeft?.expenses ?? 0;
   const guestDataName =
     guestExpenses === 0
-      ? 'Budgets and categories'
+      ? 'Budgets, categories and upcoming payments'
       : `${guestExpenses} ${guestExpenses === 1 ? 'expense' : 'expenses'}`;
 
   const email = session?.user.email ?? '';

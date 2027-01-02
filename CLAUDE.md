@@ -65,6 +65,8 @@ src/app/
   notifications.tsx        # Daily reminder and group notifications, from Profile
   create-group.tsx         # Modal
   personal/
+    upcoming.tsx           # Planned payments: due ones to mark as paid or skip, then the next of each
+    add-planned.tsx        # Modal, as are planned/[id].tsx (edit) and pay-planned.tsx (the expense form)
     category-expenses.tsx  # One category's expenses in a month, from Home and Insights
     merchant-expenses.tsx  # The same for one merchant, from Insights
   group/[id]/
@@ -97,7 +99,7 @@ There is no global store. Screens load data through hooks in `src/hooks/` that r
 
 Personal data (expenses, categories, budgets) is device-first, through PowerSync (`src/powersync/`). Screens use a `PersonalStore` (`src/data/personal/store.ts`), got with `usePersonalStore()`, which reads and writes the phone's PowerSync database for everyone: a guest's rows in the local-only `local_` tables, which never sync, and a signed-in user's rows in the synced tables, which upload to Supabase through `supabase-uploader.ts` when online and download changes from other devices. Never query these tables directly from a screen; add a store method. The phone's tables have no database rules, so the store checks the ones Supabase enforces (unique category names, one budget per category and month, no deleting a category with expenses). Amounts are text with two decimals, as Postgres sends `numeric`. List hooks reload on `useReloadOnPersonalChange` as well as on focus. A guest's data must never be sent to Supabase until they sign in.
 
-PowerSync Cloud syncs only `expenses`, `categories` and `budgets` (publication `powersync`; sync stream: rows where `user_id` is the signed-in user). A new synced column needs adding to `src/powersync/schema.ts`, the sync config and the publication. The app syncs over a WebSocket, because PowerSync's HTTP stream doesn't arrive on Android. Needs `EXPO_PUBLIC_POWERSYNC_URL`.
+PowerSync Cloud syncs only `expenses`, `categories`, `budgets` and `planned_payments` (publication `powersync`; sync stream: rows where `user_id` is the signed-in user). A new synced column needs adding to `src/powersync/schema.ts`, the sync config and the publication. The app syncs over a WebSocket, because PowerSync's HTTP stream doesn't arrive on Android. Needs `EXPO_PUBLIC_POWERSYNC_URL`.
 
 Group data needs an account and uses Supabase directly (online only, with Realtime). Supabase returns at most 1,000 rows for a request, without an error, so load anything that is added up with `loadAll()` (`src/utils/load-all.ts`). The one exception is the groups list: `src/utils/saved-groups.ts` keeps its last copy on the phone, without other people's emails, so Home doesn't jump while it loads and lists still show offline. Signing out deletes it.
 
@@ -131,6 +133,7 @@ Group data needs an account and uses Supabase directly (online only, with Realti
 | `categories`            | 10 defaults seeded per user on signup                                                                    |
 | `budgets`               | Monthly/weekly, overall or per-category                                                                  |
 | `expenses`              | Core transaction table                                                                                   |
+| `planned_payments`      | Payments to come, once or repeating; only their owner sees them, also when they are for a group          |
 | `groups`                | Shared groups; budget period (monthly or total) and an overall budget                                    |
 | `group_members`         | Named people in a group; `user_id` is empty for people without an account. RLS via `is_group_member()`   |
 | `group_categories`      | Each group's own categories (10 defaults seeded by `create_group`), with an optional budget each         |
@@ -143,6 +146,10 @@ Group data needs an account and uses Supabase directly (online only, with Realti
 Group and personal data never mix: group expenses don't count towards personal spending, budgets or categories. The Expenses and Insights tabs have a switch (`PlaceSwitcher`, `usePlace()`) for people in groups: Personal, All, or one group. All only adds them up for display: personal expenses plus the user's own shares (`loadMyShares`), with each category and merchant kept apart per place and labelled with it, and no budget, as none covers both. A single group shows whole expenses, as its own page does. If either part of All can't load, show no total rather than a smaller one. Home says "personal" in its totals for people in groups. Budgets don't carry over to a new month; `CopyBudgets` offers last month's on Home and Budgets.
 
 Monetary amounts use `numeric(12,2)`. Timestamps use `timestamptz`.
+
+### Upcoming payments
+
+A planned payment (`planned_payments`) is never spending: nothing counts it until it is marked as paid, which adds an ordinary expense. It is personal data in the `PersonalStore`, also when it is for a group. `src/utils/repeat-dates.ts` holds the rules for due dates and imports nothing, for its tests. `next_date` is the oldest date not yet paid or skipped; later dates are counted from `start_date`, so the 31st comes back after February. Only the oldest date can be paid or skipped. `payPlannedPayment` adds a personal expense and moves on in one transaction; a group expense is saved online first, then `finishDueDate` moves on. Both do nothing for a date already handled. When nothing more is due, the row is deleted.
 
 ### Notifications
 

@@ -17,6 +17,7 @@ import { ALL, PlaceSwitcher } from '@/components/place-switcher';
 import { ShareRow } from '@/components/share-row';
 import { useTabBarSpace } from '@/components/tab-bar';
 import { ThemedText } from '@/components/themed-text';
+import { LinkRow } from '@/components/ui/LinkRow';
 import { LinkRows } from '@/components/ui/LinkRows';
 import { MonthSwitcher } from '@/components/ui/MonthSwitcher';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -124,21 +125,28 @@ function MonthExpenses() {
               error={problem}
             />
             {isPersonal && (
-              <LinkRows
-                links={[
-                  {
-                    icon: 'wallet',
-                    label: 'Budgets',
-                    onPress: () =>
-                      router.push({ pathname: '/personal/budgets', params: { month } }),
-                  },
-                  {
-                    icon: 'categories',
-                    label: 'Categories',
-                    onPress: () => router.push('/personal/categories'),
-                  },
-                ]}
-              />
+              <>
+                <LinkRows
+                  links={[
+                    {
+                      icon: 'wallet',
+                      label: 'Budgets',
+                      onPress: () =>
+                        router.push({ pathname: '/personal/budgets', params: { month } }),
+                    },
+                    {
+                      icon: 'categories',
+                      label: 'Categories',
+                      onPress: () => router.push('/personal/categories'),
+                    },
+                  ]}
+                />
+                <LinkRow
+                  icon="calendar"
+                  label="Upcoming payments"
+                  onPress={() => router.push('/personal/upcoming')}
+                />
+              </>
             )}
             {group && (
               <LinkRows

@@ -41,7 +41,7 @@ async function waitForAccountData() {
 
 /** Asks whether to add the guest's data to an account that has expenses of its own. */
 function askToAdd(expenses: number, email: string | undefined) {
-  const what = expenses > 0 ? countExpenses(expenses) : 'your budgets and categories';
+  const what = expenses > 0 ? countExpenses(expenses) : 'everything';
   return new Promise<boolean>((resolve) =>
     showDialog(
       `Add ${what} from this phone?`,

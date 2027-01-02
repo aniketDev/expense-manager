@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { EditExpense } from '@/components/edit-expense';
@@ -13,6 +13,7 @@ import { showDialog } from '@/utils/dialog';
 
 export default function EditPersonalExpense() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
   const store = usePersonalStore();
   const [expense, setExpense] = useState<ExpenseFields | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -61,6 +62,9 @@ export default function EditPersonalExpense() {
             date: parseDateString(expense.expense_date),
           }}
           onSave={(fields) => store.updateExpense(id, fields)}
+          onRepeatLater={() =>
+            router.push({ pathname: '/personal/add-planned', params: { expense: id } })
+          }
           onDelete={confirmDelete}
         />
       )}

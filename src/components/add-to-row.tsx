@@ -27,6 +27,8 @@ export type ExpenseDraft = {
   date: Date;
   /** Each place has its own categories, so the choice is carried over by name. */
   category?: Pick<Category, 'name' | 'icon'>;
+  /** The category itself, when the place it belongs to is already known. */
+  categoryId?: string;
   /** Filled in by the app, so that closing the form unchanged loses nothing. */
   isSuggested?: boolean;
 };
@@ -132,14 +134,17 @@ export function useDraftCategory(
 ) {
   const isDone = useRef(false);
   const choose = useEffectEvent((id: string) => onFound(id));
+  const id = draft?.categoryId;
   const name = draft?.category?.name.toLowerCase();
 
   useEffect(() => {
-    if (isDone.current || !name || !categories) return;
+    if (isDone.current || !(id || name) || !categories) return;
     isDone.current = true;
-    const match = categories.find((category) => category.name.toLowerCase() === name);
+    const match =
+      categories.find((category) => category.id === id) ??
+      categories.find((category) => category.name.toLowerCase() === name);
     if (match) choose(match.id);
-  }, [name, categories]);
+  }, [id, name, categories]);
 }
 
 const styles = StyleSheet.create({
