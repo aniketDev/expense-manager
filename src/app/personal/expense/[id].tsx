@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 
+import { EditExpense } from '@/components/edit-expense';
 import { ExpenseForm } from '@/components/expense-form';
 import { ModalLoadState } from '@/components/modal-load-state';
 import type { ExpenseFields } from '@/data/personal/types';
@@ -46,17 +47,23 @@ export default function EditPersonalExpense() {
   }
 
   return (
-    <ExpenseForm
-      title="Edit expense"
-      initialValues={{
-        amount: formatAmountInput(expense.amount),
-        categoryId: expense.category_id,
-        title: expense.title ?? '',
-        merchant: expense.merchant ?? '',
-        date: parseDateString(expense.expense_date),
-      }}
-      onSave={(fields) => store.updateExpense(id, fields)}
-      onDelete={confirmDelete}
-    />
+    <EditExpense group={null} canMove onRemove={() => store.deleteExpense(id)}>
+      {(addTo, draft) => (
+        <ExpenseForm
+          title="Edit expense"
+          addTo={addTo}
+          draft={draft}
+          initialValues={{
+            amount: formatAmountInput(expense.amount),
+            categoryId: expense.category_id,
+            title: expense.title ?? '',
+            merchant: expense.merchant ?? '',
+            date: parseDateString(expense.expense_date),
+          }}
+          onSave={(fields) => store.updateExpense(id, fields)}
+          onDelete={confirmDelete}
+        />
+      )}
+    </EditExpense>
   );
 }

@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
+import { useEffect, useEffectEvent } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
 import { CategoryField } from '@/components/category-field';
-import { useDraftCategory, type AddTo, type ExpenseDraft } from '@/components/add-to-row';
+import { isMove, useDraftCategory, type AddTo, type ExpenseDraft } from '@/components/add-to-row';
 import { AmountFormScreen } from '@/components/amount-form-screen';
 import { MerchantNoteFields } from '@/components/merchant-note-fields';
 import type { ExpenseFields } from '@/data/personal/types';
@@ -31,17 +32,28 @@ type Props = {
   title: string;
   /** Existing values when editing. Only read on the first render. */
   initialValues?: FormValues;
-  /** For a new expense: where it goes, with the other places to choose from. */
+  /** Where it goes, with the other places to choose from. */
   addTo?: AddTo;
   /** What was filled in before switching here from another place. Only read on the first render. */
   draft?: ExpenseDraft;
+  /** Asked just before saving; `false` leaves the form open. */
+  onConfirm?: () => Promise<boolean>;
   onSave: (fields: ExpenseFields) => PromiseLike<{ error: { message: string } | null }>;
   /** Shows a delete button in the header. Call `close` once the expense is deleted. */
   onDelete?: (close: () => void) => void;
 };
 
 /** Full-screen form for adding or editing an expense. Closes itself after saving. */
-export function ExpenseForm({ title, initialValues, addTo, draft, onSave, onDelete }: Props) {
+export function ExpenseForm({
+  title,
+  initialValues,
+  addTo,
+  draft,
+  onConfirm,
+  onSave,
+  onDelete,
+}: Props) {
+  const isMoving = isMove(addTo);
   const router = useRouter();
   const { categories, error: categoriesError, reload } = useCategories(true);
   const merchants = useKnownMerchants();
@@ -67,11 +79,15 @@ export function ExpenseForm({ title, initialValues, addTo, draft, onSave, onDele
     name: ['amount', 'title', 'merchant', 'date', 'categoryId'],
   });
   const close = useConfirmDiscard(
-    initialValues || draft?.isSuggested ? isDirty : !!(amount || note.trim() || merchant.trim()),
-    initialValues ? 'Discard changes?' : 'Discard this expense?',
+    isMoving ||
+      (initialValues || draft?.isSuggested
+        ? isDirty
+        : !!(amount || note.trim() || merchant.trim())),
+    initialValues || isMoving ? 'Discard changes?' : 'Discard this expense?',
   );
 
   const onSubmit = handleSubmit(async ({ amount, categoryId, title, merchant, date }) => {
+    if (onConfirm && !(await onConfirm())) return;
     const { error } = await onSave({
       amount: parseAmount(amount),
       category_id: categoryId,
@@ -84,18 +100,29 @@ export function ExpenseForm({ title, initialValues, addTo, draft, onSave, onDele
       showDialog('Could not save expense', error.message);
       return;
     }
-    if (!initialValues) skipReminderToday();
+    if (!initialValues && !isMoving) skipReminderToday();
     close();
   });
 
   // Until the categories load, the one chosen before switching here.
   const category = categories ? categories.find(({ id }) => id === categoryId) : draft?.category;
-  useDraftCategory(draft, categories, (id) => setValue('categoryId', id));
+  useDraftCategory(draft, categories, (id) =>
+    setValue('categoryId', id, { shouldDirty: !!initialValues }),
+  );
+
+  // Keeps what was changed before choosing another place and coming back.
+  const applyDraft = useEffectEvent(() => {
+    if (!initialValues || !draft) return;
+    for (const name of ['amount', 'title', 'merchant', 'date'] as const) {
+      setValue(name, draft[name], { shouldDirty: true });
+    }
+  });
+  useEffect(() => applyDraft(), []);
 
   return (
     <AmountFormScreen
       title={title}
-      initialAmount={initialValues?.amount ?? draft?.amount ?? ''}
+      initialAmount={draft?.amount ?? initialValues?.amount ?? ''}
       onAmountChange={(amount) =>
         setValue('amount', amount, { shouldDirty: true, shouldValidate: isSubmitted })
       }
@@ -113,7 +140,7 @@ export function ExpenseForm({ title, initialValues, addTo, draft, onSave, onDele
       }
       categoryIcon={category?.icon}
       onRepeat={
-        initialValues
+        initialValues || isMoving
           ? undefined
           : ({ title, merchant, category }) => {
               setValue('title', title ?? '');
