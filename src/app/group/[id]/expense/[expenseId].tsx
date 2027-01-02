@@ -1,5 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 
+import { EditExpense } from '@/components/edit-expense';
 import { GroupExpenseDetails } from '@/components/group-expense-details';
 import { GroupExpenseForm } from '@/components/group-expense-form';
 import { ModalLoadState } from '@/components/modal-load-state';
@@ -31,6 +32,10 @@ export default function GroupExpenseScreen() {
     return <GroupExpenseDetails expense={expense} group={group.group} userId={group.userId} />;
   }
 
+  const { group: itsGroup, userId } = group;
+  const payer = itsGroup.members.find(({ id }) => id === expense.paid_by);
+  const remove = () => supabase.from('group_expenses').delete().eq('id', expenseId);
+
   function handleDelete(close: () => void) {
     showDialog(
       `Delete ${describeExpense(expense!).name}?`,
@@ -41,7 +46,7 @@ export default function GroupExpenseScreen() {
           text: 'Delete',
           style: 'destructive',
           onPress: async () => {
-            const { error } = await supabase.from('group_expenses').delete().eq('id', expenseId);
+            const { error } = await remove();
             if (error) {
               showDialog('Could not delete expense', error.message);
               return;
@@ -54,12 +59,23 @@ export default function GroupExpenseScreen() {
   }
 
   return (
-    <GroupExpenseForm
-      title="Edit expense"
-      group={group.group}
-      userId={group.userId}
-      expense={expense}
-      onDelete={handleDelete}
-    />
+    <EditExpense
+      group={itsGroup}
+      // Only your own spending can leave the group: the group's creator can edit other people's.
+      canMove={expense.created_by === userId && payer?.user_id === userId}
+      onRemove={remove}
+    >
+      {(addTo, draft) => (
+        <GroupExpenseForm
+          title="Edit expense"
+          group={itsGroup}
+          userId={userId}
+          expense={expense}
+          addTo={addTo}
+          draft={draft}
+          onDelete={handleDelete}
+        />
+      )}
+    </EditExpense>
   );
 }

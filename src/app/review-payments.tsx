@@ -12,6 +12,7 @@ import {
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AddToRow, PERSONAL } from '@/components/add-to-row';
 import { AmountBand } from '@/components/amount-band';
 import { BirdScene } from '@/components/bird-scene';
 import { CategoryPicker } from '@/components/category-picker';
@@ -25,11 +26,12 @@ import { usePersonalStore } from '@/hooks/use-personal-store';
 import { useTheme } from '@/hooks/use-theme';
 import { describeSender } from '@/utils/bank-message';
 import { describeReview } from '@/utils/bank-summary';
-import { warnIfOverBudget } from '@/utils/budget-warning';
+import { warnIfGroupOverBudget, warnIfOverBudget } from '@/utils/budget-warning';
 import { formatDayLabel, formatTime } from '@/utils/date';
 import { showDialog } from '@/utils/dialog';
 import { formatCurrency } from '@/utils/format';
 import { describeExpense } from '@/utils/merchant';
+import { fromPaise, splitEqually, toPaise } from '@/utils/split';
 
 /** The next payment appears under the same buttons, so a second quick tap must not reach it. */
 const PAUSE_MS = 400;
@@ -45,7 +47,8 @@ export default function ReviewPayments() {
   const store = usePersonalStore();
   const { isAvailable, actions, startReview } = useBankMessages();
   const review = useBankReview();
-  const { items, ready, categories } = review;
+  const { items, ready, categories, groups } = review;
+  const [isAdding, setIsAdding] = useState(false);
   const isBusy = useRef(false);
   const scroller = useRef<ScrollViewInstance>(null);
 
@@ -61,16 +64,26 @@ export default function ReviewPayments() {
     }, PAUSE_MS);
   }
 
+  async function add(payments: PaymentToReview[]) {
+    // Saving in a group takes a moment, as it is done online.
+    setIsAdding(payments.some(({ group }) => group));
+    const error = await review.add(payments);
+    setIsAdding(false);
+    return error;
+  }
+
   function addOne(payment: PaymentToReview) {
     run(async () => {
-      const error = await review.add([payment]);
+      const error = await add([payment]);
       if (!error && payment.categoryId) {
-        // Not awaited: the next payment shows while the check runs.
-        warnIfOverBudget(store, {
+        const expense = {
           amount: Number(payment.amount),
           category_id: payment.categoryId,
           expense_date: payment.day,
-        });
+        };
+        // Not awaited: the next payment shows while the check runs.
+        if (payment.group) warnIfGroupOverBudget(payment.group, expense);
+        else warnIfOverBudget(store, expense);
       }
       return error;
     });
@@ -140,7 +153,8 @@ export default function ReviewPayments() {
       params: {
         payment: payment.key,
         merchant: payment.merchant,
-        ...(payment.categoryId && { categoryId: payment.categoryId }),
+        place: payment.group?.id ?? PERSONAL,
+        ...(category && { categoryName: category.name, categoryIcon: category.icon }),
       },
     });
   }
@@ -191,13 +205,24 @@ export default function ReviewPayments() {
         <Animated.View key={payment.key} entering={FadeIn.duration(200)}>
           <Message payment={payment} />
 
+          {groups.length > 0 && (
+            <AddToRow
+              places={[{ id: PERSONAL, name: 'Personal' }, ...groups]}
+              value={payment.group?.id ?? PERSONAL}
+              onChange={(place) => review.choosePlace(payment.key, place)}
+            />
+          )}
+          {payment.group && <SplitLine payment={payment} onPress={edit} />}
+
           <View style={styles.categoryHeader}>
             <ThemedText style={styles.categoryTitle}>Category</ThemedText>
             <ThemedText style={styles.categoryNote}>
-              {!payment.merchant
+              {!payment.merchant || !categories
                 ? ''
                 : !payment.isKnownMerchant
-                  ? 'New merchant'
+                  ? payment.group
+                    ? 'New merchant in this group'
+                    : 'New merchant'
                   : payment.categoryId === payment.usualCategoryId
                     ? 'Same as last time'
                     : ''}
@@ -205,11 +230,18 @@ export default function ReviewPayments() {
           </View>
           {categories ? (
             <CategoryPicker
+              key={payment.group?.id ?? PERSONAL}
               // The usual one first; one chosen now stays where it was pressed.
               categories={usual ? [usual, ...categories.filter((c) => c !== usual)] : categories}
               value={payment.categoryId ?? ''}
-              onChange={(id) => review.choose(payment.key, id)}
-              onAdd={() => router.push('/personal/add-category')}
+              onChange={(id) => review.chooseCategory(payment, id)}
+              onAdd={() =>
+                router.push(
+                  payment.group
+                    ? `/group/${payment.group.id}/add-category`
+                    : '/personal/add-category',
+                )
+              }
               isScrolling
             />
           ) : review.categoriesError ? (
@@ -237,8 +269,15 @@ export default function ReviewPayments() {
           </TouchableOpacity>
           <View style={styles.add}>
             <RaisedButton
-              label={category ? `Add ${amount}` : 'Choose a category'}
+              label={
+                !category
+                  ? 'Choose a category'
+                  : payment.group
+                    ? `Add to ${payment.group.name}`
+                    : `Add ${amount}`
+              }
               isMuted={!category}
+              isBusy={isAdding}
               onPress={() => (category ? addOne(payment) : scroller.current?.scrollToEnd())}
             />
           </View>
@@ -250,7 +289,7 @@ export default function ReviewPayments() {
             <TextButton
               label={`Add ${ready.length} ready`}
               hint="Adds the payments that have a category and were not added before"
-              onPress={() => run(() => review.add(ready))}
+              onPress={() => run(() => add(ready))}
             />
           ) : (
             <View style={styles.noLink} />
@@ -258,6 +297,32 @@ export default function ReviewPayments() {
         </View>
       </View>
     </View>
+  );
+}
+
+/** How a payment is shared in its group. Pressing it opens the form, where that can be changed. */
+function SplitLine({ payment, onPress }: { payment: PaymentToReview; onPress: () => void }) {
+  const theme = useTheme();
+  const styles = createStyles(theme);
+  const count = payment.group?.members.length ?? 0;
+  // Alone in a group, there is nobody to split with.
+  if (count < 2) return null;
+  const parts = splitEqually(toPaise(Number(payment.amount)), count);
+  const isExact = parts[0] === parts[count - 1];
+
+  return (
+    <TouchableOpacity
+      style={styles.split}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityHint="Opens the form, to change who paid or how it is split"
+    >
+      <ThemedText style={styles.splitText}>
+        Paid by you · Split equally, {isExact ? '' : 'about '}
+        {formatCurrency(fromPaise(parts[count - 1]))} each
+      </ThemedText>
+      <ThemedText style={styles.splitChange}>Change</ThemedText>
+    </TouchableOpacity>
   );
 }
 
@@ -403,6 +468,23 @@ const createStyles = (theme: Theme) =>
       lineHeight: 20,
       fontWeight: '700',
       color: theme.budgetNearText,
+    },
+    split: {
+      minHeight: 48,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+    },
+    splitText: {
+      flex: 1,
+      fontSize: 14,
+      lineHeight: 20,
+      color: theme.textSecondary,
+    },
+    splitChange: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: theme.accent,
     },
     categoryHeader: {
       flexDirection: 'row',

@@ -31,37 +31,48 @@ export type ExpenseDraft = {
   isSuggested?: boolean;
 };
 
-/** Where a new expense goes. */
+/** Where an expense goes. */
 export type AddTo = {
   /** Personal and the user's groups. */
   places: { id: string; name: string }[];
   /** The chosen place, or `null` until there is one. */
   value: string | null;
+  /** Where an expense being edited is now. Choosing another place moves it. */
+  from?: string;
   onChange: (id: string, draft: ExpenseDraft) => void;
 };
+
+/** Whether an expense being edited is going to another place. */
+export const isMove = (addTo: Pick<AddTo, 'value' | 'from'> | undefined) =>
+  addTo?.from !== undefined && addTo.value !== addTo.from;
 
 type Props = {
   places: AddTo['places'];
   value: string | null;
+  from?: string;
   onChange: (id: string) => void;
 };
 
-/** Chooses between Personal and the user's groups for a new expense. */
-export function AddToRow({ places, value, onChange }: Props) {
+/** Chooses between Personal and the user's groups for an expense. */
+export function AddToRow({ places, value, from, onChange }: Props) {
   const theme = useTheme();
   const isOffline = useIsOffline();
   // What the form's padding and the label leave for the chips.
   const rowWidth = useWindowDimensions().width - 80;
   const scroller = useRef<ScrollViewInstance>(null);
-  const message =
-    isOffline && value && value !== PERSONAL
-      ? 'You are offline. Group expenses can only be saved with a connection.'
-      : null;
+  const label = from === undefined ? 'Add to' : 'In';
+  const message = !isOffline
+    ? null
+    : isMove({ value, from })
+      ? 'You are offline. Moving an expense needs a connection.'
+      : value && value !== PERSONAL
+        ? 'You are offline. Group expenses can only be saved with a connection.'
+        : null;
 
   return (
     <View>
       <View style={[styles.row, { borderBottomColor: theme.surfaceContainerHigh }]}>
-        <ThemedText style={{ color: theme.textSecondary }}>Add to</ThemedText>
+        <ThemedText style={{ color: theme.textSecondary }}>{label}</ThemedText>
         <ScrollView
           ref={scroller}
           horizontal
@@ -70,7 +81,7 @@ export function AddToRow({ places, value, onChange }: Props) {
           showsHorizontalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           accessibilityRole="radiogroup"
-          accessibilityLabel="Add to"
+          accessibilityLabel={label}
         >
           {places.map(({ id, name }) => (
             <View

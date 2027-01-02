@@ -21,6 +21,16 @@ export function splitEqually(totalPaise: number, count: number) {
   return Array.from({ length: count }, (_, index) => base + (index < extra ? 1 : 0));
 }
 
+/** What each member pays of an amount in rupees split equally, as an expense's shares are saved. */
+export function equalShares(amount: number, memberIds: string[]) {
+  const parts = splitEqually(toPaise(amount), memberIds.length);
+  return memberIds.map((member_id, i) => ({
+    member_id,
+    amount: fromPaise(parts[i]),
+    percent: null,
+  }));
+}
+
 /**
  * Fills in the parts people haven't typed, sharing what is left of `total` equally between them.
  * Works in hundredths, so for both paise and percentages.

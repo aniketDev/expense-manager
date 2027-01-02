@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AddToRow, type AddTo } from '@/components/add-to-row';
+import { AddToRow, isMove, type AddTo } from '@/components/add-to-row';
 import { AmountBand } from '@/components/amount-band';
 import { AmountKeypad } from '@/components/amount-keypad';
 import { Icon } from '@/components/icon';
@@ -51,8 +51,8 @@ type Props = {
   /** Leave both out for an amount without a date. */
   date?: Date;
   onDateChange?: (date: Date) => void;
-  /** For a new expense: shows where it goes, above the fields and on the save button. */
-  addTo?: Pick<AddTo, 'places' | 'value'> & { onChange: (id: string) => void };
+  /** Shows where an expense goes, above the fields and on the save button. */
+  addTo?: Pick<AddTo, 'places' | 'value' | 'from'> & { onChange: (id: string) => void };
   /** The chosen category's icon, which also colours the top of the screen. */
   categoryIcon?: string;
   /**
@@ -158,6 +158,11 @@ export function AmountFormScreen({
     : !hasAmount
       ? 'Enter an amount'
       : missing || null;
+
+  const saveLabel =
+    place && isMove(addTo)
+      ? `Move to ${place.name}`
+      : `Save ${formatCurrency(result ?? 0)}${place && !addTo?.from ? ` to ${place.name}` : ''}`;
 
   function pressSave() {
     if (!nextStep) {
@@ -278,9 +283,7 @@ export function AmountFormScreen({
             />
           )}
           <RaisedButton
-            label={
-              nextStep ?? `Save ${formatCurrency(result ?? 0)}${place ? ` to ${place.name}` : ''}`
-            }
+            label={nextStep ?? saveLabel}
             onPress={pressSave}
             isBusy={isSubmitting}
             isMuted={!!nextStep}

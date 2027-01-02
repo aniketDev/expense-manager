@@ -10,6 +10,35 @@ export type GroupCategory = Pick<
   'id' | 'name' | 'icon' | 'color' | 'budget_amount'
 >;
 
+/** Loads a group's categories; `byUse` is explained at `useGroupCategories`. */
+export async function loadGroupCategories(groupId: string, byUse: boolean) {
+  const [{ data, error }, used] = await Promise.all([
+    supabase
+      .from('group_categories')
+      .select('id, name, icon, color, budget_amount')
+      .eq('group_id', groupId)
+      .order('sort_order')
+      .order('name'),
+    // The latest thousand, the most Supabase returns, are enough to tell.
+    byUse
+      ? supabase
+          .from('group_expenses')
+          .select('category_id')
+          .eq('group_id', groupId)
+          .gte('expense_date', getUseStart())
+          .order('expense_date', { ascending: false })
+      : null,
+  ]);
+  const categories: GroupCategory[] | null =
+    data && used?.data
+      ? orderByUse(
+          data,
+          used.data.map(({ category_id }) => category_id),
+        )
+      : data;
+  return { data: categories, error: error?.message ?? null };
+}
+
 /**
  * A group's own categories in their chosen order, reloaded whenever the screen gains focus.
  *
@@ -21,35 +50,9 @@ export function useGroupCategories(groupId: string, byUse = false) {
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
-    const [{ data, error }, used] = await Promise.all([
-      supabase
-        .from('group_categories')
-        .select('id, name, icon, color, budget_amount')
-        .eq('group_id', groupId)
-        .order('sort_order')
-        .order('name'),
-      // The latest thousand, the most Supabase returns, are enough to tell.
-      byUse
-        ? supabase
-            .from('group_expenses')
-            .select('category_id')
-            .eq('group_id', groupId)
-            .gte('expense_date', getUseStart())
-            .order('expense_date', { ascending: false })
-        : null,
-    ]);
-
-    if (data) {
-      setCategories(
-        used?.data
-          ? orderByUse(
-              data,
-              used.data.map(({ category_id }) => category_id),
-            )
-          : data,
-      );
-    }
-    setError(error?.message ?? null);
+    const { data, error } = await loadGroupCategories(groupId, byUse);
+    if (data) setCategories(data);
+    setError(error);
   }, [groupId, byUse]);
 
   useLoadOnFocus(reload);

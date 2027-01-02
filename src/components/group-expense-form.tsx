@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import {
   Keyboard,
@@ -13,7 +13,7 @@ import {
 import { z } from 'zod';
 
 import { CategoryField } from '@/components/category-field';
-import { useDraftCategory, type AddTo, type ExpenseDraft } from '@/components/add-to-row';
+import { isMove, useDraftCategory, type AddTo, type ExpenseDraft } from '@/components/add-to-row';
 import { AmountFormScreen } from '@/components/amount-form-screen';
 import { Icon } from '@/components/icon';
 import { MerchantNoteFields } from '@/components/merchant-note-fields';
@@ -210,12 +210,14 @@ type Props = {
   userId: string;
   /** The expense being edited. Only read on the first render. */
   expense?: GroupExpense;
-  /** For a new expense: where it goes, with the other places to choose from. */
+  /** Where it goes, with the other places to choose from. */
   addTo?: AddTo;
   /** What was filled in before switching here from another place. Only read on the first render. */
   draft?: ExpenseDraft;
-  /** Called once a new expense is saved. */
-  onAdded?: (expense: AddedExpense) => void;
+  /** Asked just before saving; `false` leaves the form open. */
+  onConfirm?: () => Promise<boolean>;
+  /** Called once a new expense is saved, before the form closes. */
+  onAdded?: (expense: AddedExpense) => void | Promise<void>;
   /** Shows a delete button in the header. Call `close` once the expense is deleted. */
   onDelete?: (close: () => void) => void;
 };
@@ -228,6 +230,7 @@ export function GroupExpenseForm({
   expense,
   addTo,
   draft,
+  onConfirm,
   onAdded,
   onDelete,
 }: Props) {
@@ -242,6 +245,7 @@ export function GroupExpenseForm({
   } = useGroupCategories(group.id, true);
   const merchants = useKnownMerchants(group.id);
   const members = group.members;
+  const isMoving = isMove(addTo);
   const myMemberId = members.find((member) => member.user_id === userId)?.id;
 
   const {
@@ -274,17 +278,32 @@ export function GroupExpenseForm({
     });
   // Until the categories load, the one chosen before switching here.
   const category = categories ? categories.find(({ id }) => id === categoryId) : draft?.category;
-  useDraftCategory(draft, categories, (id) => setValue('categoryId', id));
+  useDraftCategory(draft, categories, (id) =>
+    setValue('categoryId', id, { shouldDirty: !!expense }),
+  );
+
+  // Keeps what was changed before choosing another place and coming back.
+  const applyDraft = useEffectEvent(() => {
+    if (!expense || !draft) return;
+    for (const name of ['amount', 'title', 'merchant', 'date'] as const) {
+      setValue(name, draft[name], { shouldDirty: true });
+    }
+  });
+  useEffect(() => applyDraft(), []);
   const hasOthers = members.length > 1;
-  // Usually the user paid and it is split equally, so that is one line; anything else starts open.
+  // Usually the user paid and it is split equally, so that is one line; anything else starts open,
+  // and so does an expense moved here, as splitting it is often why.
   const [isSplitOpen, setIsSplitOpen] = useState(
-    () => !!expense && (expense.split_type !== 'equal' || expense.shares.length < members.length),
+    () =>
+      isMoving ||
+      (!!expense && (expense.split_type !== 'equal' || expense.shares.length < members.length)),
   );
   const preview = previewShares({ amount, splitType, included, exact, percent }, members);
 
   const close = useConfirmDiscard(
-    expense ? isDirty : !!(amount || note.trim() || merchant.trim()),
-    expense ? 'Discard changes?' : 'Discard this expense?',
+    isMoving ||
+      (expense || draft?.isSuggested ? isDirty : !!(amount || note.trim() || merchant.trim())),
+    expense || isMoving ? 'Discard changes?' : 'Discard this expense?',
   );
 
   // Whose parts were typed, or saved before; the others share what is left.
@@ -326,6 +345,7 @@ export function GroupExpenseForm({
       setError('root.split', { type: result.isSum ? 'sum' : 'split', message: result.error });
       return;
     }
+    if (onConfirm && !(await onConfirm())) return;
     const { data: savedId, error } = await supabase.rpc('save_group_expense', {
       // The generated type says string, but the function creates an expense when given null.
       p_id: (expense?.id ?? null) as string,
@@ -345,8 +365,8 @@ export function GroupExpenseForm({
       return;
     }
     if (!expense) {
-      onAdded?.({ id: savedId, amount: parseAmount(values.amount), groupId: group.id });
-      skipReminderToday();
+      await onAdded?.({ id: savedId, amount: parseAmount(values.amount), groupId: group.id });
+      if (!isMoving) skipReminderToday();
       // Not awaited: the form closes while the check runs.
       warnIfGroupOverBudget(group, {
         amount: parseAmount(values.amount),
@@ -380,7 +400,7 @@ export function GroupExpenseForm({
   return (
     <AmountFormScreen
       title={title}
-      initialAmount={expense ? formatAmountInput(expense.amount) : (draft?.amount ?? '')}
+      initialAmount={draft?.amount ?? (expense ? formatAmountInput(expense.amount) : '')}
       onAmountChange={(amount) => {
         clearErrors('root.split');
         setValue('amount', amount, { shouldDirty: true, shouldValidate: isSubmitted });
