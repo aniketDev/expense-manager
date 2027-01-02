@@ -47,3 +47,7 @@ app-example
 /ios
 /android
 /modules/*/android/build
+
+# Planning notes, kept on this computer only
+/PROGRESS.md
+/artifacts/implementation_plan.md
