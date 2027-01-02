@@ -283,7 +283,7 @@ export function GroupExpenseForm({
   const preview = previewShares({ amount, splitType, included, exact, percent }, members);
 
   const close = useConfirmDiscard(
-    expense ? isDirty : !!(amount || note.trim() || merchant.trim()),
+    expense || draft?.isSuggested ? isDirty : !!(amount || note.trim() || merchant.trim()),
     expense ? 'Discard changes?' : 'Discard this expense?',
   );
 
