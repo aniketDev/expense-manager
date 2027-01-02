@@ -154,4 +154,6 @@ export type PersonalStore = {
    * Does nothing if that date was already paid or skipped.
    */
   finishDueDate(id: string, dueDate: string): Promise<Done>;
+  /** Takes back that a date was paid or skipped, given the payment as it was before. */
+  restoreDueDate(payment: PlannedPayment): Promise<Done>;
 };

@@ -1,4 +1,5 @@
 import { formatDayLabel, parseDateString } from '@/utils/date';
+import { showDialog } from '@/utils/dialog';
 import type { PlannedPayment } from '@/data/personal/types';
 import { amountDueIn, type Repeat } from '@/utils/repeat-dates';
 
@@ -30,3 +31,10 @@ export function describeDueDate(date: string, today: string) {
 /** What is still due in `month` (`YYYY-MM-01`) without groups, which have their own budgets. */
 export const personalDueIn = (payments: PlannedPayment[] | null, month: string) =>
   amountDueIn(payments?.filter(({ group_id }) => !group_id) ?? [], month);
+
+/** Says that an expense was saved in a group, but the payment couldn't be marked as paid. */
+export const showStillDue = (error: string) =>
+  showDialog(
+    'Saved, but still listed as due',
+    `The expense was added to the group. Skip this payment in Upcoming, so that you don’t add it twice.\n\n${error}`,
+  );

@@ -18,6 +18,7 @@ import {
   type Expense,
   type ExpenseFields,
   type PersonalStore,
+  type PlannedFields,
   type PlannedPayment,
   type Result,
   type StoreError,
@@ -196,6 +197,35 @@ export function createPersonalStore(userId: string | null): PersonalStore {
           created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
       [id, userId, category_id, toAmount(amount), title, merchant, expense_date, now(), now()],
+    );
+  }
+
+  function insertPlanned(
+    tx: Transaction,
+    payment: Omit<PlannedFields, 'due_date'> &
+      Pick<PlannedPayment, 'id' | 'start_date' | 'next_date'>,
+  ) {
+    return tx.execute(
+      `INSERT INTO ${t.planned}
+         (id, user_id, amount, title, merchant, category_id, group_id, group_category_id,
+          repeat, start_date, next_date, end_date, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        payment.id,
+        userId,
+        toAmount(payment.amount),
+        payment.title,
+        payment.merchant,
+        payment.category_id,
+        payment.group_id,
+        payment.group_category_id,
+        payment.repeat,
+        payment.start_date,
+        payment.next_date,
+        payment.end_date,
+        now(),
+        now(),
+      ],
     );
   }
 
@@ -529,28 +559,12 @@ export function createPersonalStore(userId: string | null): PersonalStore {
 
     addPlannedPayment: (fields) =>
       write((tx) =>
-        tx.execute(
-          `INSERT INTO ${t.planned}
-             (id, user_id, amount, title, merchant, category_id, group_id, group_category_id,
-              repeat, start_date, next_date, end_date, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            randomUUID(),
-            userId,
-            toAmount(fields.amount),
-            fields.title,
-            fields.merchant,
-            fields.category_id,
-            fields.group_id,
-            fields.group_category_id,
-            fields.repeat,
-            fields.due_date,
-            fields.due_date,
-            fields.end_date,
-            now(),
-            now(),
-          ],
-        ),
+        insertPlanned(tx, {
+          ...fields,
+          id: randomUUID(),
+          start_date: fields.due_date,
+          next_date: fields.due_date,
+        }),
       ),
 
     updatePlannedPayment: (id, fields) =>
@@ -601,6 +615,22 @@ export function createPersonalStore(userId: string | null): PersonalStore {
     },
 
     finishDueDate: (id, dueDate) => write((tx) => moveOn(tx, id, dueDate)),
+
+    restoreDueDate: (payment) =>
+      write(async (tx) => {
+        const { id, next_date, category } = payment;
+        if (await tx.getOptional(`SELECT id FROM ${t.planned} WHERE id = ?`, [id])) {
+          // Only the date, to keep anything changed since.
+          await tx.execute(
+            `UPDATE ${t.planned} SET next_date = ?, updated_at = ?
+             WHERE id = ? AND next_date > ? AND start_date <= ?`,
+            [next_date, now(), id, next_date, next_date],
+          );
+        } else {
+          // Nothing more was due, so it was deleted.
+          await insertPlanned(tx, { ...payment, category_id: category?.id ?? null });
+        }
+      }),
   };
 }
 
