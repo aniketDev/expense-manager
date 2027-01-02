@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import {
   ScrollView,
-  StatusBar,
   StyleSheet,
   TouchableOpacity,
   View,
@@ -14,6 +13,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { BirdScene, type Scene } from '@/components/bird-scene';
 import { ThemedText } from '@/components/themed-text';
+import { HeroStatusBar } from '@/components/ui/HeroStatusBar';
 import { RaisedButton } from '@/components/ui/RaisedButton';
 import { WaveEdge } from '@/components/ui/WaveEdge';
 import { APP_NAME, TAGLINE } from '@/constants/brand';
@@ -82,7 +82,7 @@ export function Welcome({ onDone }: Props) {
   return (
     <SafeAreaView style={styles.safeArea} edges={['bottom']}>
       {/* The band is pale in both modes, so the status bar needs dark icons. */}
-      <StatusBar barStyle="dark-content" />
+      <HeroStatusBar />
       {/* Stays still while the pages move over it. */}
       <View style={[styles.band, { height: bandHeight }]}>
         <WaveEdge />

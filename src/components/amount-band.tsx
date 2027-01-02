@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Platform, StatusBar, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
 import Animated, { useAnimatedStyle, withTiming, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CategoryIcon } from '@/components/category-icon';
 import { Icon, type IconName } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
+import { HeroStatusBar } from '@/components/ui/HeroStatusBar';
 import { WaveEdge } from '@/components/ui/WaveEdge';
 import { getCategoryTint } from '@/constants/category-colors';
 import { CATEGORY_ICONS } from '@/constants/category-icons';
@@ -49,7 +50,7 @@ export function AmountBand({
   return (
     <Animated.View style={[styles.band, { paddingTop: insets.top }, bandColor]}>
       {/* The band is pale in both modes, so the status bar needs dark icons. */}
-      {Platform.OS === 'android' && <StatusBar barStyle="dark-content" />}
+      {Platform.OS === 'android' && <HeroStatusBar />}
       <WaveEdge />
       {categoryIcon && (
         <View style={[styles.icon, isCompact && styles.iconCompact]} pointerEvents="none">
