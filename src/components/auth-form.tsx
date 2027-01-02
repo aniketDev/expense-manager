@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   ScrollView,
-  StatusBar,
   StyleSheet,
   TouchableOpacity,
   View,
@@ -15,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BirdScene, type Scene } from '@/components/bird-scene';
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
+import { HeroStatusBar } from '@/components/ui/HeroStatusBar';
 import { RaisedButton } from '@/components/ui/RaisedButton';
 import { WaveEdge } from '@/components/ui/WaveEdge';
 import { Fonts } from '@/constants/theme';
@@ -57,7 +57,7 @@ export function AuthForm({
       behavior="padding"
     >
       {/* The band is pale in both modes, so the status bar needs dark icons. */}
-      <StatusBar barStyle="dark-content" />
+      <HeroStatusBar />
       <ScrollView
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
         showsVerticalScrollIndicator={false}

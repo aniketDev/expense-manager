@@ -113,7 +113,7 @@ Group data needs an account and uses Supabase directly (online only, with Realti
 - **Interface icons**: our own outline drawings in `src/components/icon.tsx`, the same as in the design mockup. Show them with `Icon`; add new ones there in the same line style.
 - **Illustrations**: `BirdScene` (`src/components/bird-scene.tsx`) draws the SpendNest bird for sign-in, welcome and empty screens; it is made for a `hero` background. `BudgetCard` shows the bird with a personal or group budget.
 - **Native colours**: `plugins/with-android-accent.js` (set in `app.json`) colours Android's own dialogs, date picker and text cursor with `accent`. The icon and splash screen show the bird in its nest; `assets/images/` has the PNGs and `assets/expo.icon` the iOS drawing. All of these need a native rebuild.
-- **Light and dark**: follows the phone unless changed in Profile. `useAppearance()` keeps the choice on the phone and applies it with `Appearance.setColorScheme`, so `useColorScheme` is always right.
+- **Light and dark**: follows the phone unless changed in Profile. `useAppearance()` keeps the choice on the phone and applies it with `Appearance.setColorScheme`, so `useColorScheme` is always right. A screen with a pale top in both modes shows `HeroStatusBar` for dark status bar icons, never `StatusBar` itself, which would keep them on the screens opened over it.
 - **Motion**: Reanimated, 150–350ms, transforms and opacity only. It respects the system's reduced-motion setting.
 
 ### Backend (Supabase)
