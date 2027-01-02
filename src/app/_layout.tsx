@@ -82,6 +82,10 @@ function RootNavigator() {
         <Stack.Screen name="personal/search" />
         <Stack.Screen name="personal/add-expense" options={{ presentation: 'modal' }} />
         <Stack.Screen name="personal/expense/[id]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="personal/upcoming" />
+        <Stack.Screen name="personal/add-planned" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="personal/planned/[id]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="personal/pay-planned" options={{ presentation: 'modal' }} />
         <Stack.Screen name="personal/categories" />
         <Stack.Screen name="personal/category-expenses" />
         <Stack.Screen name="personal/merchant-expenses" />

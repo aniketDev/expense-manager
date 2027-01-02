@@ -21,16 +21,29 @@ type GuestExpense = {
   expense_date: string;
   created_at: string;
 };
+type GuestPlanned = {
+  id: string;
+  category_id: string | null;
+  amount: string;
+  title: string | null;
+  merchant: string | null;
+  repeat: string;
+  start_date: string;
+  next_date: string;
+  end_date: string | null;
+  created_at: string;
+};
 type GuestBudget = { category_id: string | null; year: number; month: number; amount: string };
 
 /**
- * What the guest recorded that is worth moving into an account: expenses, budgets, or categories
- * of their own. `null` when there is nothing; the default categories alone don't count.
+ * What the guest recorded that is worth moving into an account: expenses, budgets, planned
+ * payments, or categories of their own. `null` when there is nothing; the default categories alone don't count.
  */
 export async function getGuestData() {
   const row = await powersync.get<{ expenses: number; others: number }>(
     `SELECT (SELECT COUNT(*) FROM local_expenses) AS expenses,
        (SELECT COUNT(*) FROM local_budgets)
+         + (SELECT COUNT(*) FROM local_planned_payments)
          + (SELECT COUNT(*) FROM local_categories WHERE is_default = 0) AS others`,
   );
   return row.expenses + row.others > 0 ? { expenses: row.expenses } : null;
@@ -75,6 +88,12 @@ export async function moveGuestData(userId: string) {
       `SELECT category_id, year, month, amount FROM ${g.budgets}`,
     );
 
+    const planned = await tx.getAll<GuestPlanned>(
+      `SELECT id, category_id, amount, title, merchant, repeat, start_date, next_date, end_date,
+         created_at
+       FROM ${g.planned}`,
+    );
+
     const existing = await tx.getAll<{ id: string; name: string }>(
       `SELECT id, name FROM ${s.categories}`,
     );
@@ -117,6 +136,30 @@ export async function moveGuestData(userId: string) {
       const categoryId = category_id && categoryIds.get(category_id)!;
       if (await findBudget(tx, s, categoryId, year, month)) continue;
       await insertBudget(tx, s, userId, categoryId, year, month, Number(amount));
+    }
+
+    for (const payment of planned) {
+      // A guest has no groups.
+      await tx.execute(
+        `INSERT INTO ${s.planned}
+           (id, user_id, category_id, amount, title, merchant, repeat, start_date, next_date,
+            end_date, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          payment.id,
+          userId,
+          payment.category_id && categoryIds.get(payment.category_id)!,
+          payment.amount,
+          payment.title,
+          payment.merchant,
+          payment.repeat,
+          payment.start_date,
+          payment.next_date,
+          payment.end_date,
+          payment.created_at,
+          now(),
+        ],
+      );
     }
 
     await clearGuestTables(tx);

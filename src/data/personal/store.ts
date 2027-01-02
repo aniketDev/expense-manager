@@ -6,6 +6,7 @@ import { powersync } from '@/powersync/database';
 import { toBudgetPeriod } from '@/utils/budget';
 import { addMonths } from '@/utils/date';
 import { describeExpense, merchantKey, toKnownMerchants } from '@/utils/merchant';
+import { nextDueDate, type Repeat } from '@/utils/repeat-dates';
 
 import {
   FOREIGN_KEY_VIOLATION,
@@ -15,7 +16,9 @@ import {
   type Category,
   type Done,
   type Expense,
+  type ExpenseFields,
   type PersonalStore,
+  type PlannedPayment,
   type Result,
   type StoreError,
 } from './types';
@@ -30,16 +33,18 @@ import {
  * expenses) before writing.
  */
 
-export type Tables = { expenses: string; categories: string; budgets: string };
+export type Tables = { expenses: string; categories: string; budgets: string; planned: string };
 export const SYNCED_TABLES: Tables = {
   expenses: 'expenses',
   categories: 'categories',
   budgets: 'budgets',
+  planned: 'planned_payments',
 };
 export const GUEST_TABLES: Tables = {
   expenses: 'local_expenses',
   categories: 'local_categories',
   budgets: 'local_budgets',
+  planned: 'local_planned_payments',
 };
 /** Every table personal screens read, for reloading when any of them changes. */
 export const PERSONAL_TABLES = [...Object.values(SYNCED_TABLES), ...Object.values(GUEST_TABLES)];
@@ -130,6 +135,32 @@ const toExpense = (row: ExpenseRow): Expense => ({
   },
 });
 
+type PlannedRow = Omit<PlannedPayment, 'amount' | 'category' | 'repeat'> & {
+  amount: string;
+  repeat: string;
+  category_id: string | null;
+  category_name: string;
+  category_icon: string;
+  category_color: string;
+};
+
+const toPlannedPayment = ({
+  amount,
+  repeat,
+  category_id,
+  category_name,
+  category_icon,
+  category_color,
+  ...row
+}: PlannedRow): PlannedPayment => ({
+  ...row,
+  amount: Number(amount),
+  repeat: repeat as Repeat,
+  category: category_id
+    ? { id: category_id, name: category_name, icon: category_icon, color: category_color }
+    : null,
+});
+
 /** Matches `text` anywhere, ignoring case and treating %, _ and backslash literally. */
 const likePattern = (text: string) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
 
@@ -150,6 +181,40 @@ export function createPersonalStore(userId: string | null): PersonalStore {
       c.id AS category_id, c.name AS category_name, c.icon AS category_icon,
       c.color AS category_color
     FROM ${t.expenses} e JOIN ${t.categories} c ON c.id = e.category_id`;
+
+  const PLANNED_SELECT = `
+    SELECT p.id, p.amount, p.title, p.merchant, p.group_id, p.group_category_id, p.repeat,
+      p.start_date, p.next_date, p.end_date, c.id AS category_id, c.name AS category_name,
+      c.icon AS category_icon, c.color AS category_color
+    FROM ${t.planned} p LEFT JOIN ${t.categories} c ON c.id = p.category_id`;
+
+  function insertExpense(tx: Transaction, id: string, fields: ExpenseFields) {
+    const { amount, category_id, title, merchant, expense_date } = fields;
+    return tx.execute(
+      `INSERT INTO ${t.expenses}
+         (id, user_id, category_id, amount, title, merchant, expense_date, is_split,
+          created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+      [id, userId, category_id, toAmount(amount), title, merchant, expense_date, now(), now()],
+    );
+  }
+
+  /** Moves a payment on from `dueDate`. Gives `false` if that was already done. */
+  async function moveOn(tx: Transaction, id: string, dueDate: string) {
+    const row = await tx.getOptional<PlannedRow>(`${PLANNED_SELECT} WHERE p.id = ?`, [id]);
+    if (!row || row.next_date !== dueDate) return false;
+    const next = nextDueDate(toPlannedPayment(row), dueDate);
+    if (next) {
+      await tx.execute(`UPDATE ${t.planned} SET next_date = ?, updated_at = ? WHERE id = ?`, [
+        next,
+        now(),
+        id,
+      ]);
+    } else {
+      await tx.execute(`DELETE FROM ${t.planned} WHERE id = ?`, [id]);
+    }
+    return true;
+  }
 
   async function assertNameFree(tx: Transaction, name: string, exceptId: string | null) {
     const clash = await tx.getOptional(
@@ -240,12 +305,14 @@ export function createPersonalStore(userId: string | null): PersonalStore {
       }),
 
     moveExpenses: (fromCategoryId, toCategoryId) =>
-      write((tx) =>
-        tx.execute(
-          `UPDATE ${t.expenses} SET category_id = ?, updated_at = ? WHERE category_id = ?`,
-          [toCategoryId, now(), fromCategoryId],
-        ),
-      ),
+      write(async (tx) => {
+        for (const table of [t.expenses, t.planned]) {
+          await tx.execute(
+            `UPDATE ${table} SET category_id = ?, updated_at = ? WHERE category_id = ?`,
+            [toCategoryId, now(), fromCategoryId],
+          );
+        }
+      }),
 
     deleteCategory: (id) =>
       write(async (tx) => {
@@ -260,6 +327,10 @@ export function createPersonalStore(userId: string | null): PersonalStore {
           });
         }
         await tx.execute(`DELETE FROM ${t.budgets} WHERE category_id = ?`, [id]);
+        await tx.execute(
+          `UPDATE ${t.planned} SET category_id = NULL, updated_at = ? WHERE category_id = ?`,
+          [now(), id],
+        );
         await tx.execute(`DELETE FROM ${t.categories} WHERE id = ?`, [id]);
       }),
 
@@ -377,17 +448,9 @@ export function createPersonalStore(userId: string | null): PersonalStore {
         return row && { ...row, amount: Number(row.amount) };
       }),
 
-    async addExpense({ amount, category_id, title, merchant, expense_date }) {
+    async addExpense(fields) {
       const id = randomUUID();
-      const { error } = await write((tx) =>
-        tx.execute(
-          `INSERT INTO ${t.expenses}
-             (id, user_id, category_id, amount, title, merchant, expense_date, is_split,
-              created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
-          [id, userId, category_id, toAmount(amount), title, merchant, expense_date, now(), now()],
-        ),
-      );
+      const { error } = await write((tx) => insertExpense(tx, id, fields));
       return error ? { data: null, error } : { data: id, error: null };
     },
 
@@ -447,6 +510,97 @@ export function createPersonalStore(userId: string | null): PersonalStore {
       }),
 
     deleteBudget: (id) => write((tx) => tx.execute(`DELETE FROM ${t.budgets} WHERE id = ?`, [id])),
+
+    plannedPayments: () =>
+      read(async () => {
+        const rows = await powersync.getAll<PlannedRow>(
+          `${PLANNED_SELECT} ORDER BY p.next_date, p.created_at`,
+        );
+        return rows.map(toPlannedPayment);
+      }),
+
+    getPlannedPayment: (id) =>
+      read(async () => {
+        const row = await powersync.getOptional<PlannedRow>(`${PLANNED_SELECT} WHERE p.id = ?`, [
+          id,
+        ]);
+        return row && toPlannedPayment(row);
+      }),
+
+    addPlannedPayment: (fields) =>
+      write((tx) =>
+        tx.execute(
+          `INSERT INTO ${t.planned}
+             (id, user_id, amount, title, merchant, category_id, group_id, group_category_id,
+              repeat, start_date, next_date, end_date, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            randomUUID(),
+            userId,
+            toAmount(fields.amount),
+            fields.title,
+            fields.merchant,
+            fields.category_id,
+            fields.group_id,
+            fields.group_category_id,
+            fields.repeat,
+            fields.due_date,
+            fields.due_date,
+            fields.end_date,
+            now(),
+            now(),
+          ],
+        ),
+      ),
+
+    updatePlannedPayment: (id, fields) =>
+      write(async (tx) => {
+        const row = await tx.getOptional<PlannedRow>(`${PLANNED_SELECT} WHERE p.id = ?`, [id]);
+        if (!row) throw notFound('payment');
+        // Another date or rhythm starts counting again from there. Otherwise the first date stays,
+        // as it may be a 31st that is due on the 28th now.
+        const isSameSchedule = row.next_date === fields.due_date && row.repeat === fields.repeat;
+        await tx.execute(
+          `UPDATE ${t.planned}
+           SET amount = ?, title = ?, merchant = ?, category_id = ?, group_id = ?,
+             group_category_id = ?, repeat = ?, start_date = ?, next_date = ?, end_date = ?,
+             updated_at = ?
+           WHERE id = ?`,
+          [
+            toAmount(fields.amount),
+            fields.title,
+            fields.merchant,
+            fields.category_id,
+            fields.group_id,
+            fields.group_category_id,
+            fields.repeat,
+            isSameSchedule ? row.start_date : fields.due_date,
+            fields.due_date,
+            fields.end_date,
+            now(),
+            id,
+          ],
+        );
+      }),
+
+    deletePlannedPayment: (id) =>
+      write((tx) => tx.execute(`DELETE FROM ${t.planned} WHERE id = ?`, [id])),
+
+    async payPlannedPayment(id, dueDate, fields) {
+      const expenseId = randomUUID();
+      const { error } = await write(async (tx) => {
+        if (!(await moveOn(tx, id, dueDate))) {
+          throw new Refused({
+            message: 'This payment was already marked as paid or skipped.',
+            code: NOT_FOUND,
+          });
+        }
+        await insertExpense(tx, expenseId, fields);
+      });
+      return error ? { data: null, error } : { data: expenseId, error: null };
+    },
+
+    finishDueDate: (id, dueDate) => write((tx) => moveOn(tx, id, dueDate)),
   };
 }
 

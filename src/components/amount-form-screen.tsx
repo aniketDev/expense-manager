@@ -51,6 +51,9 @@ type Props = {
   /** Leave both out for an amount without a date. */
   date?: Date;
   onDateChange?: (date: Date) => void;
+  dateLabel?: string;
+  /** For a payment that is still to come. */
+  canBeFuture?: boolean;
   /** Shows where an expense goes, above the fields and on the save button. */
   addTo?: Pick<AddTo, 'places' | 'value' | 'from'> & { onChange: (id: string) => void };
   /** The chosen category's icon, which also colours the top of the screen. */
@@ -90,6 +93,8 @@ export function AmountFormScreen({
   amountError,
   date,
   onDateChange,
+  dateLabel = 'Date',
+  canBeFuture = false,
   addTo,
   categoryIcon,
   isLong = false,
@@ -195,11 +200,11 @@ export function AmountFormScreen({
               <>
                 {date && onDateChange && (
                   <DateField
-                    label="Date"
+                    label={dateLabel}
                     isCompact
                     value={date}
                     onChange={onDateChange}
-                    maximumDate={new Date()}
+                    maximumDate={canBeFuture ? undefined : new Date()}
                   />
                 )}
                 {onDelete && (

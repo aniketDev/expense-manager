@@ -532,6 +532,87 @@ export type Database = {
           },
         ]
       }
+      planned_payments: {
+        Row: {
+          amount: number
+          category_id: string | null
+          created_at: string
+          end_date: string | null
+          group_category_id: string | null
+          group_id: string | null
+          id: string
+          merchant: string | null
+          next_date: string
+          repeat: string
+          start_date: string
+          title: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          category_id?: string | null
+          created_at?: string
+          end_date?: string | null
+          group_category_id?: string | null
+          group_id?: string | null
+          id?: string
+          merchant?: string | null
+          next_date: string
+          repeat?: string
+          start_date: string
+          title?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          category_id?: string | null
+          created_at?: string
+          end_date?: string | null
+          group_category_id?: string | null
+          group_id?: string | null
+          id?: string
+          merchant?: string | null
+          next_date?: string
+          repeat?: string
+          start_date?: string
+          title?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "planned_payments_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planned_payments_group_category_id_fkey"
+            columns: ["group_category_id"]
+            isOneToOne: false
+            referencedRelation: "group_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planned_payments_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planned_payments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null

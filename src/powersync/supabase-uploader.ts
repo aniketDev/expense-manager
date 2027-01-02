@@ -3,7 +3,7 @@ import { UpdateType, type CrudEntry, type UploadMutationsOptions } from '@powers
 import { reportRejectedUpload } from '@/powersync/upload-rejections';
 import { supabase } from '@/utils/supabase';
 
-type Table = 'expenses' | 'categories' | 'budgets';
+type Table = 'expenses' | 'categories' | 'budgets' | 'planned_payments';
 type PostgrestError = { code?: string; message: string };
 
 // SQLite keeps booleans as 0 or 1; Postgres wants true or false.
@@ -11,6 +11,7 @@ const BOOLEAN_COLUMNS: Record<Table, string[]> = {
   expenses: ['is_split'],
   categories: ['is_default'],
   budgets: [],
+  planned_payments: [],
 };
 
 /*
@@ -48,7 +49,7 @@ export async function uploadToSupabase({ database, abort }: UploadMutationsOptio
 async function apply(entry: CrudEntry, abort?: AbortSignal): Promise<PostgrestError | null> {
   const table = entry.table as Table;
   const values = toPostgres(table, entry.opData ?? {});
-  // Typed as one table: the three share this code, and the database checks the columns.
+  // Typed as one table: they all share this code, and the database checks the columns.
   const query = supabase.from(table as 'expenses');
 
   switch (entry.op) {

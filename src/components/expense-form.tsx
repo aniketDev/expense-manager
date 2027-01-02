@@ -8,6 +8,7 @@ import { CategoryField } from '@/components/category-field';
 import { isMove, useDraftCategory, type AddTo, type ExpenseDraft } from '@/components/add-to-row';
 import { AmountFormScreen } from '@/components/amount-form-screen';
 import { MerchantNoteFields } from '@/components/merchant-note-fields';
+import { LinkRow } from '@/components/ui/LinkRow';
 import type { ExpenseFields } from '@/data/personal/types';
 import { useCategories } from '@/hooks/use-categories';
 import { useConfirmDiscard } from '@/hooks/use-confirm-discard';
@@ -26,6 +27,9 @@ const expenseSchema = z.object({
   date: z.date(),
 });
 
+/** Height of the row for repeating it, with the space above. */
+const REPEAT_ROW_HEIGHT = 70;
+
 type FormValues = z.infer<typeof expenseSchema>;
 
 type Props = {
@@ -39,6 +43,8 @@ type Props = {
   /** Asked just before saving; `false` leaves the form open. */
   onConfirm?: () => Promise<boolean>;
   onSave: (fields: ExpenseFields) => PromiseLike<{ error: { message: string } | null }>;
+  /** Shows a row for planning the same payment again. */
+  onRepeatLater?: () => void;
   /** Shows a delete button in the header. Call `close` once the expense is deleted. */
   onDelete?: (close: () => void) => void;
 };
@@ -51,6 +57,7 @@ export function ExpenseForm({
   draft,
   onConfirm,
   onSave,
+  onRepeatLater,
   onDelete,
 }: Props) {
   const isMoving = isMove(addTo);
@@ -148,6 +155,7 @@ export function ExpenseForm({
               setValue('categoryId', category.id, { shouldValidate: isSubmitted });
             }
       }
+      extraHeight={onRepeatLater ? REPEAT_ROW_HEIGHT : 0}
       missing={!categoryId && 'Choose a category'}
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
@@ -169,6 +177,9 @@ export function ExpenseForm({
           onRetry={reload}
           onAdd={() => router.push('/personal/add-category')}
         />
+        {onRepeatLater && (
+          <LinkRow icon="refresh" label="Repeat this payment" onPress={onRepeatLater} />
+        )}
       </MerchantNoteFields>
     </AmountFormScreen>
   );
