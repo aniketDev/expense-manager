@@ -12,13 +12,17 @@ import { Fonts, type Theme } from '@/constants/theme';
 import { useNotificationPermission } from '@/hooks/use-notification-permission';
 import { useTheme } from '@/hooks/use-theme';
 
-const ASKED_KEY = 'spendnest.asked-notifications';
+type Props = {
+  title: string;
+  text: string;
+  /** Where the phone keeps that this was asked. */
+  askedKey: string;
+};
 
 /**
- * A sheet offering notifications, for a group just created or joined. Shows only once on a phone,
- * and only if the phone can still ask; the Notifications page offers them after that.
+ * A sheet offering notifications, where they become useful. Shows only once on a phone, and only if the phone can still ask; the Notifications page offers them after that.
  */
-export function NotificationAsk({ groupName }: { groupName: string }) {
+export function NotificationAsk({ title, text, askedKey }: Props) {
   const theme = useTheme();
   const styles = createStyles(theme);
   const { bottom } = useSafeAreaInsets();
@@ -26,16 +30,16 @@ export function NotificationAsk({ groupName }: { groupName: string }) {
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
-    Promise.all([AsyncStorage.getItem(ASKED_KEY), Notifications.getPermissionsAsync()])
+    Promise.all([AsyncStorage.getItem(askedKey), Notifications.getPermissionsAsync()])
       .then(([asked, { granted, canAskAgain }]) => {
         if (!asked && !granted && canAskAgain) setIsOpen(true);
       })
       .catch(() => {});
-  }, []);
+  }, [askedKey]);
 
   function close() {
     setIsOpen(false);
-    AsyncStorage.setItem(ASKED_KEY, new Date().toISOString()).catch(() => {});
+    AsyncStorage.setItem(askedKey, new Date().toISOString()).catch(() => {});
   }
 
   if (!isOpen) return null;
@@ -63,12 +67,9 @@ export function NotificationAsk({ groupName }: { groupName: string }) {
           <Icon name="bell" size={36} color={theme.onSecondaryContainer} />
         </View>
         <ThemedText style={styles.title} accessibilityRole="header">
-          Hear about {groupName}
+          {title}
         </ThemedText>
-        <ThemedText style={styles.text}>
-          Get a notification when someone adds an expense you share, records a payment with you, or
-          the budget is nearly used.
-        </ThemedText>
+        <ThemedText style={styles.text}>{text}</ThemedText>
         <View style={styles.button}>
           <RaisedButton
             label="Turn on notifications"

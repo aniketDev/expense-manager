@@ -15,10 +15,12 @@ import type { Theme } from '@/constants/theme';
 import { useBudgets } from '@/hooks/use-budgets';
 import { useCategories } from '@/hooks/use-categories';
 import { useMonthlyExpenses } from '@/hooks/use-monthly-expenses';
+import { usePlannedPayments } from '@/hooks/use-planned-payments';
 import { useTheme } from '@/hooks/use-theme';
 import { describeBudget, getBudgetBarColor } from '@/utils/budget';
 import { formatMonth, getCurrentMonth } from '@/utils/date';
 import { formatCurrency } from '@/utils/format';
+import { personalDueIn } from '@/utils/planned';
 
 export default function Budgets() {
   const theme = useTheme();
@@ -38,6 +40,7 @@ export default function Budgets() {
   } = useMonthlyExpenses(month);
   const { budgets, error: budgetsError, reload: reloadBudgets } = useBudgets(month);
 
+  const { payments } = usePlannedPayments();
   const error = categoriesError ?? expensesError ?? budgetsError;
   const isLoaded = !!(categories && expenses && budgets);
 
@@ -88,6 +91,7 @@ export default function Budgets() {
               error={expensesError}
               spentLabel={isPast ? `Spent in ${formatMonth(month)}` : undefined}
               leftLabel={isPast ? 'Left over' : undefined}
+              due={month === getCurrentMonth() ? personalDueIn(payments, month) : 0}
               onPress={() => openBudget('overall')}
               pressHint="Set or change your overall budget"
             >

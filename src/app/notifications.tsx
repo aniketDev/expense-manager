@@ -8,6 +8,7 @@ import { SectionHeader } from '@/components/ui/SectionHeader';
 import { SwitchRow } from '@/components/ui/SwitchRow';
 import { TimeRow } from '@/components/ui/TimeRow';
 import { Fonts, type Theme } from '@/constants/theme';
+import { useDueReminders } from '@/hooks/use-due-reminders';
 import { useNotificationPermission } from '@/hooks/use-notification-permission';
 import { useReminder } from '@/hooks/use-reminder';
 import { useTheme } from '@/hooks/use-theme';
@@ -16,6 +17,7 @@ export default function NotificationSettings() {
   const theme = useTheme();
   const styles = createStyles(theme);
   const { reminder, changeReminder } = useReminder();
+  const { dueReminders, changeDueReminders } = useDueReminders();
   const { permission, requestPermission } = useNotificationPermission();
 
   // Either the phone won't ask again, or something is on that can't arrive.
@@ -28,11 +30,19 @@ export default function NotificationSettings() {
     changeReminder({ ...reminder, isOn });
   }
 
+  async function turnDueReminders(isOn: boolean) {
+    if (!dueReminders) return;
+    if (isOn && !(await requestPermission())) return;
+    changeDueReminders({ ...dueReminders, isOn });
+  }
+  // On from the start, but nothing arrives until the phone allows it.
+  const isRemindedOfDue = !!dueReminders?.isOn && !!permission?.granted;
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ScreenHeader title="Notifications" />
 
-      {reminder && permission && (
+      {reminder && dueReminders && permission && (
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           {isBlocked && (
             <View style={styles.blocked}>
@@ -78,6 +88,45 @@ export default function NotificationSettings() {
                     isDisabled={isBlocked}
                   />
                 </View>
+              )}
+            </View>
+          </View>
+
+          <View style={isBlocked && styles.dimmed}>
+            <SectionHeader title="Upcoming payments" />
+            <View style={styles.card}>
+              <SwitchRow
+                label="Remind me of payments"
+                description="On the day they are due"
+                isOn={isRemindedOfDue}
+                onChange={turnDueReminders}
+                isDisabled={isBlocked}
+              />
+              {isRemindedOfDue && (
+                <>
+                  <View style={styles.divided}>
+                    <SwitchRow
+                      label="Also the day before"
+                      isOn={dueReminders.dayBefore}
+                      onChange={(dayBefore) => changeDueReminders({ ...dueReminders, dayBefore })}
+                      isDisabled={isBlocked}
+                    />
+                  </View>
+                  <View style={styles.divided}>
+                    <TimeRow
+                      label="Time"
+                      value={new Date(2000, 0, 1, dueReminders.hour, dueReminders.minute)}
+                      onChange={(date) =>
+                        changeDueReminders({
+                          ...dueReminders,
+                          hour: date.getHours(),
+                          minute: date.getMinutes(),
+                        })
+                      }
+                      isDisabled={isBlocked}
+                    />
+                  </View>
+                </>
               )}
             </View>
           </View>

@@ -104,7 +104,13 @@ export default function GroupDetail() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      {isNew && <NotificationAsk groupName={group.name} />}
+      {isNew && (
+        <NotificationAsk
+          askedKey="spendnest.asked-notifications"
+          title={`Hear about ${group.name}`}
+          text="Get a notification when someone adds an expense you share, records a payment with you, or the budget is nearly used."
+        />
+      )}
       <ScreenHeader
         title={group.name}
         rightIcon={isOwner ? 'edit' : undefined}

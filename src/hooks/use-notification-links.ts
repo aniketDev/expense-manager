@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { useRouter, type Href } from 'expo-router';
 import { useEffect } from 'react';
 
+import { useDueReminderPlanner } from '@/hooks/use-due-reminders';
 import { planReminders } from '@/utils/reminder';
 
 // Also while the app is open.
@@ -20,6 +21,7 @@ Notifications.setNotificationHandler({
  */
 export function useNotificationLinks() {
   const router = useRouter();
+  useDueReminderPlanner();
   const response = Notifications.useLastNotificationResponse();
 
   useEffect(() => {

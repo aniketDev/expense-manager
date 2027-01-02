@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { dueDates, listDueDates, nextDueDate, type Repeat } from './repeat-dates.ts';
+import {
+  amountDueIn,
+  dueDates,
+  listDueDates,
+  nextDueDate,
+  nextReminders,
+  type Repeat,
+} from './repeat-dates.ts';
 
 const plan = (start_date: string, repeat: Repeat, end_date: string | null = null) => ({
   start_date,
@@ -71,4 +78,40 @@ test('lists what is due, then the next date of each payment', () => {
       [rent, '2027-02-01', false],
     ],
   );
+});
+
+test('adds up what is still due in a month, without earlier or later dates', () => {
+  const rent = { ...plan('2026-12-05', 'monthly'), amount: 15000.1 };
+  const weekly = { ...plan('2027-01-15', 'weekly'), amount: 0.2 };
+  const march = { ...plan('2027-03-01', 'never'), amount: 99 };
+  // Rent on the 5th, and weekly on the 15th, 22nd and 29th.
+  assert.equal(amountDueIn([rent, weekly, march], '2027-01-01'), 15000.7);
+  assert.equal(amountDueIn([rent], '2027-02-01'), 15000.1);
+});
+
+test('reminds at the chosen time, and the day before if wanted', () => {
+  const rent = plan('2027-01-31', 'monthly', '2027-03-01');
+  const now = new Date(2027, 0, 30, 9, 30);
+  const at = (dayBefore: boolean) =>
+    nextReminders([rent], { hour: 9, minute: 0, dayBefore }, now, 30).map(({ at }) => at);
+  assert.deepEqual(at(false), [new Date(2027, 0, 31, 9), new Date(2027, 1, 28, 9)]);
+  // 9:00 on the 30th has passed.
+  assert.deepEqual(at(true), [
+    new Date(2027, 0, 31, 9),
+    new Date(2027, 1, 27, 9),
+    new Date(2027, 1, 28, 9),
+  ]);
+});
+
+test('plans the soonest reminders first, up to the most allowed', () => {
+  const yearly = plan('2027-06-01', 'yearly');
+  const weekly = plan('2027-01-04', 'weekly');
+  const now = new Date(2027, 0, 2);
+  const time = { hour: 9, minute: 0, dayBefore: false };
+  const few = nextReminders([yearly, weekly], time, now, 3);
+  assert.deepEqual(
+    few.map(({ date }) => date),
+    ['2027-01-04', '2027-01-11', '2027-01-18'],
+  );
+  assert.ok(nextReminders([yearly], time, now, 3).length > 0);
 });

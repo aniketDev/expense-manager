@@ -28,11 +28,12 @@ type Props = {
   group?: Group;
   /** Its category in that group, once loaded. */
   groupCategory?: Pick<Category, 'name' | 'icon'>;
-  isOpen: boolean;
-  onToggle: () => void;
+  /** Whether its actions show. Leave out where pressing it does something else. */
+  isOpen?: boolean;
+  onPress: () => void;
 };
 
-/** One due date of a payment. Opening it shows what can be done with it. */
+/** One due date of a payment, and what can be done with it while open. */
 export function PlannedRow({
   payment,
   date,
@@ -41,7 +42,7 @@ export function PlannedRow({
   group,
   groupCategory,
   isOpen,
-  onToggle,
+  onPress,
 }: Props) {
   const theme = useTheme();
   const styles = createStyles(theme);
@@ -77,9 +78,9 @@ export function PlannedRow({
     <View style={styles.container}>
       <TouchableOpacity
         style={styles.row}
-        onPress={onToggle}
+        onPress={onPress}
         accessibilityRole="button"
-        accessibilityState={{ expanded: isOpen }}
+        accessibilityState={isOpen === undefined ? undefined : { expanded: isOpen }}
       >
         {category ? (
           <CategoryIcon name={category.icon} size={38} />
