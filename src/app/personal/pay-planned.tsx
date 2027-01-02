@@ -8,7 +8,7 @@ import { usePersonalStore } from '@/hooks/use-personal-store';
 import { usePlannedPayment } from '@/hooks/use-planned-payment';
 import { formatAmountInput } from '@/utils/amount';
 import { parseDateString } from '@/utils/date';
-import { showDialog } from '@/utils/dialog';
+import { showStillDue } from '@/utils/planned';
 
 const TITLE = 'Mark as paid';
 
@@ -47,12 +47,7 @@ export default function PayPlannedPayment() {
         // A personal one moved on in the same step as it was saved.
         if (!groupId) return;
         const { error } = await store.finishDueDate(id, date);
-        if (error) {
-          showDialog(
-            'Saved, but still listed as due',
-            `The expense was added to the group. Skip this payment in Upcoming, so that you don’t add it twice.\n\n${error.message}`,
-          );
-        }
+        if (error) showStillDue(error.message);
       }}
     />
   );

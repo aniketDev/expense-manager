@@ -19,7 +19,9 @@ import { CategoryPicker } from '@/components/category-picker';
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { RaisedButton } from '@/components/ui/RaisedButton';
+import { SwitchRow } from '@/components/ui/SwitchRow';
 import { Fonts, type Theme } from '@/constants/theme';
+import type { PlannedPayment } from '@/data/personal/types';
 import { useBankMessages } from '@/hooks/use-bank-messages';
 import { useBankReview, type PaymentToReview } from '@/hooks/use-bank-review';
 import { usePersonalStore } from '@/hooks/use-personal-store';
@@ -31,6 +33,7 @@ import { formatDayLabel, formatTime } from '@/utils/date';
 import { showDialog } from '@/utils/dialog';
 import { formatCurrency } from '@/utils/format';
 import { describeExpense } from '@/utils/merchant';
+import { plannedName } from '@/utils/planned';
 import { fromPaise, splitEqually, toPaise } from '@/utils/split';
 
 /** The next payment appears under the same buttons, so a second quick tap must not reach it. */
@@ -142,6 +145,10 @@ export default function ReviewPayments() {
   const reviewed = actions.reduce((sum, { payments }) => sum + payments.length, 0);
   // Only the day is known when the message gives another one than it arrived on.
   const hasTime = payment.paidAt.getTime() === payment.receivedAt.getTime();
+  const paidBill = payment.bill?.isChosen ? payment.bill.bill : undefined;
+  const isBillCategory =
+    !!category &&
+    category.id === (payment.group ? paidBill?.group_category_id : paidBill?.category?.id);
   const usual = categories?.find(({ id }) => id === payment.usualCategoryId);
 
   // The payment on screen has a button of its own.
@@ -154,6 +161,7 @@ export default function ReviewPayments() {
         payment: payment.key,
         merchant: payment.merchant,
         place: payment.group?.id ?? PERSONAL,
+        ...(paidBill && { bill: paidBill.id, billDate: paidBill.next_date }),
         ...(category && { categoryName: category.name, categoryIcon: category.icon }),
       },
     });
@@ -205,6 +213,17 @@ export default function ReviewPayments() {
         <Animated.View key={payment.key} entering={FadeIn.duration(200)}>
           <Message payment={payment} />
 
+          {payment.bill && (
+            <View style={styles.bill}>
+              <SwitchRow
+                label={payment.bill.isChosen ? 'Pays your bill' : 'Is this your bill?'}
+                description={describeBill(payment.bill.bill)}
+                isOn={payment.bill.isChosen}
+                onChange={(isChosen) => review.chooseBill(payment.key, isChosen)}
+              />
+            </View>
+          )}
+
           {groups.length > 0 && (
             <AddToRow
               places={[{ id: PERSONAL, name: 'Personal' }, ...groups]}
@@ -217,15 +236,17 @@ export default function ReviewPayments() {
           <View style={styles.categoryHeader}>
             <ThemedText style={styles.categoryTitle}>Category</ThemedText>
             <ThemedText style={styles.categoryNote}>
-              {!payment.merchant || !categories
-                ? ''
-                : !payment.isKnownMerchant
-                  ? payment.group
-                    ? 'New merchant in this group'
-                    : 'New merchant'
-                  : payment.categoryId === payment.usualCategoryId
-                    ? 'Same as last time'
-                    : ''}
+              {isBillCategory
+                ? 'From your bill'
+                : !payment.merchant || !categories
+                  ? ''
+                  : !payment.isKnownMerchant
+                    ? payment.group
+                      ? 'New merchant in this group'
+                      : 'New merchant'
+                    : payment.categoryId === payment.usualCategoryId
+                      ? 'Same as last time'
+                      : ''}
             </ThemedText>
           </View>
           {categories ? (
@@ -358,6 +379,14 @@ function Message({ payment }: { payment: PaymentToReview }) {
   );
 }
 
+/** Such as "Rent · ₹15,000 · due Tue, 5 Jan". */
+const describeBill = (bill: PlannedPayment) =>
+  [
+    plannedName(bill, bill.category),
+    formatCurrency(bill.amount),
+    `due ${lowerFirst(formatDayLabel(bill.next_date))}`,
+  ].join(' · ');
+
 /** "today" and "yesterday" inside a sentence; dates stay as they are. */
 const lowerFirst = (day: string) => (/\d/.test(day) ? day : day.toLowerCase());
 
@@ -387,6 +416,14 @@ const createStyles = (theme: Theme) =>
     screen: {
       flex: 1,
       backgroundColor: theme.background,
+    },
+    bill: {
+      marginTop: 12,
+      paddingHorizontal: 16,
+      borderWidth: 1,
+      borderRadius: 20,
+      borderColor: theme.surfaceContainerHigh,
+      backgroundColor: theme.backgroundCard,
     },
     loading: {
       alignItems: 'center',

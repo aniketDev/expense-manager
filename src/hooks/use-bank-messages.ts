@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 
+import type { PlannedPayment } from '@/data/personal/types';
 import type { FoundPayment } from '@/utils/bank-message';
 
 /** What was done with one or more payments, kept while reviewing so that it can be undone. */
@@ -13,6 +14,8 @@ export type AddedExpense = {
   amount: number;
   /** The group it went to, or `null` for a personal expense. */
   groupId: string | null;
+  /** The upcoming payment it paid, as it was before. */
+  bill?: PlannedPayment;
 };
 
 export type BankMessagesContextType = {
