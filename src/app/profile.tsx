@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BirdScene } from '@/components/bird-scene';
+import { SyncStatus } from '@/components/sync-status';
 import { ThemedText } from '@/components/themed-text';
 import { BirdAvatar } from '@/components/ui/BirdAvatar';
 import { LinkRow } from '@/components/ui/LinkRow';
@@ -135,6 +136,8 @@ export default function Profile() {
             </TouchableOpacity>
           </>
         )}
+
+        {session && <SyncStatus />}
 
         {session && guestDataLeft && (
           <View style={styles.guestData}>
