@@ -4,6 +4,7 @@ import { ModalLoadState } from '@/components/modal-load-state';
 import { SpendingInsights } from '@/components/spending-insights';
 import { useGroupCategories } from '@/hooks/use-group-categories';
 import { useGroup } from '@/hooks/use-groups';
+import { monthlyBudgets } from '@/utils/group-spending';
 
 export default function GroupInsights() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -14,18 +15,7 @@ export default function GroupInsights() {
     return <ModalLoadState title="Insights" error={error} onRetry={reload} backIcon="back" />;
   }
 
-  // Budgets for a whole trip, rather than each month, don't compare with a month's spending.
-  const budgets =
-    group.budget_period === 'monthly'
-      ? {
-          overall: group.budget_amount,
-          byCategory: new Map(
-            (categories ?? []).flatMap(({ id, budget_amount }) =>
-              budget_amount ? [[id, budget_amount] as const] : [],
-            ),
-          ),
-        }
-      : undefined;
+  const budgets = monthlyBudgets(group, categories);
 
   return (
     <SpendingInsights

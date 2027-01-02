@@ -42,14 +42,16 @@ export async function loadGroupCategories(groupId: string, byUse: boolean) {
 /**
  * A group's own categories in their chosen order, reloaded whenever the screen gains focus.
  *
+ * @param groupId `null` loads nothing. After a change, the last group's stay until the new ones load.
  * @param byUse Puts the most used first, for choosing one, unless the group has its own order.
  */
-export function useGroupCategories(groupId: string, byUse = false) {
+export function useGroupCategories(groupId: string | null, byUse = false) {
   // `null` until the first successful load.
   const [categories, setCategories] = useState<GroupCategory[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
+    if (!groupId) return;
     const { data, error } = await loadGroupCategories(groupId, byUse);
     if (data) setCategories(data);
     setError(error);

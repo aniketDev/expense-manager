@@ -33,6 +33,8 @@ type Props<T extends Entry> = {
   /** Adds a link for setting or changing the budget. */
   onSetBudget?: () => void;
   renderExpense: (expense: T) => ReactNode;
+  /** The user's part of a group expense, to add up only those. */
+  shareOf?: (expense: T) => number;
 };
 
 /** A month's expenses in one category or at one merchant, personal or a group's, under a card in the category's colour. */
@@ -46,12 +48,14 @@ export function CategoryExpenses<T extends Entry>({
   budget,
   onSetBudget,
   renderExpense,
+  shareOf,
 }: Props<T>) {
   const theme = useTheme();
   const styles = createStyles(theme);
   const { bottom } = useSafeAreaInsets();
   const isCurrentMonth = month === getCurrentMonth();
-  const total = expenses?.reduce((sum, { amount }) => sum + amount, 0) ?? 0;
+  const total =
+    expenses?.reduce((sum, expense) => sum + (shareOf?.(expense) ?? expense.amount), 0) ?? 0;
   const count = expenses?.length ?? 0;
   const icon = CATEGORY_ICONS[category.icon];
 
@@ -79,7 +83,8 @@ export function CategoryExpenses<T extends Entry>({
 
           <View style={styles.text}>
             <ThemedText style={styles.label}>
-              {isCurrentMonth ? 'Spent this month' : `Spent in ${formatMonth(month)}`}
+              {shareOf ? 'Your share' : 'Spent'}{' '}
+              {isCurrentMonth ? 'this month' : `in ${formatMonth(month)}`}
             </ThemedText>
             <ThemedText style={styles.total} numberOfLines={1} adjustsFontSizeToFit>
               {expenses ? formatCurrency(total) : '—'}

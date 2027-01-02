@@ -13,6 +13,8 @@ type Props = {
   expense: Expense;
   /** Shows the day under the title, for lists that are not grouped by day. */
   showDay?: boolean;
+  /** Where it belongs, in a list that also has group expenses. */
+  place?: string;
   /** Turn off in lists of a single category. */
   showCategory?: boolean;
   /** Turn off in lists of a single merchant. */
@@ -22,6 +24,7 @@ type Props = {
 export function ExpenseRow({
   expense,
   showDay = false,
+  place,
   showCategory = true,
   showMerchant = true,
 }: Props) {
@@ -29,9 +32,10 @@ export function ExpenseRow({
   const router = useRouter();
   const { id, amount, category, expense_date } = expense;
   const { name, note } = describeExpense(expense, showMerchant);
-  const detail = showDay
+  const ownDetail = showDay
     ? formatDayLabel(expense_date)
     : (note ?? (showCategory && name !== category.name ? category.name : null));
+  const detail = [place, ownDetail].filter(Boolean).join(' · ');
 
   return (
     <TouchableOpacity
@@ -45,7 +49,7 @@ export function ExpenseRow({
         <ThemedText style={styles.title} numberOfLines={1}>
           {name}
         </ThemedText>
-        {detail && (
+        {!!detail && (
           <ThemedText style={[styles.detail, { color: theme.textSecondary }]} numberOfLines={1}>
             {detail}
           </ThemedText>

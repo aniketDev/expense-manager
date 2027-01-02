@@ -9,6 +9,7 @@ type Entry = {
   merchant: string | null;
   category: Category;
   paid_by?: string;
+  place?: { id: string; name: string };
 };
 
 /** Total spent in each month, oldest first, including months with nothing spent. */
@@ -24,12 +25,15 @@ export function totalsByMonth(entries: Entry[], lastMonth: string, count: number
 
 /** Each category's spending in `month`, largest first, with its share of the month's total. */
 export function categoryBreakdown(entries: Entry[], month: string) {
-  const byCategory = new Map<string, { category: Category; total: number }>();
+  const byCategory = new Map<
+    string,
+    { category: Category; place: Entry['place']; total: number }
+  >();
   let total = 0;
-  for (const { amount, expense_date, category } of entries) {
+  for (const { amount, expense_date, category, place } of entries) {
     if (!expense_date.startsWith(month.slice(0, 7))) continue;
     total += amount;
-    const row = byCategory.get(category.id) ?? { category, total: 0 };
+    const row = byCategory.get(category.id) ?? { category, place, total: 0 };
     row.total += amount;
     byCategory.set(category.id, row);
   }
@@ -38,26 +42,52 @@ export function categoryBreakdown(entries: Entry[], month: string) {
     .map((row) => ({ ...row, share: total > 0 ? row.total / total : 0 }));
 }
 
-/** Spending at each merchant in `month`, largest first. Expenses without one are left out. */
+/**
+ * Spending at each merchant in `month`, largest first, apart for each place. Expenses without one
+ * are left out.
+ */
 export function merchantBreakdown(entries: Entry[], month: string) {
   const byMerchant = new Map<
     string,
-    { key: string; name: string; category: Category; count: number; total: number }
+    {
+      key: string;
+      name: string;
+      category: Category;
+      place: Entry['place'];
+      count: number;
+      total: number;
+    }
   >();
-  for (const { amount, expense_date, merchant, category } of entries) {
-    const key = merchantKey(merchant);
-    if (!key || !expense_date.startsWith(month.slice(0, 7))) continue;
+  for (const { amount, expense_date, merchant, category, place } of entries) {
+    const name = merchantKey(merchant);
+    const key = place ? `${place.id} ${name}` : name;
+    if (!name || !expense_date.startsWith(month.slice(0, 7))) continue;
     const row = byMerchant.get(key);
     // The oldest come first, so this ends with the latest spelling and category.
     byMerchant.set(key, {
       key,
       name: merchant!.trim(),
       category,
+      place,
       count: (row?.count ?? 0) + 1,
       total: (row?.total ?? 0) + amount,
     });
   }
   return [...byMerchant.values()].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+}
+
+/** How much was spent in each place in `month`, largest first, with its share of the total. */
+export function placeBreakdown(entries: Entry[], month: string) {
+  const byPlace = new Map<string, { id: string; name: string; total: number }>();
+  let total = 0;
+  for (const { amount, expense_date, place } of entries) {
+    if (!place || !expense_date.startsWith(month.slice(0, 7))) continue;
+    total += amount;
+    byPlace.set(place.id, { ...place, total: (byPlace.get(place.id)?.total ?? 0) + amount });
+  }
+  return [...byPlace.values()]
+    .map((row) => ({ ...row, share: total > 0 ? row.total / total : 0 }))
+    .sort((a, b) => b.total - a.total);
 }
 
 /** How much each member paid in `month`, largest first, with their share of the month's total. */

@@ -140,7 +140,7 @@ Group data needs an account and uses Supabase directly (online only, with Realti
 | `notification_settings` | What each person hears about from groups; no row means everything                                        |
 | `muted_groups`          | Groups a person hears nothing from                                                                       |
 
-Group and personal data never mix: group expenses don't count towards personal spending, budgets or categories. Home says "personal" in its totals for people in groups. Budgets don't carry over to a new month; `CopyBudgets` offers last month's on Home and Budgets.
+Group and personal data never mix: group expenses don't count towards personal spending, budgets or categories. The Expenses and Insights tabs have a switch (`PlaceSwitcher`, `usePlace()`) for people in groups: Personal, All, or one group. All only adds them up for display: personal expenses plus the user's own shares (`loadMyShares`), with each category and merchant kept apart per place and labelled with it, and no budget, as none covers both. A single group shows whole expenses, as its own page does. If either part of All can't load, show no total rather than a smaller one. Home says "personal" in its totals for people in groups. Budgets don't carry over to a new month; `CopyBudgets` offers last month's on Home and Budgets.
 
 Monetary amounts use `numeric(12,2)`. Timestamps use `timestamptz`.
 

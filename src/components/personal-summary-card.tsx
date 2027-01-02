@@ -3,18 +3,21 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Fonts } from '@/constants/theme';
-import type { useMonthlyExpenses } from '@/hooks/use-monthly-expenses';
 import { useTheme } from '@/hooks/use-theme';
 import { describeBudget } from '@/utils/budget';
 import { formatCurrency } from '@/utils/format';
 
-type Props = Pick<ReturnType<typeof useMonthlyExpenses>, 'expenses' | 'total' | 'error'> & {
+type Props = {
+  /** `null` until they load. */
+  expenses: unknown[] | null;
+  total: number;
+  error: string | null;
   title: string;
   /** The month's overall budget, if there is one. */
   budget: number | undefined;
 };
 
-/** A month's personal spending, and how it compares with the budget. */
+/** A month's spending, and how it compares with the budget. */
 export function PersonalSummaryCard({ title, expenses, total, error, budget }: Props) {
   const theme = useTheme();
   const color = { color: theme.onHero };
@@ -23,7 +26,7 @@ export function PersonalSummaryCard({ title, expenses, total, error, budget }: P
   const detail = expenses
     ? `${count} ${count === 1 ? 'expense' : 'expenses'}`
     : error
-      ? 'Could not load your expenses'
+      ? 'Could not load the expenses'
       : 'Loading…';
 
   return (

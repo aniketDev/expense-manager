@@ -34,6 +34,20 @@ export type GroupSettlement = Pick<
 const EXPENSE_COLUMNS =
   'id, title, merchant, amount, paid_by, split_type, expense_date, created_by, category_id, category:group_categories(id, name, icon, color), shares:group_expense_shares(id, member_id, amount, percent)';
 
+/** A group's expenses, newest first: all of them, or those from `from` until before `to`. */
+export function loadGroupExpenses(groupId: string, from?: string, to?: string) {
+  return loadAll((first, last) => {
+    let query = supabase.from('group_expenses').select(EXPENSE_COLUMNS).eq('group_id', groupId);
+    if (from) query = query.gte('expense_date', from);
+    if (to) query = query.lt('expense_date', to);
+    return query
+      .order('expense_date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(first, last);
+  });
+}
+
 /** A group's expenses, newest first, and its settlements, reloaded whenever the screen gains focus. */
 export function useGroupActivity(groupId: string) {
   // `null` until the first successful load.
@@ -45,16 +59,7 @@ export function useGroupActivity(groupId: string) {
 
   const reload = useCallback(async () => {
     const [expenses, settlements] = await Promise.all([
-      loadAll((first, last) =>
-        supabase
-          .from('group_expenses')
-          .select(EXPENSE_COLUMNS)
-          .eq('group_id', groupId)
-          .order('expense_date', { ascending: false })
-          .order('created_at', { ascending: false })
-          .order('id')
-          .range(first, last),
-      ),
+      loadGroupExpenses(groupId),
       loadAll((first, last) =>
         supabase
           .from('group_settlements')

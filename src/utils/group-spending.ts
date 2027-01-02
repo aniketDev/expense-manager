@@ -10,6 +10,25 @@ function inPeriod<T extends SpendingExpense>(period: string, expenses: T[]) {
   return period === 'monthly' ? expenses.filter((e) => e.expense_date >= month) : expenses;
 }
 
+/**
+ * A group's budgets for a month, or `undefined` for a whole trip's: those don't compare with a
+ * month's spending.
+ */
+export function monthlyBudgets(
+  group: { budget_period: string; budget_amount: number | null },
+  categories: { id: string; budget_amount: number | null }[] | null,
+) {
+  if (group.budget_period !== 'monthly') return undefined;
+  return {
+    overall: group.budget_amount,
+    byCategory: new Map(
+      (categories ?? []).flatMap(({ id, budget_amount }) =>
+        budget_amount ? [[id, budget_amount] as const] : [],
+      ),
+    ),
+  };
+}
+
 /** What a group has spent towards its budget. */
 export function groupSpent(period: string, expenses: SpendingExpense[]) {
   return fromPaise(
@@ -35,3 +54,13 @@ export const describeSpent = (period: string, spent: number) =>
 
 export const spentLabel = (period: string) =>
   period === 'monthly' ? 'Spent this month' : 'Spent in total';
+
+/** A member's own part of an expense, by their user ID. */
+export function myShareOf(
+  expense: { shares: { member_id: string; amount: number }[] },
+  members: { id: string; user_id: string | null }[],
+  userId: string | undefined,
+) {
+  const me = members.find(({ user_id }) => user_id === userId)?.id;
+  return expense.shares.find(({ member_id }) => member_id === me)?.amount ?? 0;
+}

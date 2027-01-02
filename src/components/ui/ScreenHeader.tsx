@@ -89,6 +89,8 @@ const styles = StyleSheet.create({
   },
   spacer: {
     width: 44,
+    // The same as a button, so that nothing moves when one comes or goes.
+    height: 44,
   },
   title: {
     // A long title is cut short, so it never pushes the buttons off the screen.
